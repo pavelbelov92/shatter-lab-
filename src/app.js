@@ -74,34 +74,74 @@ function geomAudio(ph) {
   return { ns: [[last[0] + last[1] / 100 - ref, 1]], starts, total, dropBeat, xOf, yOf, pitchAt, blind: false, ref };
 }
 function scheduleAudio(withDrop, from = 0) { // from > 0: a retry starts a couple of seconds before the cut, not from the top
-  const h = phrase.audio, A = AUD[h.id], t0 = ctx.currentTime + 0.12, stopT = withDrop ? t0 + h.cut - from : t0 + h.dur - from;
-  const bus = ctx.createGain(); bus.gain.value = 1; bus.connect(master);
-  if (from > 0) { bus.gain.setValueAtTime(0, t0); bus.gain.linearRampToValueAtTime(1, t0 + 0.04); }
-  [A.backing, A.vocal].forEach(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(bus); s.start(t0, from); s.stop(stopT + 0.05); });
-  bus.gain.setValueAtTime(1, stopT - 0.008); bus.gain.linearRampToValueAtTime(0, stopT + 0.004); // everything stops with the singer
+  const h = phrase.audio, A = AUD[h.id], tp = grooveFor(h); let t0 = ctx.currentTime + 0.12;
+  if (groove.on && from > 0) { const off = tp.anchor - from; t0 = grooveBeat(t0 + off) - off; } // a retry joins the beat that is still playing
+  const stopT = withDrop ? t0 + h.cut - from : t0 + h.dur - from;
+  grooveStop(t0); const bus = ctx.createGain(), vb = ctx.createGain(); bus.gain.value = 1; vb.gain.value = 1; bus.connect(master); vb.connect(master);
+  if (from > 0) { [bus, vb].forEach(g => { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, t0 + 0.04); }); }
+  [[A.backing, bus], [A.vocal, vb]].forEach(([b, out]) => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(out); s.start(t0, from); s.stop(stopT + 0.12); });
+  if (withDrop) { // the hand-off: the notes stop, the singer pulls back with a breath and an echo, the beat keeps going
+    bus.gain.setValueAtTime(1, stopT - 0.02); bus.gain.linearRampToValueAtTime(0, stopT + 0.01);
+    vb.gain.setValueAtTime(1, stopT - 0.05); vb.gain.linearRampToValueAtTime(0, stopT + 0.03);
+    breath(stopT + 0.02); handoffEcho(A.vocal, h.cut, stopT);
+    const anchor = t0 + tp.anchor - from; grooveStart(anchor, tp.T, stopT - 0.01);
+  } else { bus.gain.setValueAtTime(1, stopT - 0.008); bus.gain.linearRampToValueAtTime(0, stopT + 0.004); vb.gain.setValueAtTime(1, stopT - 0.008); vb.gain.linearRampToValueAtTime(0, stopT + 0.004); }
   if (withDrop) roundDropT = t0 + h.cut - from;
   return (stopT - ctx.currentTime) * 1000;
 }
 function stemFrom(buf, t, from, to, vol, out = master) { const s = ctx.createBufferSource(); s.buffer = buf; const g = ctx.createGain(); g.gain.value = vol;
   g.gain.setValueAtTime(vol, t + Math.max(0.05, (to - from) - 0.3)); g.gain.linearRampToValueAtTime(0, t + (to - from)); s.connect(g); g.connect(out); s.start(t, from, to - from + 0.05); return g; }
 function payoffAudio(info) {
-  const h = (info.phrase || phrase).audio, A = AUD[h.id], t = info.t || ctx.currentTime + 0.03, tail = h.dur - h.cut;
-  stemFrom(A.backing, t, h.cut, h.dur, 1.0); // the band comes back exactly where it stopped
-  crash(t, master, 0.1); crowd(t + 0.05, tail + 1, Math.min(0.08, 0.012 * (info.streak + (isHeadliner() ? 3 : 0))));
+  const h = (info.phrase || phrase).audio, A = AUD[h.id], t = info.t || ctx.currentTime + 0.03, tail = h.dur - h.cut, on = info.onBeat ? h.tg[0][2] : h.cut;
+  grooveStop(t); stemFrom(A.backing, t, on, h.dur, 1.0); // the band comes back on the beat, full: everything at once
+  crash(t, master, 0.13); kick(t, master); snare(t, master, 0.12); crowd(t + 0.05, tail + 1, Math.min(0.08, 0.012 * (info.streak + (isHeadliner() ? 3 : 0))));
   playVoice(lastVoice, t, 0.95);
-  if (info.gold) { const g = stemFrom(A.vocal, t + 0.02, h.cut, h.dur, 0.28); const s = ctx.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(revSend); } // gold: the singer joins you
+  if (info.gold) { const g = stemFrom(A.vocal, t + 0.02, on, h.dur, 0.28); const s = ctx.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(revSend); } // gold: the singer joins you
   if (info.streak >= 3 || isHeadliner()) crowdSings(info.sungMidi, t + Math.min(1.3, tail), 1);
   if (info.encore) { stemFrom(A.backing, t + tail + 0.2, Math.max(0, h.cut - 2), h.dur, 0.9); crowdSings(info.sungMidi, t + tail + 0.4, 3); }
 }
+function closeAudio() { // so close: the band slips back in quietly under a soft hint, then waits for the second go
+  const h = phrase.audio, A = AUD[h.id], t = groove.on ? grooveBeat(ctx.currentTime + 0.03) : ctx.currentTime + 0.05; grooveStop(t + 0.5);
+  const g = stemFrom(A.backing, t, h.tg[0][2], Math.min(h.dur, h.tg[0][2] + 2.4), 0.32); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.32, t + 0.5);
+  if (navigator.vibrate) try { navigator.vibrate([10, 30, 10]); } catch (e) {} }
 function hearDiffAudio(i, mine) { const h = phrase.audio, x = h.tg[i], tt = ctx.currentTime + 0.02;
   const s = ctx.createBufferSource(); s.buffer = mine; s.connect(master); s.start(tt); stemFrom(AUD[h.id].vocal, tt + 1.05, x[2], x[3], 1.0); }
 function playBestAudio() { const ph = P[best.id], h = ph.audio, A = AUD[h.id], from = Math.max(0, h.cut - 3), t0 = ctx.currentTime + 0.1;
   const bus = ctx.createGain(); bus.connect(master); [A.backing, A.vocal].forEach(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(bus); s.start(t0, from, h.cut - from); });
   const saved = lastVoice; lastVoice = best.voice; payoffAudio({ t: t0 + (h.cut - from) + 0.25, gold: best.gold, streak: best.streak, phrase: ph, sungMidi: h.tg[h.tg.length - 1][0] }); lastVoice = saved; }
 
+
+// ---------- soft drop: the beat keeps going (only unpitched drums, so the mic doesn't mistake it for a voice) ----------
+function tempoOf(buf, anchor) { // beat period of a backing stem: onset strength, autocorrelation over 70-160 BPM
+  const d = buf.getChannelData(0), sr = buf.sampleRate, hop = Math.round(sr * 0.01), env = [];
+  for (let i = 0; i + hop <= d.length; i += hop) { let e = 0; for (let k = i; k < i + hop; k += 2) e += d[k] * d[k]; env.push(Math.sqrt(e / (hop / 2))); }
+  const on = env.map((v, i) => Math.max(0, v - (env[i - 1] || 0))); let best = 0, lag = 50;
+  for (let L = 37; L <= 86; L++) { let c = 0; for (let i = L; i < on.length; i++) c += on[i] * on[i - L]; c *= 1 - Math.abs(L - 55) / 200; if (c > best) { best = c; lag = L; } }
+  return { T: lag / 100, anchor };
+}
+const groove = { on: false, T: BEAT, a: 0, next: 0, timer: 0, bus: null, n: 0 };
+function grooveBeat(t) { const g = groove, k = Math.ceil((t - g.a) / g.T - 1e-3); return g.a + k * g.T; } // first beat at or after t
+function grooveStart(anchor, T, from) { // anchor: a beat in ctx time; plays from 'from' on: hats on the 8ths, a soft snare on 2 and 4
+  grooveStop(); const g = groove; g.on = true; g.T = T; g.a = anchor; g.next = grooveBeat(from); g.n = Math.round((g.next - anchor) / T);
+  g.bus = ctx.createGain(); g.bus.gain.value = FX.grooveVol; g.bus.connect(master);
+  const tick = () => { if (!g.on) return; while (g.next < ctx.currentTime + 0.25) { const t = g.next;
+      hat(t, g.bus, 0.05); hat(t + T / 2, g.bus, 0.03); if (g.n % 2 === 1) snare(t, g.bus, 0.07); g.n++; g.next += T; } };
+  tick(); g.timer = setInterval(tick, 60);
+}
+function grooveStop(at) { const g = groove; if (!g.on) return; g.on = false; clearInterval(g.timer); const b = g.bus, t = Math.max(ctx.currentTime, at || 0);
+  b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + 0.06); setTimeout(() => b.disconnect(), (t - ctx.currentTime) * 1000 + 300); }
+function grooveFor(h) { const A = AUD[h.id]; if (!A.tempo) A.tempo = tempoOf(A.backing, h.tg[0][2]); return A.tempo; }
+function breath(t, out = master) { const s = ctx.createBufferSource(); s.buffer = noiseBuf(0.35); const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1800; bp.Q.value = 0.8;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.08); g.gain.linearRampToValueAtTime(0, t + 0.32); s.connect(bp); bp.connect(g); g.connect(out); s.start(t); }
+function handoffEcho(buf, songT, t) { // the singer's last syllable, twice more and fading, while they step back from the mic
+  [[0.2, 0.16], [0.4, 0.07]].forEach(([dt, v]) => { const s = ctx.createBufferSource(); s.buffer = buf; const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 350;
+    const g = ctx.createGain(); g.gain.setValueAtTime(v, t + dt); g.gain.linearRampToValueAtTime(0, t + dt + 0.22); s.connect(hp); hp.connect(g); g.connect(revSend); s.start(t + dt, Math.max(0, songT - 0.22), 0.24); }); }
+function turnFlash() { const p = $("s-play"); p.classList.remove("flash"); void p.offsetWidth; p.classList.add("flash"); later(() => p.classList.remove("flash"), 500); }
+
 // ---- dopamine hooks (filled in later; defaults below) ----
 // window.SIH_FX can override any of these. Called with (api, info). api gives ctx, instruments and the player's voice.
 const FX = Object.assign({
+  grooveVol: 1,
   cut(api) { if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {} },
   hit(api, info) { api.payoff(info); },
   close(api, info) { const t = api.ctx.currentTime + 0.05; api.pad(api.chordMidis(0, "M"), t, 1.6, 0.035); api.guide(info.hintMidi, t + 0.2, 0.7, "oo", 0.07); if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} },
@@ -319,7 +359,7 @@ function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one wor
 function lightWord(i) { [...$("lyric").querySelectorAll(".w")].forEach((el, k) => el.classList.toggle("on", k <= i)); }
 function fillBoxes(on) { vType = 0; $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
 function startRound(again) {
-  clearTimers(); state = "play"; phrase = P[curId()]; G = phrase.audio ? geomAudio(phrase) : geom(phrase); $("band").hidden = !!phrase.audio;
+  clearTimers(); if (!again || !phrase || !phrase.audio) grooveStop(); state = "play"; phrase = P[curId()]; G = phrase.audio ? geomAudio(phrase) : geom(phrase); $("band").hidden = !!phrase.audio;
   setG(phrase.g);
   setStage(""); lights(true); showBand(-1); $("stamp").className = "stamp";
   $("pcover").innerHTML = coverSvg(phrase.g); $("pcover").style.background = GENRES[phrase.g].c;
@@ -362,13 +402,13 @@ function schedule(withDrop) {
   bandBed(bandLevel(), t0, pre, bus);
   if (phrase.guide !== false) ns.slice(0, nPre).forEach(([s, b], i) => { const st = t0 + starts[i] * BEAT, d = Math.min(b * BEAT * 0.95, stopT - st - 0.01); if (d > 0.04) guide(tonic + s, st, d, b >= 2 ? "oo" : (i % 3 === 2 ? "ah" : "na"), 0.22, bus); });
   bus.gain.setValueAtTime(1, stopT - 0.005); bus.gain.linearRampToValueAtTime(0, stopT + 0.01); // hard cut, like a pulled plug, a moment before your beat
-  if (withDrop) roundDropT = dropT;
+  if (withDrop) { roundDropT = dropT; breath(stopT + 0.02); grooveStart(dropT, BEAT, stopT); } // the beat keeps going under your turn
   return (dropT - ctx.currentTime) * 1000;
 }
 function cut() {
   setStage("turn"); cancelAnimationFrame(raf); setPath("gpath", melPath(0, G.dropBeat - (phrase.audio ? 0 : EARLY / BEAT))); lightWord(99);
   $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = "Sing it or hum it."; $("pstatus").textContent = "Listening…";
-  FX.cut(api());
+  turnFlash(); FX.cut(api());
 }
 function startListen() {
   seg = new E.Segmenter(); seg.noiseFloor = noiseFloor; state = "listen"; listenT0 = total / ctx.sampleRate; voicedFrames = 0; track = [];
@@ -387,7 +427,7 @@ function voiceType(fr, tgs) {
 function onListenFrame(t, fr) {
   const n = target.length, closed = seg.notes, live = seg.live(), el = t - listenT0;
   voiceType(fr);
-  if (fr.voiced) { voicedFrames++; track.push({ t: el, c: fr.cents }); }
+  if (fr.voiced) { voicedFrames++; track.push({ t: el, c: fr.cents }); if (groove.on && voicedFrames === 2) groove.bus.gain.setTargetAtTime(0.45, ctx.currentTime, 0.05); } // you're singing: the beat steps back
   const cand = closed.concat(live ? [live] : []);
   if (cand.length >= n) {
     const j = E.judge(cand, target, tol());
@@ -426,10 +466,10 @@ function finish(j, cand) {
   drawAttempt(heard ? j : null);
   if (j.ok) {
     streak++; if (j.gold) { goldsEver++; SIH.ls("sih-golds", goldsEver); }
-    const now = ctx.currentTime, tHit = onBeat(now);
+    const now = ctx.currentTime, tHit = groove.on ? grooveBeat(now + 0.03) : onBeat(now); grooveStop(tHit);
     lastVoice = grabVoice(Math.max(notes[0].idx0, total - Math.floor(1.6 * ctx.sampleRate)), 1.6);
     const encore = isHeadliner() && (j.gold || curSet().every((_, k) => k === setI || (res[k] && res[k] !== "m"))); // earned: a gold Headliner or a perfect set
-    const info = { gold: j.gold, streak, level: bandLevel(), phrase, judge: j, t: tHit, encore, sungMidi: target[target.length - 1] / 100 + j.shift / 100 };
+    const info = { gold: j.gold, streak, level: bandLevel(), phrase, judge: j, t: tHit, encore, onBeat: !!phrase.audio, sungMidi: target[target.length - 1] / 100 + j.shift / 100 };
     FX.hit(api(), info);
     const score = (j.gold ? 3 : 2) + streak + (isHeadliner() ? 2 : 0);
     if (!best || score >= best.score) best = { score, id: curId(), voice: lastVoice, gold: j.gold, level: bandLevel(), streak };
@@ -459,17 +499,17 @@ function finish(j, cand) {
     $("vt").textContent = "So close"; $("vp").textContent = "Just a hair " + (off > 0 ? "high" : "low") + ". One more go, right now." + (keep ? " Your streak waits." : "");
     $("btnHear").hidden = true; $("btnMoveOn").hidden = false; $("btnNext").textContent = "Try again now"; $("btnNext").dataset.mode = "close";
     SIH.track("round", "close");
-    FX.close(api(), { phrase, judge: j, hintMidi: target[j.worst.i] / 100 + j.shift / 100 });
+    if (phrase.audio) closeAudio(); else { FX.close(api(), { phrase, judge: j, hintMidi: target[j.worst.i] / 100 + j.shift / 100 }); grooveStop(ctx.currentTime + 1.6); }
     return;
   }
   setStage("miss"); showBand(-1); $("btnAgain").hidden = false; $("btnHear").textContent = "Hear the difference";
-  FX.miss(api(), { phrase, judge: j });
+  FX.miss(api(), { phrase, judge: j }); if (groove.on) later(() => grooveStop(), 9000); // the beat keeps going: "Try again" joins it in time
   if (!heard) { $("vt").textContent = "Didn't catch that"; $("vp").textContent = "Sing a bit louder and hold each note for half a second."; $("btnHear").hidden = true; return; }
   const w = j.worst, off = w.off, a = Math.abs(off), how = a < 150 ? "a little" : a < 350 ? "" : "way";
   let txt = (target.length > 1 ? ["The first", "The second", "The third"][w.i] + " note was " : "You were ") + (how ? how + " " : "") + (off > 0 ? "high." : "low.");
   if (target.length > 1 && w.i > 0) { const need = target[w.i] - target[w.i - 1], got = notes[w.i].cents - notes[w.i - 1].cents; if (Math.sign(need) !== Math.sign(got) && Math.abs(got) > 50) txt = "That step goes " + (need > 0 ? "up" : "down") + ", you went " + (got > 0 ? "up" : "down") + "."; }
   $("vt").textContent = "Not quite"; $("vp").textContent = txt + " The dotted line is the song.";
-  later(hearDiff, 700);
+  if (!phrase.audio) later(hearDiff, 700); // AI songs: the beat keeps going instead; "Hear the difference" is one tap away
 }
 function retune(j, notes) { // first round with a guessed key: move every song to where this voice actually sits
   provisional = false; const last = notes[notes.length - 1].cents / 100, step = phrase.audio ? null : phrase.notes[phrase.notes.length - 1][0];
@@ -579,7 +619,7 @@ $("btnMore").onclick = () => { setNo++; SIH.ls("sih-set", setNo); startSet(); };
 $("lnkDone").onclick = e => { e.preventDefault(); SIH.track("set", "done-tonight"); show("s-land"); };
 
 // ---------- buttons ----------
-function nextLine() { againFlag = false; closeRetry = false; if (isHeadliner()) return summary(); setI++; startRound(false); }
+function nextLine() { grooveStop(); againFlag = false; closeRetry = false; if (isHeadliner()) return summary(); setI++; startRound(false); }
 $("btnNext").onclick = () => {
   if (state !== "done") return;
   if ($("btnNext").dataset.mode === "close") { $("btnNext").dataset.mode = ""; againFlag = true; closeRetry = true; return startRound(true); }
@@ -587,7 +627,7 @@ $("btnNext").onclick = () => {
 };
 $("btnMoveOn").onclick = () => { if (state !== "done") return; streak = 0; SIH.track("round", "close-skip"); nextLine(); };
 $("btnAgain").onclick = () => { if (state !== "done") return; againFlag = true; closeRetry = false; startRound(true); };
-$("btnHear").onclick = () => { if (state !== "done") return; if (lastJudge && lastJudge.ok) { if (lastVoice) playVoice(lastVoice, ctx.currentTime + 0.05, 0.9); } else hearDiff(); };
+$("btnHear").onclick = () => { if (state !== "done") return; grooveStop(); if (lastJudge && lastJudge.ok) { if (lastVoice) playVoice(lastVoice, ctx.currentTime + 0.05, 0.9); } else hearDiff(); };
 $("btnSkip").onclick = () => { if (state !== "listen") return; SIH.track("round", "skip"); finish({ ok: false, per: null }); };
 
 // ---------- start: one tap on Play, music in about a second ----------

@@ -24,4 +24,6 @@ async function run(f, preset, rounds){
   if(which==='all'||which==='close') await run('close.wav','57',1);
   if(which==='all'||which==='wrong') await run('wrong.wav','57',1);
   if(which==='all'||which==='hum') { await run('rightg.wav',null,2); }
+  if(which==='donly') { await run('drumsOnly.wav','57',1); }
+  if(which==='drums') { await run('rightD.wav','57',2); await run('closeD.wav','57',1); await run('wrongD.wav','57',1); }
 })();
