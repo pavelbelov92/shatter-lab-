@@ -1232,7 +1232,7 @@ function chorusEnd() {
   SIH.track("finale", "done-" + home + "of" + n); res = r.slice();
   $("sumLbl").textContent = "Finale · " + ch.t; $("sumH").textContent = home + " of " + n + " home";
   $("sumP").textContent = home === n ? "A whole chorus, every turn. That was a real performance." : home >= 2 ? "You traded lines with the singer and kept up." : "Choruses are harder. Your ear gets there with a few more nights.";
-  $("biglights").className = "biglights"; $("biglights").innerHTML = r.map(x => '<i class="' + x + '" style="background:' + GENRES[ch.g].c + '">' + { g: "GOLD", s: "HOME", m: "MISS" }[x] + "</i>").join("");
+  $("biglights").className = "biglights"; $("biglights").innerHTML = r.map(x => '<i class="' + x + '" style="background:' + (x === "m" ? "transparent" : "var(--on)") + ';color:' + (x === "m" ? "var(--on)" : "var(--g)") + '">' + { g: "GOLD", s: "HOME", m: "MISS" }[x] + "</i>").join("");
   $("best").hidden = true; $("btnFinale").hidden = true; show("s-sum");
 }
 function finaleFor() { return CH.find(c => SONGQ && (slug(c.f.replace(/^\d+-/, "")) === SONGQ || slug(c.t) === SONGQ)) || CH[setNo % CH.length]; }
