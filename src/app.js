@@ -71,12 +71,13 @@ function geomAudio(ph) {
   const last = h.tg[h.tg.length - 1];
   return { ns: [[last[0] + last[1] / 100 - ref, 1]], starts, total, dropBeat, xOf, yOf, pitchAt, blind: false, ref };
 }
-function scheduleAudio(withDrop) {
-  const h = phrase.audio, A = AUD[h.id], t0 = ctx.currentTime + 0.12, stopT = withDrop ? t0 + h.cut : t0 + h.dur;
+function scheduleAudio(withDrop, from = 0) { // from > 0: a retry starts a couple of seconds before the cut, not from the top
+  const h = phrase.audio, A = AUD[h.id], t0 = ctx.currentTime + 0.12, stopT = withDrop ? t0 + h.cut - from : t0 + h.dur - from;
   const bus = ctx.createGain(); bus.gain.value = 1; bus.connect(master);
-  [A.backing, A.vocal].forEach(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(bus); s.start(t0); s.stop(stopT + 0.05); });
+  if (from > 0) { bus.gain.setValueAtTime(0, t0); bus.gain.linearRampToValueAtTime(1, t0 + 0.04); }
+  [A.backing, A.vocal].forEach(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(bus); s.start(t0, from); s.stop(stopT + 0.05); });
   bus.gain.setValueAtTime(1, stopT - 0.008); bus.gain.linearRampToValueAtTime(0, stopT + 0.004); // everything stops with the singer
-  if (withDrop) roundDropT = t0 + h.cut;
+  if (withDrop) roundDropT = t0 + h.cut - from;
   return (stopT - ctx.currentTime) * 1000;
 }
 function stemFrom(buf, t, from, to, vol, out = master) { const s = ctx.createBufferSource(); s.buffer = buf; const g = ctx.createGain(); g.gain.value = vol;
@@ -285,7 +286,13 @@ const EARLY = 0.15; // the singer stops this much before your beat, so the speak
 let roundDropT = 0, closeRetry = false, encoreCount = 0, goldsEver = 0, best = null, track = [], provisional = false;
 try { encoreCount = +(SIH.ls("sih-encores") || 0); goldsEver = +(SIH.ls("sih-golds") || 0); } catch (e) {}
 function startSet() { setI = 0; res = []; streak = 0; best = null; SIH.track("set", "start-" + (setNo + 1)); show("s-play"); startRound(false); }
-function curSet() { return setNo === 0 && audioReady ? AH_SET : SETS[setNo % SETS.length]; }
+// ?song=neon-mile (or h1, or a title like paper-lanterns): a TikTok link opens that same song as the first line
+const slug = t => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const SONGQ = slug(new URLSearchParams(location.search).get("song"));
+const SONGS = SONGQ ? Object.keys(P).filter(id => slug(id) === SONGQ || slug(P[id].t) === SONGQ || (P[id].f && slug(P[id].f.replace(/^\d+-/, "")) === SONGQ)) : [];
+function songFirst(set) { if (!SONGS.length || setNo !== 0) return set; // prefer the matching line of this set (the AI-sung one when it loaded)
+  const id = SONGS.find(x => set.includes(x)) || SONGS.find(x => !P[x].audio || audioReady); return id ? [id].concat(set.filter(x => x !== id)).slice(0, set.length) : set; }
+function curSet() { return songFirst(setNo === 0 && audioReady ? AH_SET : SETS[setNo % SETS.length]); }
 function curId() { return curSet()[setI]; }
 function isHeadliner() { return setI === curSet().length - 1; }
 function tol() { return setNo === 0 && setI === 0 ? 90 : setNo >= 2 ? 50 : 75; } // the very first line is extra generous
@@ -332,15 +339,15 @@ function startRound(again) {
     } else go();
   }, lead);
   function go() {
-    if (phrase.audio) { $("syll").textContent = "Listen. Don't sing yet."; const ms = scheduleAudio(true); drawGuide(ms, G.dropBeat); later(cut, ms); later(startListen, ms + 60); return; }
+    if (phrase.audio) { $("syll").textContent = "Listen. Don't sing yet."; const from = again ? Math.max(0, phrase.audio.cut - 2.5) : 0; const ms = scheduleAudio(true, from); drawGuide(ms, G.dropBeat, from / BEAT); later(cut, ms); later(startListen, ms + 60); return; }
     $("syll").textContent = phrase.guide === false ? "No singer this time. Feel where it wants to land." : "Listen. Don't sing yet.";
     const ms = schedule(true); drawGuide(ms, G.dropBeat - EARLY / BEAT);
     later(cut, ms - EARLY * 1000); later(startListen, ms);
   }
 }
 function drumRoll(t, dur) { const n = Math.floor(dur / 0.06); for (let i = 0; i < n; i++) snare(t + i * 0.06, master, 0.03 + 0.12 * i / n); crowd(t, dur + 0.3, 0.03); crash(t + dur, master, 0.12); }
-function drawGuide(ms, endBeat) { const t0 = performance.now(), dur = endBeat * BEAT * 1000, lead = ms - (G.dropBeat * BEAT * 1000);
-  const f = now => { const el = now - t0 - Math.max(0, lead), b = Math.max(0.02, Math.min(endBeat, el / (BEAT * 1000))); setPath("gpath", melPath(0, b));
+function drawGuide(ms, endBeat, fromBeat = 0) { const t0 = performance.now(), dur = (endBeat - fromBeat) * BEAT * 1000, lead = ms - ((G.dropBeat - fromBeat) * BEAT * 1000);
+  const f = now => { const el = now - t0 - Math.max(0, lead), b = Math.max(0.02, Math.min(endBeat, fromBeat + el / (BEAT * 1000))); setPath("gpath", melPath(0, b));
     if (phrase.w) { let i = 0; while (i + 1 < G.starts.length && G.starts[i + 1] <= b) i++; lightWord(i); }
     if (el < dur) raf = requestAnimationFrame(f); }; cancelAnimationFrame(raf); raf = requestAnimationFrame(f); }
 function schedule(withDrop) {
@@ -357,7 +364,7 @@ function schedule(withDrop) {
 }
 function cut() {
   setStage("turn"); cancelAnimationFrame(raf); setPath("gpath", melPath(0, G.dropBeat - (phrase.audio ? 0 : EARLY / BEAT))); lightWord(99);
-  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = (phrase.user > 1 ? "Sing the words in the boxes." : "Sing the word in the box.") + " Humming counts."; $("pstatus").textContent = "Listening…";
+  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = "Sing it or hum it."; $("pstatus").textContent = "Listening…";
   FX.cut(api());
 }
 function startListen() {
@@ -525,7 +532,7 @@ function summary() {
   $("best").hidden = !best; if (best) $("bestSub").textContent = P[best.id].t + " · " + (best.gold ? "gold" : "landed") + (best.streak >= 2 ? " · " + best.streak + " in a row" : "");
   document.documentElement.style.setProperty("--g", GENRES[best ? P[best.id].g : "pop"].c);
   show("s-sum");
-  if (best) later(() => playBest(true), 600);
+  if (best) { setBestMode(true); later(() => playBest(true), 600); }
 }
 let bestSolo = false;
 function playBest(band) { // ~6 s: the last bars before the cut, a breath of silence, then your take (with the band, or just you)
@@ -543,12 +550,14 @@ function playBest(band) { // ~6 s: the last bars before the cut, a breath of sil
   payoff({ t: dropT, level: best.level, gold: best.gold, streak: best.streak, phrase: ph, sungMidi: tonic + ns[ns.length - 1][0] });
   lastVoice = saved;
 }
-$("btnBest").onclick = () => playBest(true);
-$("btnBestSolo").onclick = () => playBest(false);
+let bestBand = true; // "Just me / With band" switch: the play button plays the chosen version
+function setBestMode(band) { bestBand = band; document.querySelectorAll("#bestMode button").forEach(b => b.classList.toggle("on", (b.dataset.m === "band") === band)); }
+$("btnBest").onclick = () => playBest(bestBand);
+document.querySelectorAll("#bestMode button").forEach(b => b.onclick = () => { setBestMode(b.dataset.m === "band"); playBest(bestBand); });
 $("btnShare").onclick = async () => {
   SIH.track("invite", "click");
   const sq = res.map(r => ({ g: "🟨", s: "🟩", m: "⬛" }[r])).join("");
-  const home = res.filter(r => r !== "m").length, url = SIH.home() + "?src=friend";
+  const home = res.filter(r => r !== "m").length, url = SIH.home() + "?src=friend" + (best ? "&song=" + slug(P[best.id].f ? P[best.id].f.replace(/^\d+-/, "") : P[best.id].t) : "");
   const text = "I sang " + home + "/" + res.length + " lines home " + sq + "\nThe singer stops, you finish the line. Bet you can't beat me.";
   if (navigator.share) { try { await navigator.share({ title: "Sing It Home", text, url }); SIH.track("invite", "shared"); return; } catch (e) { if (e && e.name === "AbortError") return; } }
   SIH.copy(text + "\n" + url, "Copied. Send it to a friend."); SIH.track("invite", "copied");

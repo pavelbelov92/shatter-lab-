@@ -167,6 +167,9 @@ svg.art .dot{fill:none;stroke:currentColor;stroke-width:3;animation:dfill .3s 4.
 .lyr .box.fill{border-style:solid;background:var(--ink);color:var(--g);animation:none}
 .play.miss .lyr .box,.play.close .lyr .box{opacity:.6}
 .lyr.small{font-size:clamp(18px,5.6vw,24px);margin-top:10px}.lyr.small .w{opacity:.8}
+.best .seg{display:inline-flex;margin-top:8px;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.best .seg button{width:auto;height:auto;border-radius:0;background:none;color:var(--dim);font-size:12px;padding:4px 12px}
+.best .seg button.on{background:var(--g);color:var(--ink)}
 .best .mini{width:auto;height:auto;background:none;display:inline-block;margin-top:6px;font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .dbg{position:fixed;left:60px;right:60px;top:4px;pointer-events:none;opacity:.85;z-index:60;background:#000c;color:#9f9;font:11px/1.35 var(--mono);padding:6px 8px;border-radius:8px;white-space:pre-wrap;max-height:30vh;overflow:auto}
 .dbg button{pointer-events:auto;color:#fff;border:1px solid #fff6;border-radius:6px;padding:2px 8px;margin-top:4px}
@@ -286,7 +289,7 @@ svg.art .dot{fill:none;stroke:currentColor;stroke-width:3;animation:dfill .3s 4.
     <h2 class="disp d1" id="sumH">4 of 5 home</h2>
     <p class="lead" id="sumP">You sang it with no singer to lean on.</p>
     <div class="biglights" id="biglights"></div>
-    <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small><button class="mini" id="btnBestSolo">Just my voice</button></div></div>
+    <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small><div class="seg" id="bestMode" role="group" aria-label="Play version"><button data-m="solo">Just me</button><button data-m="band" class="on">With band</button></div></div></div>
     <div class="grow" style="min-height:24px"></div>
     <div class="stack">
       <button class="pill" id="btnShare">Challenge a friend</button>
