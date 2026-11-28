@@ -2,7 +2,9 @@
 const $ = id => document.getElementById(id), E = DropEngine;
 const DEBUG = /[?&]debug/.test(location.search); window.SIH_DEBUG = DEBUG;
 const BEAT = 0.42;
-const GENRES = { pop: { c: "#ff5c93", n: "Pop" }, rnb: { c: "#1fa88f", n: "R&B" }, cty: { c: "#f7b32b", n: "Country" }, rock: { c: "#e8412c", n: "Rock" } };
+const GENRES = { pop: { c: "#2f2bff", on: "#f7f7f5", n: "Pop" }, rnb: { c: "#c8f542", on: "#141414", n: "R&B" }, cty: { c: "#ffb020", on: "#141414", n: "Country" }, rock: { c: "#ff5a36", on: "#141414", n: "Rock" } };
+function setG(g) { const G0 = GENRES[g] || GENRES.pop, r = document.documentElement.style; r.setProperty("--g", G0.c); r.setProperty("--on", G0.on); }
+setG("pop");
 // Phrases in semitones from the player's tonic (major key). notes: [semitone, beats]; user: how many final notes the player sings.
 // w: one sung syllable per note (shown as the lyric; the player's syllables become empty boxes). chords: [root, "M"|"m", beats].
 // guide:false = Blind (chords only, no singer). Endings vary on purpose: home (0), the third (4), the fifth (7), or 2 over the V chord.
@@ -224,7 +226,7 @@ function onFrame(x) {
     if (DEBUG) dbg(fr.voiced ? "hear " + E.nameOf(fr.cents / 100) + " " + fr.f.toFixed(1) + "Hz conf " + fr.conf.toFixed(2) : "quiet/noise " + (20 * Math.log10(Math.max(r, 1e-5))).toFixed(0) + "dB gate " + (20 * Math.log10(seg.gate())).toFixed(0));
     if (state === "calRange") onCalFrame(t); else onListenFrame(t, fr);
   }
-  if (state === "chorusListen") { const fr = seg.analyse(x, ctx.sampleRate); seg.push(fr, t, start); if (DEBUG) dbg(fr.voiced ? "hear " + E.nameOf(fr.cents / 100) : "quiet"); onChorusFrame(); }
+  if (state === "chorusListen") { const fr = seg.analyse(x, ctx.sampleRate); seg.push(fr, t, start); if (DEBUG) dbg(fr.voiced ? "hear " + E.nameOf(fr.cents / 100) : "quiet"); if (ch && !ch.judged) voiceType(fr, ch.target); onChorusFrame(); }
 }
 
 // ---------- mic + key ----------
@@ -315,10 +317,10 @@ function renderLyric() {
 const SPLIT = { pa: "per", lan: "terns", sta: "tic", turn: "ing", fall: "ing", mo: "tion", ra: "di", di: "o", sit: "ting", am: "pli", pli: "fy" };
 function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one word on screen
 function lightWord(i) { [...$("lyric").querySelectorAll(".w")].forEach((el, k) => el.classList.toggle("on", k <= i)); }
-function fillBoxes(on) { $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = b.dataset.w; b.classList.toggle("fill", on); }); }
+function fillBoxes(on) { vType = 0; $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
 function startRound(again) {
   clearTimers(); state = "play"; phrase = P[curId()]; G = phrase.audio ? geomAudio(phrase) : geom(phrase); $("band").hidden = !!phrase.audio;
-  document.documentElement.style.setProperty("--g", GENRES[phrase.g].c);
+  setG(phrase.g);
   setStage(""); lights(true); showBand(-1); $("stamp").className = "stamp";
   $("pcover").innerHTML = coverSvg(phrase.g); $("pcover").style.background = GENRES[phrase.g].c;
   $("ptitle").textContent = phrase.t;
@@ -373,8 +375,18 @@ function startListen() {
   target = phrase.audio ? phrase.audio.tg.map(x => x[0] * 100 + x[1]) : phrase.notes.slice(-phrase.user).map(([s]) => (tonic + s) * 100);
   later(() => { if (state === "listen") $("btnSkip").hidden = false; }, 4000);
 }
+// Elastic: the word you sing gets heavier and wider as your voice settles on the note (presentation only; judging is untouched)
+let vType = 0;
+function voiceType(fr, tgs) {
+  let v = 0; tgs = tgs || target;
+  if (fr && fr.voiced && tgs && tgs.length) { const tg = tgs[Math.min(tgs.length - 1, seg.notes.length)], d = ((((fr.cents - tg) % 1200) + 1800) % 1200) - 600; v = 0.35 + 0.65 * Math.max(0, 1 - Math.abs(d) / 300); }
+  vType += (v - vType) * (v > vType ? 0.22 : 0.06);
+  const w = Math.round(220 + 780 * vType), wd = Math.round(30 + 121 * vType);
+  $("lyric").querySelectorAll(".box").forEach(b => { b.style.fontVariationSettings = '"wght" ' + w + ', "wdth" ' + wd + ', "opsz" 144'; });
+}
 function onListenFrame(t, fr) {
   const n = target.length, closed = seg.notes, live = seg.live(), el = t - listenT0;
+  voiceType(fr);
   if (fr.voiced) { voicedFrames++; track.push({ t: el, c: fr.cents }); }
   const cand = closed.concat(live ? [live] : []);
   if (cand.length >= n) {
@@ -529,9 +541,9 @@ function summary() {
   $("sumLbl").textContent = "Night " + (setNo + 1);
   $("sumH").textContent = home + " of " + n + " home";
   $("sumP").textContent = home === n ? "Every line. With no singer to lean on." : home >= 3 ? (gold ? gold + " of them gold. Your ear is better than you think." : "Your ear is better than you think.") : "The first set is the hardest. Your ear warms up fast.";
-  $("biglights").innerHTML = res.map((r, k) => '<i class="' + r + '" style="background:' + gc(k) + '">' + { g: "GOLD", s: "HOME", m: "MISS" }[r] + "</i>").join("");
+  $("biglights").className = "biglights words"; $("biglights").innerHTML = res.map((r, k) => { const ph = P[curSet()[k]], w = ph && ph.w ? ph.w.slice(-ph.user).join(" ") : "home"; return '<i class="' + r + '" title="' + { g: "Gold", s: "Home", m: "Miss" }[r] + '">' + w + "</i>"; }).join(""); // your voice, set in type
   $("best").hidden = !best; if (best) $("bestSub").textContent = P[best.id].t + " · " + (best.gold ? "gold" : "landed") + (best.streak >= 2 ? " · " + best.streak + " in a row" : "");
-  document.documentElement.style.setProperty("--g", GENRES[best ? P[best.id].g : "pop"].c);
+  setG(best ? P[best.id].g : "pop");
   show("s-sum"); finaleBtn();
   if (best) { setBestMode(true); later(() => playBest(true), 600); }
 }
@@ -625,7 +637,7 @@ function chorusLights(k) { $("lights").innerHTML = ch.d.map((_, i) => '<i class=
 function startChorus(c) {
   clearTimers(); ch = Object.assign({ res: [], k: -1 }, c); state = "chorus"; const A = CAUD[c.id]; SIH.track("finale", "start-" + c.id);
   phrase = { t: c.t, g: c.g, w: null, user: 1, notes: [[0, 1]] }; // so shared helpers stay quiet
-  show("s-play"); setStage(""); document.documentElement.style.setProperty("--g", GENRES[c.g].c);
+  show("s-play"); setStage(""); setG(c.g);
   $("pcover").innerHTML = coverSvg(c.g); $("pcover").style.background = GENRES[c.g].c; $("ptitle").textContent = c.t; $("psub").textContent = "Finale · you and the singer take turns";
   ["gpath", "ypath", "tpath"].forEach(i => setPath(i, "")); $("homedot").style.visibility = "hidden"; $("band").hidden = true;
   $("cue").hidden = false; $("verdict").hidden = true; $("pnow").hidden = false; $("pafter").hidden = true; $("btnSkip").hidden = true; $("stamp").className = "stamp";
@@ -676,7 +688,7 @@ function chorusEnd() {
   SIH.track("finale", "done-" + home + "of" + n); res = r.slice();
   $("sumLbl").textContent = "Finale · " + ch.t; $("sumH").textContent = home + " of " + n + " home";
   $("sumP").textContent = home === n ? "A whole chorus, every turn. That was a real performance." : home >= 2 ? "You traded lines with the singer and kept up." : "Choruses are harder. Your ear gets there with a few more nights.";
-  $("biglights").innerHTML = r.map(x => '<i class="' + x + '" style="background:' + GENRES[ch.g].c + '">' + { g: "GOLD", s: "HOME", m: "MISS" }[x] + "</i>").join("");
+  $("biglights").className = "biglights"; $("biglights").innerHTML = r.map(x => '<i class="' + x + '" style="background:' + GENRES[ch.g].c + '">' + { g: "GOLD", s: "HOME", m: "MISS" }[x] + "</i>").join("");
   $("best").hidden = true; $("btnFinale").hidden = true; show("s-sum");
 }
 function finaleFor() { return CH.find(c => SONGQ && (slug(c.f.replace(/^\d+-/, "")) === SONGQ || slug(c.t) === SONGQ)) || CH[setNo % CH.length]; }

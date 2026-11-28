@@ -9,7 +9,7 @@
 <meta property="og:description" content="The singer stops. You sing it home.">
 <meta property="og:image" content="https://pavelbelov92.github.io/shatter-lab-/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 :root{--g:#ff5c93;--stage:#141414;--rig:#1d1d1d;--rig2:#262626;--line:#353535;--chalk:#fff;--dim:#9b9b9b;--ink:#141414;--silence:#262626;
 --display:"Archivo","Arial Narrow",system-ui,sans-serif;--body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;--light:#eceae5;--sil2:#343434;color-scheme:dark}
@@ -227,6 +227,59 @@ svg.art .dot{fill:none;stroke:currentColor;stroke-width:3;animation:dfill .3s 4.
 .best{border-radius:4px;background:var(--sil2);border:0}
 .humring{border-width:2px}
 @media (prefers-reduced-motion:reduce){.play.hit .flood{transition:none}.lyr .box.fill,.slv i,.play.turn .lyr .box{animation:none}}
+/* ===== Elastic: your voice sets the type (see sing-it-home/radical-directions.html, world B) ===== */
+:root{--display:"Roboto Flex",system-ui,sans-serif;--body:"Roboto Flex",system-ui,-apple-system,sans-serif;--white:#f7f7f5;--on:#f7f7f5}
+body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
+.disp,.hd,.d1,.d2,.verdict .disp{font-family:var(--display);font-weight:900;font-variation-settings:"wght" 950,"wdth" 125,"opsz" 144;font-stretch:normal;letter-spacing:-.01em;line-height:.86}
+.pill,.pill:active{border-radius:999px!important;font-family:var(--display);font-variation-settings:"wght" 900,"wdth" 140,"opsz" 144;font-weight:900;font-size:19px}
+.field,.play,.help,#s-sum{background:var(--g);color:var(--on)}
+.field .lead,.field .label,.help .lead,.help .label,#s-sum .lead,#s-sum .label{color:var(--on);opacity:.8}
+.field .pill,.field .pill.ink,.play .pill,.help .pill,#s-sum .pill{background:var(--on)!important;color:var(--g)!important;border:0!important}
+#s-sum .pill.ink{background:transparent!important;color:var(--on)!important;border:2px solid var(--on)!important}
+.field .link,.help .link,#s-sum .link,.play .link{color:var(--on)}
+.silent{background:var(--white);color:var(--ink)}
+.silent .lead,.silent .label{color:#555}
+.silent .pill{background:var(--ink)!important;color:var(--white)!important}
+.humring{border-color:#bbb}.humring .fill::after{background:var(--white)}
+.lyr{font-family:var(--display);font-weight:900;font-variation-settings:"wght" 900,"wdth" 120,"opsz" 144;line-height:.88;font-size:clamp(34px,10.5vw,46px);text-transform:uppercase}
+.lyr .w{opacity:.55;font-variation-settings:"wght" 260,"wdth" 45,"opsz" 144;transition:font-variation-settings .22s,opacity .22s}
+.lyr .w.on{opacity:1;font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144}
+.lyr .box,.lyr .box:not(.fill){display:block;border:0!important;padding:0;margin:.12em 0 0;min-width:0;text-align:left;background:none;opacity:1!important;font-size:2.35em;line-height:.82;animation:none;box-shadow:none;font-variation-settings:"wght" 260,"wdth" 45,"opsz" 144;transition:font-variation-settings .08s linear}
+.play.turn,.play.miss,.play.close{background:var(--white)!important;color:var(--ink)!important}
+.play.turn .lyr .w{font-variation-settings:"wght" 220,"wdth" 30,"opsz" 144;opacity:1;transition:none}
+.play.turn .lyr .box{color:var(--ink)}
+.play.turn .tallyrow,.play.turn .status{color:var(--ink);border-color:var(--ink)}
+.play.turn .tallyrow i{background:var(--ink)}
+.play.turn .wave .homedot{stroke:var(--ink)}
+.play.close .wave #ypath{stroke:var(--ink)}
+.play.miss .lyr .box{opacity:.45!important}
+.play.turn .pill,.play.miss .pill,.play.close .pill{background:var(--ink)!important;color:var(--white)!important}
+.play.turn .link,.play.miss .link,.play.close .link{color:var(--ink)}
+.play.hit{background:var(--g)!important;color:var(--on)!important}
+.play .flood{display:none}
+.lyr .box.fill{background:none!important;color:inherit!important;font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144;animation:slamE .32s cubic-bezier(.2,1.5,.4,1)}
+@keyframes slamE{from{transform:scale(1.22);transform-origin:left bottom}to{transform:none}}
+.verdict #vlyr{font-size:clamp(22px,6.6vw,30px)}
+.verdict #vlyr .w{opacity:1;font-variation-settings:"wght" 800,"wdth" 100,"opsz" 144}
+.verdict #vlyr .box{font-size:clamp(84px,25vw,112px);margin-top:.06em}
+.play.miss .verdict #vlyr .box,.play.close .verdict #vlyr .box{font-variation-settings:"wght" 220,"wdth" 30,"opsz" 144;animation:none}
+.verdict .disp{font-size:clamp(26px,8vw,34px)}
+.slv{display:none}
+.play .band span.on{background:currentColor}.play .band span.on b{color:var(--g)}
+.play.turn .band span.on b,.play.miss .band span.on b,.play.close .band span.on b{color:var(--white)}
+.biglights.words{display:flex;flex-direction:column;gap:2px;height:auto;margin:22px 0 0}
+.biglights.words i{display:block;height:auto;background:none!important;border:0;box-shadow:none;padding:0;color:var(--on);font-family:var(--display);font-style:normal;text-transform:uppercase;font-size:clamp(52px,16vw,70px);line-height:.86;letter-spacing:-.01em;text-align:left;font-weight:900}
+.biglights.words i.g{font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144}
+.biglights.words i.s{font-variation-settings:"wght" 720,"wdth" 100,"opsz" 144}
+.biglights.words i.m{font-variation-settings:"wght" 200,"wdth" 28,"opsz" 144;opacity:.55}
+.best{background:transparent;border:2px solid currentColor;border-radius:4px}
+#s-sum .best small,#s-sum .best .seg button,#s-sum .best .mini{color:var(--on);opacity:.75}
+#s-sum .best .seg{border-color:var(--on)}#s-sum .best .seg button.on{background:var(--on);color:var(--g);opacity:1}
+#s-sum .best>button{background:var(--on);color:var(--g)}
+.best button{background:var(--on);color:var(--g)}
+.best small,.best .mini{color:var(--on);opacity:.8}
+.help ol b{background:var(--on);color:var(--g)}
+@media (prefers-reduced-motion:reduce){.lyr .box.fill{animation:none}.lyr .w,.lyr .box{transition:none}}
 </style>
 </head>
 <body>
