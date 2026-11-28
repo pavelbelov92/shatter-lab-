@@ -1,0 +1,456 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Drop Test</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one column "late-night studio" — the drop stage on top, controls, then result review, checklist and log. Dark-only by design. */
+:root{--bg:#0d0b14;--panel:#16131f;--line:#2a2438;--fg:#efeaf7;--muted:#9a90ad;--accent:#ffb547;--gold:#ffd36b;--ok:#5fd6a4;--miss:#ff6b6b;--guide:#9fb4ff;
+--display:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}html,body{background:var(--bg);color:var(--fg);margin:0}
+body{font-family:var(--body);font-size:15px;line-height:1.45;padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:560px;margin:0 auto;display:grid;gap:14px}
+h1{font-family:var(--display);font-size:24px;margin:0}h2{font-family:var(--display);font-size:16px;margin:0 0 8px}
+.sub{color:var(--muted);margin:2px 0 0}a{color:var(--guide)}
+.stage{position:relative;background:radial-gradient(120% 90% at 50% 10%,#211a33 0%,var(--bg) 75%);border:1px solid var(--line);border-radius:16px;padding:16px;min-height:270px;display:grid;grid-template-rows:auto 1fr auto;gap:10px;overflow:hidden}
+.lvl{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.dots{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;min-height:120px}
+.dot{width:22px;height:22px;border-radius:50%;background:#2d2640;transition:transform .12s,background .12s}
+.dot.on{background:var(--guide);transform:scale(1.25)}
+.dot.you{background:transparent;border:2px dashed var(--accent);display:grid;place-items:center;font:600 12px var(--mono);color:var(--accent)}
+.dot.you.listen{animation:pulse 1s infinite}
+.dot.hit{background:var(--ok);border-style:solid;border-color:var(--ok);color:#06140e}
+.dot.gold{background:var(--gold);border-style:solid;border-color:var(--gold);color:#201400}
+.dot.bad{background:var(--miss);border-style:solid;border-color:var(--miss);color:#200}
+@keyframes pulse{50%{transform:scale(1.2)}}
+.status{text-align:center;font-family:var(--display);font-size:22px;font-weight:700;text-wrap:balance}
+.status small{display:block;font-family:var(--body);font-weight:400;font-size:13px;color:var(--muted)}
+.meter{height:6px;background:#221d30;border-radius:3px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;flex:1 1 auto;min-height:48px}
+button.primary{background:var(--accent);color:#1d1200;border-color:transparent}
+button:disabled{opacity:.4}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;width:100%}
+.seg button{border:0;border-radius:0;min-height:44px;padding:6px;font-weight:500;background:transparent;font-size:14px}
+.seg button[aria-pressed="true"]{background:#2c2342;color:var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.score{display:flex;gap:16px;font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums}
+.score b{font-weight:600}.g{color:var(--gold)}.h{color:var(--ok)}.m{color:var(--miss)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px}.check input{width:20px;height:20px;margin:1px 0 0;flex:none}
+.note{font-size:13px;color:var(--muted)}
+.review{font-size:15px}.review p{margin:0 0 6px}
+ol.steps{margin:0;padding:0;list-style:none;display:grid;gap:8px}ol.steps li{display:flex;gap:10px;align-items:flex-start}
+ol.steps em{display:block;color:var(--muted);font-style:normal;font-size:13px}ol.steps input{width:20px;height:20px;flex:none;margin:1px 0 0}
+.log{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:500}
+.dbg{font-family:var(--mono);font-size:12px;white-space:pre-wrap;color:var(--muted);margin:8px 0 0}
+.err{color:var(--miss)}
+@media (prefers-reduced-motion:reduce){.dot.you.listen{animation:none}}
+</style></head><body>
+<div class="wrap">
+  <header>
+    <h1>The Drop</h1>
+    <p class="sub">Играет кусок песни, голос обрывается. Допой конец сам. Попал: врубается аккорд, и звучит твой голос.</p>
+  </header>
+
+  <section class="stage" aria-live="polite">
+    <div class="lvl"><span id="lvlLbl">Уровень 1 · одна нота</span><span id="keyLbl">тональность: —</span></div>
+    <div class="dots" id="dots"></div>
+    <div><div class="status" id="status">Нажми «Начать»<small>Сначала я послушаю, какой голос тебе удобен</small></div><div class="meter" style="margin-top:10px"><i id="meter"></i></div></div>
+  </section>
+
+  <div class="row">
+    <button class="primary" id="btnPlay">Начать</button>
+    <button id="btnAgain" disabled>Ещё раз</button>
+    <button id="btnNext" disabled>Дальше</button>
+  </div>
+
+  <div class="seg" id="segLvl" role="group" aria-label="Уровень">
+    <button data-v="1" aria-pressed="true">1 нота</button>
+    <button data-v="2" aria-pressed="false">2 ноты</button>
+    <button data-v="3" aria-pressed="false">Хук</button>
+    <button data-v="4" aria-pressed="false">Blind</button>
+  </div>
+
+  <section class="panel">
+    <div class="score"><span class="g">Золото <b id="sG">0</b></span><span class="h">Попал <b id="sH">0</b></span><span class="m">Мимо <b id="sM">0</b></span></div>
+    <div class="review" id="review" style="margin-top:10px"><p class="note">Здесь после каждой попытки будет разбор: что ты спел и как надо.</p></div>
+  </section>
+
+  <section class="panel" style="display:grid;gap:10px">
+    <div class="seg" id="segTol" role="group" aria-label="Строгость">
+      <button data-v="75" aria-pressed="true">Мягко ±75</button>
+      <button data-v="50" aria-pressed="false">Строго ±50</button>
+    </div>
+    <div class="row"><button id="btnRange" disabled>Заново подобрать мой голос</button></div>
+    <label class="check"><input type="checkbox" id="chkDbg"><span>Отладка: показывать, что слышит телефон <em class="note" style="display:block">В игре этого видно не будет. Включай только для проверки.</em></span></label>
+    <div class="dbg" id="dbg" hidden></div>
+  </section>
+
+  <section class="panel"><h2>Что проверить на iPhone</h2><ol class="steps" id="steps"></ol></section>
+
+  <section class="panel">
+    <h2>Журнал</h2>
+    <div class="log"><table><thead><tr><th>#</th><th>Фраза</th><th>Итог</th><th>Спел</th></tr></thead><tbody id="logBody"><tr><td colspan="4" class="note">Пока пусто.</td></tr></tbody></table></div>
+    <div class="row" style="margin-top:10px"><button id="btnCopy">Скопировать журнал</button></div>
+    <p class="note" id="copyMsg">Скопируй и вставь в чат.</p>
+  </section>
+  <p class="note">Тест бокала: <a href="../">pavelbelov92.github.io/shatter-lab-</a></p>
+</div>
+<script>// ---- The Drop: pitch + note segmentation + judging (pure logic, no browser APIs) ----
+const DropEngine = (() => {
+  function yin(buf, sr, fmin, fmax, thr) {
+    const W = buf.length >> 1, tauMin = Math.max(2, Math.floor(sr / fmax)), tauMax = Math.min(W - 1, Math.ceil(sr / fmin));
+    const c = new Float32Array(tauMax + 2); let run = 0; c[0] = 1;
+    for (let tau = 1; tau <= tauMax + 1; tau++) { let s = 0; for (let i = 0; i < W; i++) { const x = buf[i] - buf[i + tau]; s += x * x; } run += s; c[tau] = run > 0 ? s * tau / run : 1; }
+    let tau = -1;
+    for (let t = tauMin; t <= tauMax; t++) if (c[t] < thr) { while (t + 1 <= tauMax && c[t + 1] < c[t]) t++; tau = t; break; }
+    if (tau < 0) { let m = Infinity; for (let t = tauMin; t <= tauMax; t++) if (c[t] < m) { m = c[t]; tau = t; } }
+    let better = tau; const a = c[tau - 1], b = c[tau], g = c[tau + 1], den = a - 2 * b + g;
+    if (den > 0) better = tau + 0.5 * (a - g) / den;
+    return { f: sr / better, conf: Math.max(0, Math.min(1, 1 - b)) };
+  }
+  const rmsOf = b => { let s = 0; for (let i = 0; i < b.length; i++) s += b[i] * b[i]; return Math.sqrt(s / b.length); };
+  const midiOf = f => 69 + 12 * Math.log2(f / 440);
+  const median = a => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN; };
+  const wrap = c => { c = ((c % 1200) + 1200) % 1200; return c > 600 ? c - 1200 : c; };
+  const NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const nameOf = m => { const r = Math.round(m); return NAMES[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1); };
+
+  // Frame-by-frame note segmenter. Feed every analysis frame; it emits finished notes.
+  class Segmenter {
+    constructor(o = {}) {
+      this.o = Object.assign({ confMin: 0.78, gateRatio: 1.8, minRms: 0.004, fmin: 65, fmax: 1100, yinThr: 0.15,
+        attackFrames: 2, minFrames: 4, jumpCents: 90, jumpFrames: 2, gapFrames: 3 }, o);
+      this.noiseFloor = 0.002; this.reset();
+    }
+    reset() { this.notes = []; this.cur = null; this.pend = []; this.gap = 0; }
+    gate() { return Math.max(this.o.minRms, this.noiseFloor * this.o.gateRatio); }
+    analyse(buf, sr) {
+      const r = rmsOf(buf); if (r < this.gate()) return { rms: r, voiced: false };
+      const y = yin(buf, sr, this.o.fmin, this.o.fmax, this.o.yinThr);
+      if (y.conf < this.o.confMin || !(y.f >= this.o.fmin && y.f <= this.o.fmax)) return { rms: r, voiced: false, conf: y.conf };
+      return { rms: r, voiced: true, conf: y.conf, f: y.f, cents: midiOf(y.f) * 100 };
+    }
+    // t = time (s) of frame start, idx = sample index of frame start in the recording
+    push(fr, t, idx) {
+      const o = this.o;
+      if (!fr.voiced) { if (this.cur && ++this.gap >= o.gapFrames) this.close(); return; }
+      this.gap = 0;
+      if (!this.cur) { this.cur = { t0: t, idx0: idx, frames: [fr.cents] }; this.pend = []; return; }
+      const fs = this.cur.frames, ref = median(fs.slice(-2));
+      let c = fr.cents; const d = c - ref;
+      if (Math.abs(Math.abs(d) - 1200) < 80) c -= Math.sign(d) * 1200; // octave slip of the detector: same note
+      if (Math.abs(c - ref) > o.jumpCents) {
+        this.pend.push({ c, t, idx });
+        if (this.pend.length >= o.jumpFrames) { const p = this.pend; this.close(); this.cur = { t0: p[0].t, idx0: p[0].idx, frames: p.map(x => x.c) }; }
+        return;
+      }
+      if (this.pend.length) { this.pend.forEach(p => fs.push(p.c)); this.pend = []; }
+      fs.push(c); this.cur.t1 = t;
+    }
+    close() {
+      const s = this.cur; this.cur = null; this.pend = []; this.gap = 0;
+      if (!s || s.frames.length < this.o.minFrames) return;
+      this.notes.push(summarise(s, this.o.attackFrames));
+    }
+    // a still-open note that already looks settled (for triggering the payoff on the last note)
+    live() { const s = this.cur; return s && s.frames.length >= this.o.minFrames + 2 ? summarise(s, this.o.attackFrames) : null; }
+  }
+  function summarise(s, attack) {
+    const body = s.frames.slice(Math.min(attack, s.frames.length - 1));
+    const tail = body.slice(Math.floor(body.length / 2)), st = tail.slice().sort((a, b) => a - b);
+    const iqr = st.length >= 4 ? st[Math.floor(st.length * 0.75)] - st[Math.floor(st.length * 0.25)] : 0;
+    return { t0: s.t0, idx0: s.idx0, frames: s.frames.length, cents: median(tail), early: median(body.slice(0, 4)), stable: iqr <= 70 };
+  }
+
+  // Judge sung notes against target notes (both in absolute cents = midi*100).
+  // One note: any octave. Two or more: the whole phrase may sit in another octave, but every interval must match.
+  function judge(sung, target, tol) {
+    const n = target.length; if (sung.length < n) return { ok: false, reason: "short", got: sung.length };
+    const s = sung.slice(0, n);
+    let shift;
+    if (n === 1) shift = Math.round((s[0].cents - target[0]) / 1200) * 1200;
+    else { const diffs = s.map((x, i) => x.cents - target[i]); shift = Math.round(median(diffs) / 1200) * 1200; }
+    const per = s.map((x, i) => {
+      const off = x.cents - shift - target[i], early = x.early - shift - target[i];
+      return { off, early, ok: Math.abs(off) <= tol && x.stable, strike: Math.abs(early) <= tol && Math.abs(x.early - x.cents) < 45 };
+    });
+    const ok = per.every(p => p.ok);
+    return { ok, gold: ok && per.every(p => p.strike), per, shift, worst: per.reduce((w, p, i) => Math.abs(p.off) > Math.abs(w.off) ? { i, off: p.off } : w, { i: 0, off: per[0].off }) };
+  }
+  return { yin, Segmenter, judge, midiOf, nameOf, wrap, median, NAMES };
+})();
+
+</script>
+<script>(() => {
+const $ = id => document.getElementById(id), E = DropEngine;
+const BEAT = 0.42;
+// Phrases in scale steps from the tonic (major). notes: [step, beats]; user: how many final notes the player sings.
+// chords: [root step, "M"|"m", beats] across the whole phrase. guide:false = Blind (chords only).
+const PHRASES = {
+  1: [
+    { id: "1a", notes: [[0,1],[4,1],[2,1],[5,.5],[4,.5],[2,1],[-1,1],[0,2]], user: 1, chords: [[0,"M",3],[5,"M",1.5],[7,"M",1.5],[0,"M",2]] },
+    { id: "1b", notes: [[7,1],[5,.5],[4,.5],[5,1],[9,1],[7,1],[2,1],[0,2]], user: 1, chords: [[0,"M",2],[9,"m",2],[7,"M",2],[0,"M",2]] },
+    { id: "1c", notes: [[4,.5],[5,.5],[7,1],[9,1],[7,.5],[5,.5],[4,1],[2,1],[0,2]], user: 1, chords: [[0,"M",2],[5,"M",2],[7,"M",2],[0,"M",2]] }
+  ],
+  2: [
+    { id: "2a", notes: [[0,1],[2,1],[4,1],[5,1],[4,1],[2,1],[-1,1],[0,2]], user: 2, chords: [[0,"M",2],[5,"M",2],[7,"M",3],[0,"M",2]] },
+    { id: "2b", notes: [[4,1],[4,.5],[5,.5],[7,1],[5,1],[4,1],[2,1],[-5,1],[0,2]], user: 2, chords: [[0,"M",2],[9,"m",2],[7,"M",3],[0,"M",2]] },
+    { id: "2c", notes: [[7,1],[9,1],[7,1],[4,1],[5,1],[4,1],[2,1],[0,2]], user: 2, chords: [[0,"M",2],[5,"M",2],[7,"M",3],[0,"M",2]] }
+  ],
+  3: [
+    { id: "3a", hook: true, notes: [[0,1],[4,1],[7,2],[5,1],[2,1],[0,2]], user: 3, chords: [[0,"M",4],[5,"M",1],[7,"M",1],[0,"M",2]] },
+    { id: "3b", hook: true, notes: [[7,1],[7,1],[9,1],[7,1],[4,1],[0,2]], user: 3, chords: [[0,"M",2],[5,"M",2],[7,"M",1],[0,"M",2]] },
+    { id: "3c", hook: true, notes: [[9,1],[7,1],[5,1],[4,1],[2,1],[0,2]], user: 3, chords: [[5,"M",2],[0,"M",1],[9,"m",1],[7,"M",1],[0,"M",2]] }
+  ],
+  4: [
+    { id: "4a", guide: false, notes: [[0,8],[0,2]], user: 1, chords: [[0,"M",2],[5,"M",2],[7,"M",4],[0,"M",2]], hint: "Аккорды без голоса. Спой ноту, на которой всё «приходит домой»." },
+    { id: "4b", guide: false, notes: [[0,8],[0,2]], user: 1, chords: [[0,"M",2],[9,"m",2],[5,"M",2],[7,"M",2],[0,"M",2]], hint: "Без голоса. Спой домашнюю ноту." },
+    { id: "4c", guide: false, notes: [[0,6],[-1,1],[0,2]], user: 2, chords: [[0,"M",2],[5,"M",2],[7,"M",3],[0,"M",2]], hint: "Без голоса. Две ноты: на шаг ниже дома и сам дом." }
+  ]
+};
+const LVL_NAME = { 1: "Уровень 1 · одна нота", 2: "Уровень 2 · две ноты", 3: "Уровень 3 · хук, последние 3 ноты", 4: "Уровень 4 · Blind, без голоса-гида" };
+
+let ctx, stream, src, proc, master, revSend, reverb;
+let ring, ringLen, total = 0, noiseFloor = 0.002;
+let tonic = null, level = 1, idx = { 1: 0, 2: 0, 3: 0, 4: 0 }, tol = 75;
+let state = "idle", seg = null, listenT0 = 0, target = [], phrase = null, timers = [];
+let calib = null, score = { g: 0, h: 0, m: 0 }, logRows = [], attempt = 0, lastFrame = null;
+try { const t = +localStorage.getItem("drop-tonic"); if (t > 30 && t < 90) tonic = t; } catch (e) {}
+
+// ---------- checklist ----------
+const STEPS = [
+  ["Подбор голоса", "Нажми «Начать», помолчи секунду, потом промычи «ммм» удобную ноту. Фразы подстроятся под твой голос."],
+  ["1 нота, 5 раз", "Допой последнюю ноту. Попал сразу: золото. Подъехал к ноте: просто «попал»."],
+  ["Нарочно мимо", "Спой заметно выше или ниже. Ждём скретч и разбор: сначала твоя нота, потом правильная."],
+  ["2 ноты, 5 раз", "Важно направление: если надо вверх, а ты пошёл вниз, это мимо."],
+  ["Хук", "Сначала послушай весь хук, потом допой его последние 3 ноты."],
+  ["Blind", "Только аккорды без голоса. Спой ноту, где всё «приходит домой»."],
+  ["Мычание", "Пройди пару фраз с закрытым ртом, «ммм». Должно засчитываться так же."],
+  ["Шум и дутьё", "Подуй или похлопай после обрыва. Не должно засчитаться."],
+  ["Ощущение", "Кайфово ли, когда врубается аккорд с твоим голосом? Напиши одним словом."],
+  ["Пришли журнал", "«Скопировать журнал» и вставь в чат."]
+];
+let done = {}; try { done = JSON.parse(localStorage.getItem("drop-steps") || "{}"); } catch (e) {}
+STEPS.forEach(([t, d], i) => { const li = document.createElement("li"), cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "st" + i; cb.checked = !!done[i];
+  cb.onchange = () => { done[i] = cb.checked; try { localStorage.setItem("drop-steps", JSON.stringify(done)); } catch (e) {} };
+  const lab = document.createElement("label"); lab.htmlFor = cb.id; lab.textContent = (i + 1) + ". " + t; const em = document.createElement("em"); em.textContent = d; lab.appendChild(em); li.append(cb, lab); $("steps").appendChild(li); });
+
+function seg2(id, cb) { $(id).querySelectorAll("button").forEach(b => b.onclick = () => { $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); cb(b.dataset.v); }); }
+seg2("segLvl", v => { level = +v; if (state !== "play" && state !== "listen") prepare(); else $("lvlLbl").textContent = LVL_NAME[level]; });
+seg2("segTol", v => { tol = +v; });
+$("chkDbg").onchange = () => { $("dbg").hidden = !$("chkDbg").checked; };
+function setStatus(a, b) { const s = $("status"); s.textContent = a; if (b) { const e = document.createElement("small"); e.textContent = b; s.appendChild(e); } }
+const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+// ---------- audio setup ----------
+async function init() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
+  stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  src = ctx.createMediaStreamSource(stream);
+  ringLen = Math.floor(ctx.sampleRate * 8); ring = new Float32Array(ringLen);
+  proc = ctx.createScriptProcessor(2048, 1, 1);
+  proc.onaudioprocess = e => onFrame(e.inputBuffer.getChannelData(0));
+  const mute = ctx.createGain(); mute.gain.value = 0; src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ctx.destination);
+  master = ctx.createGain(); master.gain.value = 0.8; master.connect(comp);
+  reverb = ctx.createConvolver(); reverb.buffer = makeIR(2.6); revSend = ctx.createGain(); revSend.gain.value = 1; revSend.connect(reverb); reverb.connect(comp);
+  try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
+}
+function makeIR(sec) { const n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, n, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3) * 0.6; } return b; }
+
+// ---------- instruments ----------
+function pad(midis, t, dur, vol = 0.07, out = master) {
+  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1400; lp.Q.value = 0.5;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.06); g.gain.setValueAtTime(vol, t + dur - 0.05); g.gain.linearRampToValueAtTime(0, t + dur + 0.25);
+  lp.connect(g); g.connect(out);
+  midis.forEach(m => [-6, 6].forEach(dt => { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz(m); o.detune.value = dt; o.connect(lp); o.start(t); o.stop(t + dur + 0.3); }));
+  return g;
+}
+function bass(m, t, dur, vol = 0.18, out = master) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = hz(m);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(vol * 0.5, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.1);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.15); }
+function chordMidis(root, q) { const r = tonic - 12 + root; const third = q === "m" ? 3 : 4; let ns = [r, r + third, r + 7]; return ns.map(n => n < tonic - 14 ? n + 12 : n); }
+const VOW = { oo: [320, 800, 2400], ah: [750, 1150, 2600], na: [700, 1200, 2600] };
+function guide(m, t, dur, syl, vol = 0.22, out = master) {
+  const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz(m);
+  const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.3; lg.gain.value = 0; lg.gain.setValueAtTime(0, t + 0.18); lg.gain.linearRampToValueAtTime(hz(m) * 0.008, t + 0.4);
+  lfo.connect(lg); lg.connect(o.frequency);
+  const env = ctx.createGain(), sum = ctx.createGain(); sum.gain.value = 1;
+  const f = VOW[syl] || VOW.ah;
+  f.forEach((fr, i) => { const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = fr; bp.Q.value = [6, 9, 12][i];
+    const g = ctx.createGain(); g.gain.value = [1.4, 0.8, 0.25][i]; o.connect(bp); bp.connect(g); g.connect(sum);
+    if (syl === "na" && i > 0) { g.gain.setValueAtTime(0.05, t); g.gain.linearRampToValueAtTime([1.4, 0.8, 0.25][i], t + 0.07); } });
+  const a = syl === "na" ? 0.015 : 0.05;
+  env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(vol, t + a); env.gain.setValueAtTime(vol, t + Math.max(a, dur - 0.06)); env.gain.linearRampToValueAtTime(0, t + dur);
+  sum.connect(env); env.connect(out); o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+}
+function bell(m, t, vol = 0.12) { [1, 2, 3.01, 4.2].forEach((r, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = hz(m) * r; g.gain.setValueAtTime(vol / (i + 1), t); g.gain.exponentialRampToValueAtTime(0.0005, t + 2.2 / (i + 1)); o.connect(g); g.connect(master); g.connect(revSend); o.start(t); o.stop(t + 2.5); }); }
+function scratch(t) {
+  const n = Math.floor(ctx.sampleRate * 0.45), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) { const x = i / n; d[i] = (Math.random() * 2 - 1) * (0.5 + 0.5 * Math.sin(x * 40)) * (1 - x); }
+  const s = ctx.createBufferSource(); s.buffer = b; const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 3;
+  bp.frequency.setValueAtTime(2600, t); bp.frequency.exponentialRampToValueAtTime(350, t + 0.18); bp.frequency.exponentialRampToValueAtTime(1800, t + 0.3); bp.frequency.exponentialRampToValueAtTime(200, t + 0.45);
+  const g = ctx.createGain(); g.gain.value = 0.9; s.connect(bp); bp.connect(g); g.connect(master); s.start(t);
+}
+
+// ---------- mic frames ----------
+function onFrame(x) {
+  const start = total;
+  for (let i = 0; i < x.length; i++) ring[(total + i) % ringLen] = x[i];
+  total += x.length;
+  let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const r = Math.sqrt(s / x.length);
+  $("meter").style.width = Math.max(0, Math.min(100, (20 * Math.log10(Math.max(r, 1e-5)) + 60) / 50 * 100)) + "%";
+  const t = start / ctx.sampleRate;
+  if (state === "calNoise") { calib.r.push(r); return; }
+  if (state === "calRange" || state === "listen") {
+    const fr = seg.analyse(x, ctx.sampleRate); seg.push(fr, t, start); lastFrame = fr;
+    if ($("chkDbg").checked) $("dbg").textContent = fr.voiced ? `слышу ${E.nameOf(fr.cents / 100)} (${fr.f.toFixed(1)} Гц), уверенность ${fr.conf.toFixed(2)}` : `тишина/шум, громкость ${(20 * Math.log10(Math.max(r, 1e-5))).toFixed(0)} дБ`;
+    if (state === "calRange") onCalFrame(t); else onListenFrame(t);
+  }
+}
+
+// ---------- voice range ----------
+function startCalibration() {
+  clearTimers(); state = "calNoise"; calib = { r: [] }; setStatus("Помолчи секунду", "Слушаю тишину в комнате");
+  later(() => { const s = calib.r.sort((a, b) => a - b); noiseFloor = Math.max(0.0005, s[Math.floor(s.length * 0.8)] || 0.002);
+    seg = new E.Segmenter(); seg.noiseFloor = noiseFloor; state = "calRange"; calib.t0 = total / ctx.sampleRate;
+    setStatus("Промычи «ммм» любую удобную ноту", "Просто держи её 2 секунды, как тебе комфортно"); }, 1100);
+}
+function onCalFrame(t) {
+  const live = seg.live(), best = seg.notes.concat(live ? [live] : []).sort((a, b) => b.frames - a.frames)[0];
+  if (best && best.frames >= 30) finishCal(best.cents);
+  else if (t - calib.t0 > 7) { state = "ready"; setStatus("Не расслышал", "Нажми «Начать» и промычи погромче"); $("btnPlay").textContent = "Начать"; }
+}
+function finishCal(c) {
+  const comfy = Math.round(c / 100); tonic = comfy - 2; while (tonic < 45) tonic += 12; while (tonic > 72) tonic -= 12;
+  try { localStorage.setItem("drop-tonic", tonic); } catch (e) {}
+  state = "ready"; $("keyLbl").textContent = "тоника " + E.nameOf(tonic); prepare();
+  setStatus("Готово, голос подобран", "Жми «Играть»");
+}
+
+// ---------- a round ----------
+function currentPhrase() { const list = PHRASES[level]; return list[idx[level] % list.length]; }
+function prepare() { phrase = currentPhrase(); drawDots(-1); $("lvlLbl").textContent = LVL_NAME[level] + " · " + phrase.id; }
+function drawDots(lit, marks) {
+  const d = $("dots"); d.textContent = ""; const n = phrase.guide === false ? phrase.user : phrase.notes.length;
+  for (let i = 0; i < n; i++) { const isUser = i >= n - phrase.user, el = document.createElement("div"); el.className = "dot" + (isUser ? " you" : "") + (i === lit ? " on" : "");
+    if (isUser) { const k = i - (n - phrase.user); if (marks && marks[k]) { el.classList.add(marks[k]); el.textContent = marks[k] === "bad" ? "×" : "✓"; } else el.textContent = "?"; if (state === "listen") el.classList.add("listen"); }
+    d.appendChild(el); }
+}
+function schedule(withDrop) {
+  const t0 = ctx.currentTime + 0.12, ns = phrase.notes, nPre = withDrop ? ns.length - phrase.user : ns.length;
+  let beat = 0; const starts = ns.map(([s, b]) => { const st = beat; beat += b; return st; });
+  const dropBeat = withDrop ? starts[nPre] : beat, dropT = t0 + dropBeat * BEAT;
+  // chords up to the drop point
+  let cb = 0; const bus = ctx.createGain(); bus.gain.value = 1; bus.connect(master);
+  phrase.chords.forEach(([r, q, b]) => { if (cb >= dropBeat - 1e-6) { cb += b; return; } const dur = Math.min(b, dropBeat - cb) * BEAT; pad(chordMidis(r, q), t0 + cb * BEAT, dur, 0.06, bus); bass(tonic - 24 + r, t0 + cb * BEAT, dur, 0.16, bus); cb += b; });
+  if (phrase.guide !== false) {
+    ns.slice(0, nPre).forEach(([s, b], i) => { const syl = b >= 2 ? "oo" : (i % 3 === 2 ? "ah" : "na"); guide(tonic + s, t0 + starts[i] * BEAT, b * BEAT * 0.95, syl, 0.22, bus);
+      later(() => drawDots(i), (t0 - ctx.currentTime + starts[i] * BEAT) * 1000); });
+  }
+  bus.gain.setValueAtTime(1, dropT - 0.005); bus.gain.linearRampToValueAtTime(0, dropT + 0.01); // hard cut to silence
+  return (dropT - ctx.currentTime) * 1000;
+}
+function play(again) {
+  if (!tonic) { startCalibration(); return; }
+  clearTimers(); phrase = phrase || currentPhrase(); state = "play"; drawDots(-1); $("review").textContent = "";
+  ["btnAgain", "btnNext"].forEach(b => $(b).disabled = true);
+  const go = () => {
+    setStatus(phrase.guide === false ? "Слушай аккорды" : "Слушай", phrase.hint || "Пока не пой");
+    const ms = schedule(true);
+    later(() => { drawDots(-1); setStatus("Тишина…"); }, ms);
+    later(() => startListen(), ms + 250);
+  };
+  if (phrase.hook && !again) { setStatus("Сначала весь хук целиком", "Запоминай"); const ms = schedule(false); later(go, ms + 900); }
+  else go();
+}
+function startListen() {
+  seg = new E.Segmenter(); seg.noiseFloor = noiseFloor; state = "listen"; listenT0 = total / ctx.sampleRate;
+  target = phrase.notes.slice(-phrase.user).map(([s]) => (tonic + s) * 100); drawDots(-1);
+  setStatus(phrase.user === 1 ? "Твоя нота!" : "Твои " + phrase.user + " ноты!", "Можно петь или мычать");
+}
+function onListenFrame(t) {
+  const n = target.length, closed = seg.notes, live = seg.live(), el = t - listenT0;
+  if (closed.length >= n) return finish(E.judge(closed, target, tol));
+  if (closed.length === n - 1 && live) {
+    const j = E.judge(closed.concat([live]), target, tol);
+    if (j.ok && live.frames >= 7) return finish(j);
+    if (!j.ok && live.frames >= 26) return finish(j);
+  }
+  if (el > n * 1.6 + 2.5) return finish(E.judge(closed.concat(live ? [live] : []), target, tol));
+}
+function finish(j) {
+  state = "done"; const notes = seg.notes.concat(seg.live() ? [seg.live()] : []).slice(0, target.length); attempt++;
+  const kind = j.ok ? (j.gold ? "gold" : "hit") : "miss"; score[kind[0]]++; $("sG").textContent = score.g; $("sH").textContent = score.h; $("sM").textContent = score.m;
+  const marks = target.map((_, i) => j.per && j.per[i] ? (j.per[i].ok ? (j.gold ? "gold" : "hit") : "bad") : "bad");
+  drawDots(-1, marks);
+  logRows.push({ n: attempt, id: phrase.id, kind, tol, sung: notes.map(x => E.nameOf(x.cents / 100)).join(" "), offs: j.per ? j.per.map(p => Math.round(p.off)).join(",") : "—", tonic: E.nameOf(tonic) });
+  renderLog();
+  if (j.ok) payoff(j, notes); else review(j, notes);
+  ["btnAgain", "btnNext"].forEach(b => $(b).disabled = false);
+  if ($("chkDbg").checked) $("dbg").textContent = "спел: " + notes.map(x => E.nameOf(x.cents / 100) + " (" + Math.round(x.cents % 100 > 50 ? x.cents % 100 - 100 : x.cents % 100) + "¢)").join(", ") + "\nнужно: " + target.map(c => E.nameOf(c / 100)).join(", ") + (j.per ? "\nотклонения: " + j.per.map(p => Math.round(p.off) + "¢" + (p.strike ? " сразу" : " с подъезда")).join(", ") : "");
+}
+function grabVoice(fromIdx, sec) {
+  const sr = ctx.sampleRate, end = total, start = Math.max(fromIdx, end - ringLen + 1), len = Math.min(end - start, Math.floor(sec * sr));
+  const b = ctx.createBuffer(1, Math.max(1, len), sr), d = b.getChannelData(0); let peak = 1e-4;
+  for (let i = 0; i < len; i++) { d[i] = ring[(start + i) % ringLen]; peak = Math.max(peak, Math.abs(d[i])); }
+  const k = Math.min(8, 0.6 / peak); for (let i = 0; i < len; i++) { const fi = Math.min(1, i / (0.02 * sr), (len - i) / (0.12 * sr)); d[i] *= k * fi; }
+  return b;
+}
+function playVoice(buf, t, vol = 0.9) {
+  const mk = (rate, delay, g, pan) => { const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate; const gg = ctx.createGain(); gg.gain.value = g;
+    let node = gg; if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; gg.connect(p); node = p; }
+    s.connect(gg); node.connect(master); const send = ctx.createGain(); send.gain.value = g * 0.8; gg.connect(send); send.connect(revSend); s.start(t + delay); };
+  mk(1, 0, vol, 0); mk(Math.pow(2, 12 / 1200), 0.025, vol * 0.35, -0.6); mk(Math.pow(2, -12 / 1200), 0.04, vol * 0.35, 0.6); mk(Math.pow(2, 4 / 12), 0.03, vol * 0.16, 0.3);
+}
+function payoff(j, notes) {
+  const t = ctx.currentTime + 0.02, last = notes[notes.length - 1];
+  const voice = grabVoice(Math.max(notes[0].idx0, total - Math.floor(1.6 * ctx.sampleRate)), 1.6);
+  pad(chordMidis(0, "M").concat([tonic + 12]), t, 3.2, 0.09); bass(tonic - 24, t, 3.2, 0.22); bell(tonic + 12, t, 0.1);
+  playVoice(voice, t + 0.15);
+  setStatus(j.gold ? "Золото! С первой ноты" : "Попал!", j.gold ? "Ты сразу встал в ноту" : "Попал, но подъехал к ноте. Золото, когда сразу в точку");
+  const r = $("review"); r.textContent = ""; const p = document.createElement("p"); p.textContent = j.gold ? "Чисто и сразу. Слышишь свой голос в аккорде?" : "Нота верная. В следующий раз попробуй начать её сразу ровно, без подъезда."; r.appendChild(p);
+}
+function review(j, notes) {
+  const t = ctx.currentTime + 0.02; scratch(t);
+  const r = $("review"); r.textContent = ""; const p = document.createElement("p");
+  if (!j.per || notes.length < target.length) { setStatus("Не расслышал", "Спой погромче или ближе к телефону"); p.textContent = "Я услышал " + notes.length + " из " + target.length + " нот. Пой каждую ноту отдельно, хотя бы полсекунды."; r.appendChild(p); return; }
+  const w = j.worst, off = w.off, i = w.i, a = Math.abs(off);
+  const how = a < 150 ? "чуть" : a < 350 ? "заметно" : "сильно";
+  let txt = (target.length > 1 ? (["Первая", "Вторая", "Третья"][i] || (i + 1) + "-я") + " нота: " : "") + (off > 0 ? how + " выше" : how + " ниже") + " (" + (off > 0 ? "+" : "") + Math.round(off) + " центов).";
+  if (target.length > 1 && i > 0) { const need = target[i] - target[i - 1], got = notes[i].cents - notes[i - 1].cents; if (Math.sign(need) !== Math.sign(got) && Math.abs(got) > 50) txt += " Тут надо идти " + (need > 0 ? "вверх" : "вниз") + ", а ты пошёл " + (got > 0 ? "вверх" : "вниз") + "."; }
+  p.textContent = txt; r.appendChild(p);
+  const p2 = document.createElement("p"); p2.className = "note"; p2.textContent = "Сейчас прозвучит: сначала твоя нота, потом правильная."; r.appendChild(p2);
+  setStatus(off > 0 ? "Чуть выше" : "Чуть ниже", "Слушай разбор");
+  if (a >= 150) setStatus(off > 0 ? "Выше, чем надо" : "Ниже, чем надо", "Слушай разбор");
+  const mine = grabVoice(notes[i].idx0, 0.9);
+  later(() => { const tt = ctx.currentTime + 0.02; const s = ctx.createBufferSource(); s.buffer = mine; const g = ctx.createGain(); g.gain.value = 0.9; s.connect(g); g.connect(master); s.start(tt);
+    guide(target[i] / 100 + j.shift / 100, tt + 1.05, 0.9, "ah", 0.24); }, 600);
+}
+function renderLog() { const tb = $("logBody"); tb.textContent = ""; logRows.slice().reverse().forEach(r => { const tr = document.createElement("tr");
+  [r.n, r.id, { gold: "золото", hit: "попал", miss: "мимо" }[r.kind], r.sung + " (" + r.offs + "¢)"].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }); tb.appendChild(tr); }); }
+$("btnCopy").onclick = () => { const txt = "The Drop тест · " + new Date().toLocaleString() + " · " + navigator.userAgent + "\n" + logRows.map(r => [r.n, r.id, r.kind, "±" + r.tol, "тоника " + r.tonic, "спел " + r.sung, "откл " + r.offs].join(" | ")).join("\n");
+  const ok = () => $("copyMsg").textContent = "Скопировано. Вставь в чат.";
+  try { navigator.clipboard.writeText(txt).then(ok, () => fb(txt)); } catch (e) { fb(txt); } };
+function fb(txt) { const ta = document.createElement("textarea"); ta.value = txt; ta.rows = 6; ta.style.width = "100%"; $("copyMsg").textContent = "Выдели и скопируй:"; $("copyMsg").after(ta); ta.select(); }
+
+$("btnPlay").onclick = async () => {
+  if (state === "play" || state === "listen" || state === "calNoise" || state === "calRange") return;
+  if (!ctx) { try { await init(); } catch (e) { setStatus("Нет доступа к микрофону", "Открой в Safari и разреши микрофон. Внутри TikTok/Instagram он часто не работает."); $("status").classList.add("err"); return; }
+    $("btnRange").disabled = false; $("btnPlay").textContent = "Играть";
+    if (!tonic) { startCalibration(); return; }
+    // known voice from last time: measure room noise quickly, then go
+    state = "calNoise"; calib = { r: [] }; setStatus("Помолчи секунду"); $("keyLbl").textContent = "тоника " + E.nameOf(tonic);
+    later(() => { const s = calib.r.sort((a, b) => a - b); noiseFloor = Math.max(0.0005, s[Math.floor(s.length * 0.8)] || 0.002); state = "ready"; prepare(); play(false); }, 1000); return; }
+  $("btnPlay").textContent = "Играть"; if (!tonic) { startCalibration(); return; } play(false);
+};
+$("btnAgain").onclick = () => { if (state === "done" || state === "ready") play(true); };
+$("btnNext").onclick = () => { if (state !== "done" && state !== "ready") return; idx[level]++; if (idx[level] % PHRASES[level].length === 0 && level < 4) { /* stay; user picks level */ } phrase = currentPhrase(); $("lvlLbl").textContent = LVL_NAME[level] + " · " + phrase.id; play(false); };
+$("btnRange").onclick = () => { if (state === "play" || state === "listen") return; startCalibration(); };
+phrase = currentPhrase(); drawDots(-1); if (tonic) $("keyLbl").textContent = "тоника " + E.nameOf(tonic);
+})();
+</script>
+</body></html>
