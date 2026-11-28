@@ -775,7 +775,7 @@ function finish(j, cand) {
       showBand(joined);
       $("btnHear").textContent = "Hear my take"; $("pafter").hidden = false;
     });
-    if (encore) { encoreCount++; SIH.ls("sih-encores", encoreCount); SIH.track("encore", "shown"); atAudio(tHit + 2.6, () => { $("stamp").className = "stamp on"; }); }
+    if (encore) { encoreCount++; SIH.ls("sih-encores", encoreCount); SIH.track("encore", "shown"); atAudio(tHit + 2.6, () => { $("stamp").className = "stamp on"; $("vp").textContent = j.gold ? "Gold on the headliner. The room wants more." : "Five for five. One more, just for you."; }); }
     if (streak >= 2) FX.streak(api(), { n: streak });
     return;
   }
