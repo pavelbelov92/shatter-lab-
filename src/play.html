@@ -280,6 +280,10 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 .best small,.best .mini{color:var(--on);opacity:.8}
 .help ol b{background:var(--on);color:var(--g)}
 @media (prefers-reduced-motion:reduce){.lyr .box.fill{animation:none}.lyr .w,.lyr .box{transition:none}}
+/* your-turn flash: one quick wash of the song's color as the singer hands over */
+#s-play{position:relative}
+#s-play.flash::after{content:"";position:absolute;inset:0;background:var(--g);pointer-events:none;animation:turnflash .45s ease-out forwards;z-index:5}
+@keyframes turnflash{0%{opacity:.55}100%{opacity:0}}
 </style>
 </head>
 <body>
