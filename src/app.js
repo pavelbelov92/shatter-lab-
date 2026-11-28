@@ -289,8 +289,13 @@ function curSet() { return setNo === 0 && audioReady ? AH_SET : SETS[setNo % SET
 function curId() { return curSet()[setI]; }
 function isHeadliner() { return setI === curSet().length - 1; }
 function tol() { return setNo === 0 && setI === 0 ? 90 : setNo >= 2 ? 50 : 75; } // the very first line is extra generous
-function lights(now) { $("lights").innerHTML = curSet().map((_, k) => '<i class="' + (res[k] || (k === setI && now ? "now" : "")) + '"></i>').join(""); $("roundno").textContent = (setI + 1) + "/" + curSet().length; }
-function setStage(cls) { const p = $("s-play"); p.classList.remove("turn", "hit", "miss", "close"); if (cls) p.classList.add(cls); }
+function lights(now) { $("lights").innerHTML = curSet().map((_, k) => '<i class="' + (res[k] || (k === setI && now ? "now" : "")) + '"></i>').join(""); $("roundno").textContent = (setI + 1) + "/" + curSet().length;  strips(); }
+function gc(k) { const ph = P[curSet()[k]]; return GENRES[ph ? ph.g : "pop"].c; }
+// one color strip per finished line at the left edge (visual v2); a miss stays grey
+function strips() { const el = $("slv"); if (!el) return; const want = res.filter(Boolean).length; if (el.children.length === want) return; el.innerHTML = res.map((r, k) => '<i class="' + r + '" style="background:' + gc(k) + '"></i>').join(""); }
+function setStage(cls) { const p = $("s-play");
+  if (cls === "hit") { try { const d = $("homedot").getBoundingClientRect(), b = p.getBoundingClientRect(); if (d.width) { p.style.setProperty("--fx", (d.left + d.width / 2 - b.left) + "px"); p.style.setProperty("--fy", (d.top + d.height / 2 - b.top) + "px"); } } catch (e) {} } // color floods out from the end of your line
+  p.classList.remove("turn", "hit", "miss", "close"); if (cls) p.classList.add(cls); strips(); }
 // lyric: one span per sung syllable; the player's syllables are empty boxes until they land
 function renderLyric() {
   const L = $("lyric"); L.textContent = ""; const ns = phrase.notes, nPre = ns.length - phrase.user;
@@ -516,7 +521,7 @@ function summary() {
   $("sumLbl").textContent = "Night " + (setNo + 1);
   $("sumH").textContent = home + " of " + n + " home";
   $("sumP").textContent = home === n ? "Every line. With no singer to lean on." : home >= 3 ? (gold ? gold + " of them gold. Your ear is better than you think." : "Your ear is better than you think.") : "The first set is the hardest. Your ear warms up fast.";
-  $("biglights").innerHTML = res.map(r => '<i class="' + r + '">' + { g: "GOLD", s: "HOME", m: "MISS" }[r] + "</i>").join("");
+  $("biglights").innerHTML = res.map((r, k) => '<i class="' + r + '" style="background:' + gc(k) + '">' + { g: "GOLD", s: "HOME", m: "MISS" }[r] + "</i>").join("");
   $("best").hidden = !best; if (best) $("bestSub").textContent = P[best.id].t + " · " + (best.gold ? "gold" : "landed") + (best.streak >= 2 ? " · " + best.streak + " in a row" : "");
   document.documentElement.style.setProperty("--g", GENRES[best ? P[best.id].g : "pop"].c);
   show("s-sum");
