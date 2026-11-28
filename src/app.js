@@ -22,6 +22,78 @@ const P = {
 };
 // The last line of every set is the Headliner: full band, and picked so it is likely to land (peak-end).
 const SETS = [["1a","1b","2a","2b","1c"], ["2c","3a","2b","4a","1b"], ["3b","2a","3c","4b","1c"], ["4c","3a","2c","3b","1a"]];
+// ---------- AI-sung hooks (real voice + backing stems, fixed key, judged octave-equivalent) ----------
+// cut: the singer's last sound before the drop (s). tg: target notes [midi, cents, t0, t1] as measured on the vocal stem.
+const AH = [
+  { id: "h1", f: "01-neon-mile", t: "Neon Mile", g: "pop", w: ["Drive", "me", "down", "the", "neon", "mile"], user: 1, cut: 3.20, dur: 5.3, tg: [[60, -2, 3.28, 4.70]] },
+  { id: "h2", f: "02-paper-lanterns", t: "Paper Lanterns", g: "rnb", w: ["Hang", "the", "lanterns", "in", "the", "window", "light"], user: 1, cut: 4.41, dur: 5.9, tg: [[57, -3, 4.49, 5.29]] },
+  { id: "h3", f: "03-late-bloom", t: "Late Bloom", g: "pop", w: ["I'm", "a", "late", "bloom,", "all", "the", "way", "home"], user: 1, cut: 6.85, dur: 8.4, tg: [[65, 1, 6.93, 7.80]] },
+  { id: "h4", f: "04-dust-road-radio", t: "Dust Road Radio", g: "cty", w: ["Dust", "road", "radio,", "play", "it", "slow"], user: 2, cut: 2.60, dur: 5.2, tg: [[57, 4, 2.65, 3.21], [55, 7, 3.90, 4.56]] },
+  { id: "h5", f: "05-hold-the-night", t: "Hold the Night", g: "rock", w: ["We", "were", "made", "to", "hold", "the", "night"], user: 1, cut: 2.67, dur: 4.3, tg: [[64, -4, 2.75, 3.71]] }
+];
+const AH_SET = ["h1", "h2", "h5", "h4", "h3"]; // the headliner (last) is the easiest landing: a step down from a long note
+const AUD = {}; let audioReady = false, audioFailed = false;
+AH.forEach(h => { P[h.id] = Object.assign({ audio: h, notes: h.w.map(() => [0, 1]), chords: [[0, "M", 1]] }, h); });
+const AUDIO_BASE = (location.pathname.includes("/play") ? "../" : "") + "audio/hooks/";
+let rawAudio = null;
+function prefetchHooks() { // download early (before Play) so the first round starts at once
+  if (rawAudio) return rawAudio;
+  rawAudio = Promise.all(AH.map(h => Promise.all(["backing", "vocal"].map(k => fetch(AUDIO_BASE + h.f + "-" + k + ".mp3").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })))))
+    .catch(e => { audioFailed = true; return null; });
+  return rawAudio;
+}
+async function decodeHooks() {
+  const raw = await prefetchHooks(); if (!raw) return false;
+  try {
+    await Promise.all(AH.map(async (h, i) => {
+      const dec = b => new Promise((ok, no) => ctx.decodeAudioData(b.slice(0), ok, no));
+      const [bk, vo] = await Promise.all(raw[i].map(dec));
+      AUD[h.id] = { backing: bk, vocal: vo, track: pitchTrack(vo) };
+    }));
+    audioReady = true; return true;
+  } catch (e) { audioFailed = true; return false; }
+}
+function pitchTrack(buf) { // the AI singer's real pitch, for drawing the line
+  const d = buf.getChannelData(0), sr = buf.sampleRate, hop = Math.round(sr * 0.02), W = 2048, out = [];
+  let peak = 0; for (let i = 0; i < d.length; i += 64) peak = Math.max(peak, Math.abs(d[i]));
+  for (let s = 0; s + W <= d.length; s += hop) { const fr = d.subarray(s, s + W); let e = 0; for (let i = 0; i < W; i += 4) e += fr[i] * fr[i]; const r = Math.sqrt(e / (W / 4));
+    if (r < peak * 0.06) continue; const y = E.yin(fr, sr, 80, 1000, 0.15); if (y.conf < 0.8) continue; out.push({ t: s / sr, m: E.midiOf(y.f) }); }
+  return out;
+}
+function geomAudio(ph) {
+  const h = ph.audio, A = AUD[h.id], trAll = A ? A.track : [], tr = A ? A.track.filter(p => p.t < h.cut) : [], total = h.dur / BEAT, dropBeat = h.cut / BEAT;
+  const all = tr.map(p => p.m).concat(h.tg.map(x => x[0] + x[1] / 100)), ref = Math.round(E.median(all.length ? all : [60]));
+  const semis = all.map(m => m - ref), lo = Math.min(...semis, -3) - 1, hi = Math.max(...semis, 3) + 1;
+  const xOf = beat => 16 + 340 * beat / total, yOf = semi => 196 - 162 * (semi - lo) / (hi - lo);
+  const pitchAt = beat => { const t = beat * BEAT; let v = tr.length ? tr[0].m : ref; for (const p of trAll) { if (p.t > t) break; v = p.m; } return v - ref; };
+  const nPre = h.w.length - h.user, first = tr.length ? tr[0].t : 0.2, starts = h.w.map((_, i) => i < nPre ? (first + (h.cut - first) * i / nPre) / BEAT : (h.tg[i - nPre] ? h.tg[i - nPre][2] / BEAT : total));
+  const last = h.tg[h.tg.length - 1];
+  return { ns: [[last[0] + last[1] / 100 - ref, 1]], starts, total, dropBeat, xOf, yOf, pitchAt, blind: false, ref };
+}
+function scheduleAudio(withDrop) {
+  const h = phrase.audio, A = AUD[h.id], t0 = ctx.currentTime + 0.12, stopT = withDrop ? t0 + h.cut : t0 + h.dur;
+  const bus = ctx.createGain(); bus.gain.value = 1; bus.connect(master);
+  [A.backing, A.vocal].forEach(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(bus); s.start(t0); s.stop(stopT + 0.05); });
+  bus.gain.setValueAtTime(1, stopT - 0.008); bus.gain.linearRampToValueAtTime(0, stopT + 0.004); // everything stops with the singer
+  if (withDrop) roundDropT = t0 + h.cut;
+  return (stopT - ctx.currentTime) * 1000;
+}
+function stemFrom(buf, t, from, to, vol, out = master) { const s = ctx.createBufferSource(); s.buffer = buf; const g = ctx.createGain(); g.gain.value = vol;
+  g.gain.setValueAtTime(vol, t + Math.max(0.05, (to - from) - 0.3)); g.gain.linearRampToValueAtTime(0, t + (to - from)); s.connect(g); g.connect(out); s.start(t, from, to - from + 0.05); return g; }
+function payoffAudio(info) {
+  const h = (info.phrase || phrase).audio, A = AUD[h.id], t = info.t || ctx.currentTime + 0.03, tail = h.dur - h.cut;
+  stemFrom(A.backing, t, h.cut, h.dur, 1.0); // the band comes back exactly where it stopped
+  crash(t, master, 0.1); crowd(t + 0.05, tail + 1, Math.min(0.08, 0.012 * (info.streak + (isHeadliner() ? 3 : 0))));
+  playVoice(lastVoice, t, 0.95);
+  if (info.gold) { const g = stemFrom(A.vocal, t + 0.02, h.cut, h.dur, 0.28); const s = ctx.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(revSend); } // gold: the singer joins you
+  if (info.streak >= 3 || isHeadliner()) crowdSings(info.sungMidi, t + Math.min(1.3, tail), 1);
+  if (info.encore) { stemFrom(A.backing, t + tail + 0.2, Math.max(0, h.cut - 2), h.dur, 0.9); crowdSings(info.sungMidi, t + tail + 0.4, 3); }
+}
+function hearDiffAudio(i, mine) { const h = phrase.audio, x = h.tg[i], tt = ctx.currentTime + 0.02;
+  const s = ctx.createBufferSource(); s.buffer = mine; s.connect(master); s.start(tt); stemFrom(AUD[h.id].vocal, tt + 1.05, x[2], x[3], 1.0); }
+function playBestAudio() { const ph = P[best.id], h = ph.audio, A = AUD[h.id], from = Math.max(0, h.cut - 3), t0 = ctx.currentTime + 0.1;
+  const bus = ctx.createGain(); bus.connect(master); [A.backing, A.vocal].forEach(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(bus); s.start(t0, from, h.cut - from); });
+  const saved = lastVoice; lastVoice = best.voice; payoffAudio({ t: t0 + (h.cut - from) + 0.25, gold: best.gold, streak: best.streak, phrase: ph, sungMidi: h.tg[h.tg.length - 1][0] }); lastVoice = saved; }
 
 // ---- dopamine hooks (filled in later; defaults below) ----
 // window.SIH_FX can override any of these. Called with (api, info). api gives ctx, instruments and the player's voice.
@@ -212,7 +284,7 @@ const EARLY = 0.15; // the singer stops this much before your beat, so the speak
 let roundDropT = 0, closeRetry = false, encoreCount = 0, goldsEver = 0, best = null, track = [], provisional = false;
 try { encoreCount = +(SIH.ls("sih-encores") || 0); goldsEver = +(SIH.ls("sih-golds") || 0); } catch (e) {}
 function startSet() { setI = 0; res = []; streak = 0; best = null; SIH.track("set", "start-" + (setNo + 1)); show("s-play"); startRound(false); }
-function curSet() { return SETS[setNo % SETS.length]; }
+function curSet() { return setNo === 0 && audioReady ? AH_SET : SETS[setNo % SETS.length]; }
 function curId() { return curSet()[setI]; }
 function isHeadliner() { return setI === curSet().length - 1; }
 function tol() { return setNo === 0 && setI === 0 ? 90 : setNo >= 2 ? 50 : 75; } // the very first line is extra generous
@@ -231,7 +303,7 @@ function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one wor
 function lightWord(i) { [...$("lyric").querySelectorAll(".w")].forEach((el, k) => el.classList.toggle("on", k <= i)); }
 function fillBoxes(on) { $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = on ? b.dataset.w : ""; b.classList.toggle("fill", on); }); }
 function startRound(again) {
-  clearTimers(); state = "play"; phrase = P[curId()]; G = geom(phrase);
+  clearTimers(); state = "play"; phrase = P[curId()]; G = phrase.audio ? geomAudio(phrase) : geom(phrase); $("band").hidden = !!phrase.audio;
   document.documentElement.style.setProperty("--g", GENRES[phrase.g].c);
   setStage(""); lights(true); showBand(-1); $("stamp").className = "stamp";
   $("pcover").innerHTML = coverSvg(phrase.g); $("pcover").style.background = GENRES[phrase.g].c;
@@ -245,12 +317,13 @@ function startRound(again) {
   let lead = 0;
   if (isHeadliner() && !again) { lead = 1900; $("headliner").classList.add("on"); drumRoll(ctx.currentTime + 0.1, 1.6); later(() => $("headliner").classList.remove("on"), 1700); }
   later(() => {
-    if (phrase.hook && !again) {
+    if (phrase.hook && !again && !phrase.audio) {
       $("syll").textContent = "Hear the whole hook first. Next time the singer stops early.";
       fillBoxes(true); const ms = schedule(false); drawGuide(ms, G.total); later(() => { setPath("gpath", ""); fillBoxes(false); lightWord(-1); go(); }, ms + 900);
     } else go();
   }, lead);
   function go() {
+    if (phrase.audio) { $("syll").textContent = "Listen. Don't sing yet."; const ms = scheduleAudio(true); drawGuide(ms, G.dropBeat); later(cut, ms); later(startListen, ms + 60); return; }
     $("syll").textContent = phrase.guide === false ? "No singer this time. Feel where it wants to land." : "Listen. Don't sing yet.";
     const ms = schedule(true); drawGuide(ms, G.dropBeat - EARLY / BEAT);
     later(cut, ms - EARLY * 1000); later(startListen, ms);
@@ -274,13 +347,13 @@ function schedule(withDrop) {
   return (dropT - ctx.currentTime) * 1000;
 }
 function cut() {
-  setStage("turn"); cancelAnimationFrame(raf); setPath("gpath", melPath(0, G.dropBeat - EARLY / BEAT)); lightWord(99);
+  setStage("turn"); cancelAnimationFrame(raf); setPath("gpath", melPath(0, G.dropBeat - (phrase.audio ? 0 : EARLY / BEAT))); lightWord(99);
   $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = "Fill the box. Humming counts."; $("pstatus").textContent = "Listening…";
   FX.cut(api());
 }
 function startListen() {
   seg = new E.Segmenter(); seg.noiseFloor = noiseFloor; state = "listen"; listenT0 = total / ctx.sampleRate; voicedFrames = 0; track = [];
-  target = phrase.notes.slice(-phrase.user).map(([s]) => (tonic + s) * 100);
+  target = phrase.audio ? phrase.audio.tg.map(x => x[0] * 100 + x[1]) : phrase.notes.slice(-phrase.user).map(([s]) => (tonic + s) * 100);
   later(() => { if (state === "listen") $("btnSkip").hidden = false; }, 4000);
 }
 function onListenFrame(t, fr) {
@@ -300,7 +373,7 @@ function atAudio(t, fn) { later(fn, Math.max(0, (t - ctx.currentTime) * 1000)); 
 function drawAttempt(j) { // the player's real pitch, drawn only after the attempt, plus the true melody when it missed
   const userBeats = G.total - G.dropBeat, sec = userBeats * BEAT, shift = j && j.shift ? j.shift : 0;
   const first = track.length ? track[0].t : 0, dur = track.length ? track[track.length - 1].t - first : 0, span = j && j.ok ? Math.max(0.05, dur) : Math.max(sec, dur); // a hit reaches home
-  const pts = track.map(p => ({ beat: G.dropBeat + userBeats * (p.t - first) / span, semi: (p.c - shift) / 100 - tonic }));
+  const pts = track.map(p => ({ beat: G.dropBeat + userBeats * (p.t - first) / span, semi: (p.c - shift) / 100 - (G.ref !== undefined ? G.ref : tonic) }));
   setPath("ypath", trackPath(pts));
   const [hx, hy] = homeAt(); const hd = $("homedot"); [hd, ...$("rings").children].forEach(el => { el.setAttribute("cx", hx.toFixed(1)); el.setAttribute("cy", hy.toFixed(1)); }); hd.style.visibility = "visible";
 }
@@ -339,7 +412,7 @@ function finish(j, cand) {
       $("vt").textContent = wasRetry ? "Comeback" : j.gold ? "Gold" : "Landed";
       $("vp").textContent = wasRetry ? "Second try, dead on. Streak saved." : j.gold ? "First sound, dead on. No sliding." : "You found it after a little slide. Next time aim straight for it.";
       const joined = bandLevel() - 1;
-      if (streak <= 4 && !isHeadliner()) { $("vstreak").hidden = false; $("vstreak").textContent = (streak >= 2 ? streak + " in a row · " : "") + LAYERS[joined] + " joined the band"; }
+      if (streak <= 4 && !isHeadliner() && !phrase.audio) { $("vstreak").hidden = false; $("vstreak").textContent = (streak >= 2 ? streak + " in a row · " : "") + LAYERS[joined] + " joined the band"; }
       else if (streak >= 2) { $("vstreak").hidden = false; $("vstreak").textContent = streak + " in a row"; }
       showBand(joined);
       $("btnHear").textContent = "Hear my take"; $("pafter").hidden = false;
@@ -370,14 +443,15 @@ function finish(j, cand) {
   later(hearDiff, 700);
 }
 function retune(j, notes) { // first round with a guessed key: move every song to where this voice actually sits
-  provisional = false; const last = notes[notes.length - 1].cents / 100, step = phrase.notes[phrase.notes.length - 1][0];
-  let t = j.ok ? Math.round(last) - step : Math.round(last) - 2; while (t < 45) t += 12; while (t > 72) t -= 12;
+  provisional = false; const last = notes[notes.length - 1].cents / 100, step = phrase.audio ? null : phrase.notes[phrase.notes.length - 1][0];
+  let t = j.ok && step !== null ? Math.round(last) - step : Math.round(last) - 2; while (t < 45) t += 12; while (t > 72) t -= 12;
   tonic = t; SIH.ls("sih-tonic", tonic); SIH.track("key", j.ok ? "from-hit" : "from-voice");
 }
 let againFlag = false;
 function hearDiff() {
   const j = lastJudge, notes = lastNotes; if (!j || !j.worst || !notes[j.worst.i]) return;
   const i = j.worst.i, mine = grabVoice(notes[i].idx0, 0.9), tt = ctx.currentTime + 0.02;
+  if (phrase.audio) return hearDiffAudio(i, mine);
   const s = ctx.createBufferSource(); s.buffer = mine; const g = ctx.createGain(); g.gain.value = 0.9; s.connect(g); g.connect(master); s.start(tt);
   guide(target[i] / 100 + j.shift / 100, tt + 1.05, 0.9, "ah", 0.24);
 }
@@ -416,6 +490,7 @@ function crowdSings(m, t, times = 1) { // 7 voices sing the player's note back
   crowd(t, times * BEAT * 2 + 0.5, 0.03);
 }
 function payoff(info) {
+  if ((info.phrase || phrase).audio) return payoffAudio(info);
   const t = info.t || ctx.currentTime + 0.05, lvl = info.level, ph = info.phrase || phrase, lc = ph.chords[ph.chords.length - 1], ch = chordMidis(lc[0], lc[1]);
   const bus = ctx.createGain(); bus.gain.value = 1; bus.connect(master);
   kick(t, bus); crash(t, bus, 0.14); pad(ch.concat([ch[0] + 12]), t, 3.2, 0.09, bus); bass(tonic - 24 + lc[0], t, 3.2, 0.22, bus);
@@ -446,6 +521,7 @@ function summary() {
 let bestSolo = false;
 function playBest(band) { // ~6 s: the last bars before the cut, a breath of silence, then your take (with the band, or just you)
   if (!best) return; SIH.track("best", band ? "band" : "solo"); clearTimers();
+  if (P[best.id].audio) { if (band) return playBestAudio(); const s = ctx.createBufferSource(); s.buffer = best.voice; s.connect(studio()); s.start(ctx.currentTime + 0.05); return; }
   const ph = P[best.id], g = geom(ph), ns = ph.notes, nPre = ns.length - ph.user;
   const from = Math.max(0, g.dropBeat - 6), t0 = ctx.currentTime + 0.1 - from * BEAT;
   const bus = ctx.createGain(); bus.connect(master);
@@ -493,10 +569,12 @@ $("btnPlay").onclick = async () => {
     if (!tonic) { tonic = 55; provisional = true; } // a guess; the first line is any-octave, and the key is set from how you sing it
     show("s-play"); setStage(""); $("cue").hidden = false; $("verdict").hidden = true; $("lyric").textContent = ""; $("syll").textContent = "Sound on. Get ready…"; $("tallytxt").textContent = "Starting";
     ["gpath", "ypath", "tpath"].forEach(i => setPath(i, "")); $("homedot").style.visibility = "hidden"; $("pafter").hidden = true; $("pnow").hidden = false; $("pstatus").textContent = "Don't sing yet";
-    measureRoom(() => { state = "ready"; startSet(); }, 500);
+    const dec = Promise.race([decodeHooks(), new Promise(r => setTimeout(r, 5000))]);
+    measureRoom(async () => { await dec; state = "ready"; startSet(); }, 500);
   }
 };
 SIH.view(location.pathname.includes("/play") ? "play" : "landing");
+setTimeout(prefetchHooks, 300);
 // test hook
 window.__sih = { state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();
