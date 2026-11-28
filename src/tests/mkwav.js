@@ -1,0 +1,4 @@
+const fs=require('fs');const SR=48000;
+function wav(name,f){const N=SR*40;const d=new Int16Array(N);for(let i=0;i<N;i++)d[i]=Math.max(-32767,Math.min(32767,f(i/SR)*32767));const b=Buffer.alloc(44+N*2);b.write('RIFF',0);b.writeUInt32LE(36+N*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(SR,24);b.writeUInt32LE(SR*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(N*2,40);Buffer.from(d.buffer).copy(b,44);fs.writeFileSync(name,b);}
+function mk(name, midi){let ph=0;wav(name,t=>{const c=(t-2.5)%2.2; if(t<2.5||c>1.4)return (Math.random()-.5)*0.003;const f=440*2**((midi-69)/12)*2**(25*Math.sin(2*Math.PI*5.5*t)/1200);ph+=2*Math.PI*f/SR;let s=0;for(let k=1;k<14;k++)s+=Math.sin(k*ph)/k;return 0.12*s*Math.min(1,c/0.03);});}
+mk('right.wav',57); mk('rightg.wav',67); mk('close.wav',58.2); mk('wrong.wav',60);
