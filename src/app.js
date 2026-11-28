@@ -28,7 +28,7 @@ const AH = [
   { id: "h1", f: "01-neon-mile", t: "Neon Mile", g: "pop", w: ["Drive", "me", "down", "the", "neon", "mile"], user: 1, cut: 3.20, dur: 5.3, tg: [[60, -2, 3.28, 4.70]] },
   { id: "h2", f: "02-paper-lanterns", t: "Paper Lanterns", g: "rnb", w: ["Hang", "the", "lanterns", "in", "the", "window", "light"], user: 1, cut: 4.41, dur: 5.9, tg: [[57, -3, 4.49, 5.29]] },
   { id: "h3", f: "03-late-bloom", t: "Late Bloom", g: "pop", w: ["I'm", "a", "late", "bloom,", "all", "the", "way", "home"], user: 1, cut: 6.85, dur: 8.4, tg: [[65, 1, 6.93, 7.80]] },
-  { id: "h4", f: "04-dust-road-radio", t: "Dust Road Radio", g: "cty", w: ["Dust", "road", "radio,", "play", "it", "slow"], user: 2, cut: 2.60, dur: 5.2, tg: [[57, 4, 2.65, 3.21], [55, 7, 3.90, 4.56]] },
+  { id: "h4", f: "04-dust-road-radio", t: "Dust Road Radio", g: "cty", w: ["Dust", "road", "radio,", "play", "it", "slow"], user: 2, cut: 2.57, dur: 5.2, tg: [[57, 4, 2.65, 3.21], [55, 7, 3.90, 4.56]] },
   { id: "h5", f: "05-hold-the-night", t: "Hold the Night", g: "rock", w: ["We", "were", "made", "to", "hold", "the", "night"], user: 1, cut: 2.67, dur: 4.3, tg: [[64, -4, 2.75, 3.71]] }
 ];
 const AH_SET = ["h1", "h2", "h5", "h4", "h3"]; // the headliner (last) is the easiest landing: a step down from a long note
@@ -58,7 +58,8 @@ function pitchTrack(buf) { // the AI singer's real pitch, for drawing the line
   let peak = 0; for (let i = 0; i < d.length; i += 64) peak = Math.max(peak, Math.abs(d[i]));
   for (let s = 0; s + W <= d.length; s += hop) { const fr = d.subarray(s, s + W); let e = 0; for (let i = 0; i < W; i += 4) e += fr[i] * fr[i]; const r = Math.sqrt(e / (W / 4));
     if (r < peak * 0.06) continue; const y = E.yin(fr, sr, 80, 1000, 0.15); if (y.conf < 0.8) continue; out.push({ t: s / sr, m: E.midiOf(y.f) }); }
-  return out;
+  const med = out.map((p, i) => E.median(out.slice(Math.max(0, i - 4), i + 5).map(q => q.m))); // smooth: median of 9 frames
+  return out.map((p, i) => { let m = p.m; while (m - med[i] > 6) m -= 12; while (med[i] - m > 6) m += 12; return { t: p.t, m: (m + med[i]) / 2 }; }); // fold octave slips
 }
 function geomAudio(ph) {
   const h = ph.audio, A = AUD[h.id], trAll = A ? A.track : [], tr = A ? A.track.filter(p => p.t < h.cut) : [], total = h.dur / BEAT, dropBeat = h.cut / BEAT;

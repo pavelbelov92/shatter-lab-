@@ -1,0 +1,147 @@
+{
+ "source": "ElevenLabs Music v2.5 via Higgsfield, stems by htdemucs, notes measured with YIN pitch tracking",
+ "hooks": [
+  {
+   "file": "01-neon-mile",
+   "title": "Neon Mile",
+   "genre": "Pop",
+   "lyric": "Drive me down the neon mile",
+   "drop_words": "mile",
+   "cut_at": 3.2,
+   "lead_notes": [
+    {
+     "name": "E4",
+     "t0": 1.36,
+     "t1": 1.77
+    },
+    {
+     "name": "D4",
+     "t0": 2.14,
+     "t1": 3.08
+    }
+   ],
+   "target_notes": [
+    {
+     "name": "C4",
+     "midi": 60,
+     "t0": 3.28,
+     "t1": 4.7,
+     "measured_cents": -2
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 5.3
+  },
+  {
+   "file": "02-paper-lanterns",
+   "title": "Paper Lanterns",
+   "genre": "R&B",
+   "lyric": "Hang the lanterns in the window light",
+   "drop_words": "light",
+   "cut_at": 4.41,
+   "lead_notes": [
+    {
+     "name": "E4",
+     "t0": 3.79,
+     "t1": 4.38
+    }
+   ],
+   "target_notes": [
+    {
+     "name": "A3",
+     "midi": 57,
+     "t0": 4.49,
+     "t1": 5.29,
+     "measured_cents": -3
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 5.9
+  },
+  {
+   "file": "03-late-bloom",
+   "title": "Late Bloom",
+   "genre": "Pop",
+   "lyric": "I'm a late bloom, all the way home",
+   "drop_words": "home",
+   "cut_at": 6.85,
+   "lead_notes": [
+    {
+     "name": "G4",
+     "t0": 4.4,
+     "t1": 6.11
+    }
+   ],
+   "target_notes": [
+    {
+     "name": "F4",
+     "midi": 65,
+     "t0": 6.93,
+     "t1": 7.8,
+     "measured_cents": 1
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 8.4
+  },
+  {
+   "file": "04-dust-road-radio",
+   "title": "Dust Road Radio",
+   "genre": "Country",
+   "lyric": "Dust road radio, play it slow",
+   "drop_words": "it slow",
+   "cut_at": 2.57,
+   "lead_notes": [
+    {
+     "name": "B3",
+     "t0": 2.13,
+     "t1": 2.6
+    }
+   ],
+   "target_notes": [
+    {
+     "name": "A3",
+     "midi": 57,
+     "t0": 2.65,
+     "t1": 3.21,
+     "measured_cents": 4
+    },
+    {
+     "name": "G3",
+     "midi": 55,
+     "t0": 3.9,
+     "t1": 4.56,
+     "measured_cents": 7
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 5.2
+  },
+  {
+   "file": "05-hold-the-night",
+   "title": "Hold the Night",
+   "genre": "Rock anthem",
+   "lyric": "We were made to hold the night",
+   "drop_words": "night",
+   "cut_at": 2.67,
+   "lead_notes": [
+    {
+     "name": "G#4",
+     "t0": 2.47,
+     "t1": 2.6
+    }
+   ],
+   "target_notes": [
+    {
+     "name": "E4",
+     "midi": 64,
+     "t0": 2.75,
+     "t1": 3.71,
+     "measured_cents": -4
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 4.3
+  }
+ ]
+}
