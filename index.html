@@ -292,6 +292,7 @@ svg.art .dot{fill:none;stroke:currentColor;stroke-width:3;animation:dfill .3s 4.
     <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small><div class="seg" id="bestMode" role="group" aria-label="Play version"><button data-m="solo">Just me</button><button data-m="band" class="on">With band</button></div></div></div>
     <div class="grow" style="min-height:24px"></div>
     <div class="stack">
+      <button class="pill" id="btnFinale" hidden>Sing the finale: a whole chorus</button>
       <button class="pill" id="btnShare">Challenge a friend</button>
       <button class="pill ink" id="btnMore" style="border:2px solid var(--chalk)">One more set</button>
       <a class="link" href="#" id="lnkDone">Done for tonight</a>
@@ -714,6 +715,7 @@ function onFrame(x) {
     if (DEBUG) dbg(fr.voiced ? "hear " + E.nameOf(fr.cents / 100) + " " + fr.f.toFixed(1) + "Hz conf " + fr.conf.toFixed(2) : "quiet/noise " + (20 * Math.log10(Math.max(r, 1e-5))).toFixed(0) + "dB gate " + (20 * Math.log10(seg.gate())).toFixed(0));
     if (state === "calRange") onCalFrame(t); else onListenFrame(t, fr);
   }
+  if (state === "chorusListen") { const fr = seg.analyse(x, ctx.sampleRate); seg.push(fr, t, start); if (DEBUG) dbg(fr.voiced ? "hear " + E.nameOf(fr.cents / 100) : "quiet"); onChorusFrame(); }
 }
 
 // ---------- mic + key ----------
@@ -1021,7 +1023,7 @@ function summary() {
   $("biglights").innerHTML = res.map((r, k) => '<i class="' + r + '" style="background:' + gc(k) + '">' + { g: "GOLD", s: "HOME", m: "MISS" }[r] + "</i>").join("");
   $("best").hidden = !best; if (best) $("bestSub").textContent = P[best.id].t + " · " + (best.gold ? "gold" : "landed") + (best.streak >= 2 ? " · " + best.streak + " in a row" : "");
   document.documentElement.style.setProperty("--g", GENRES[best ? P[best.id].g : "pop"].c);
-  show("s-sum");
+  show("s-sum"); finaleBtn();
   if (best) { setBestMode(true); later(() => playBest(true), 600); }
 }
 let bestSolo = false;
@@ -1077,12 +1079,100 @@ $("btnPlay").onclick = async () => {
     if (!tonic) { tonic = 55; provisional = true; } // a guess; the first line is any-octave, and the key is set from how you sing it
     show("s-play"); setStage(""); $("cue").hidden = false; $("verdict").hidden = true; $("lyric").textContent = ""; $("syll").textContent = "Sound on. Get ready…"; $("tallytxt").textContent = "Starting";
     ["gpath", "ypath", "tpath"].forEach(i => setPath(i, "")); $("homedot").style.visibility = "hidden"; $("pafter").hidden = true; $("pnow").hidden = false; $("pstatus").textContent = "Don't sing yet";
-    const dec = Promise.race([decodeHooks(), new Promise(r => setTimeout(r, 5000))]);
-    measureRoom(async () => { await dec; state = "ready"; startSet(); }, 500);
+    const dec = Promise.race([decodeHooks(), new Promise(r => setTimeout(r, 5000))]); dec.then(() => decodeChoruses());
+    measureRoom(async () => { await dec; state = "ready"; const fc = SONGQ && CH.find(c => slug(c.f.replace(/^\d+-/, "")) === SONGQ || slug(c.t) === SONGQ);
+      if (fc && await Promise.race([decodeChoruses(), new Promise(r => setTimeout(() => r(false), 5000))])) return startChorus(fc); startSet(); }, 500);
   }
 };
 SIH.view(location.pathname.includes("/play") ? "play" : "landing");
-setTimeout(prefetchHooks, 300);
+setTimeout(prefetchHooks, 300); setTimeout(prefetchChoruses, 1500);
+// ---------- Finale: one continuous chorus, the singer and you take turns (4 drops, the band never stops) ----------
+// d: [line, dropWords, cut, resume|null, targets [[midi,cents,t0,t1]]]. Drop 4 is the whole last line: judged on its last note.
+const CH = [
+  { id: "c1", f: "06-lights-up", t: "Lights Up", g: "pop", dur: 21.5, lines: ["Turn the lights up to the sky", "We were never meant to hide", "Hold my hand and feel it rise", "Sing it all the way tonight"],
+    d: [[0, "sky", 2.55, 5.2, [[64, 3, 2.63, 3.86]]], [1, "hide", 7.06, 10.0, [[60, 1, 7.14, 8.0]]], [2, "rise", 12.13, null, [[64, 4, 12.21, 13.53]]],
+        [3, "Sing it all the way tonight", 14.7, null, [[62, 2, 15.32, 15.89], [64, -1, 15.9, 16.19], [62, 10, 16.2, 16.38], [60, 9, 16.5, 17.22]]]] },
+  { id: "c2", f: "07-river-road", t: "River Road", g: "cty", dur: 21.5, lines: ["Down the river road", "Where the summer goes", "Every light we know", "Carry me back home"],
+    d: [[0, "road", 2.37, 5.8, [[74, 2, 2.45, 4.47]]], [1, "goes", 6.78, 11.1, [[55, -5, 7.24, 8.19]]], [2, "know", 12.8, null, [[74, 5, 12.88, 14.08]]],
+        [3, "Carry me back home", 16.1, null, [[59, 12, 16.7, 16.91], [62, 6, 17.09, 17.24], [55, -2, 18.06, 19.25]]]] }
+];
+const CAUD = {}; let chRaw = null, chReady = false, chorusDone = false, ch = null;
+function prefetchChoruses() {
+  if (chRaw) return chRaw;
+  chRaw = Promise.all(CH.map(c => Promise.all(["backing", "vocal"].map(k => fetch(AUDIO_BASE + c.f + "-" + k + ".mp3").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })))))
+    .catch(() => null);
+  return chRaw;
+}
+async function decodeChoruses(raw) {
+  if (chReady) return true; raw = raw || await prefetchChoruses(); if (!raw) return false;
+  try { await Promise.all(CH.map(async (c, i) => { const dec = b => new Promise((ok, no) => ctx.decodeAudioData(b.slice(0), ok, no)); const [bk, vo] = await Promise.all(raw[i].map(dec)); CAUD[c.id] = { backing: bk, vocal: vo }; })); chReady = true; }
+  catch (e) { chReady = false; }
+  finaleBtn(); return chReady;
+}
+function chorusLyric(k) { const L = $("lyric"); L.textContent = ""; if (k < 0) return; const [li, dw] = ch.d[k], line = ch.lines[li], cutAt = line.length - dw.length;
+  line.slice(0, cutAt).trim().split(" ").forEach(w => { const s = document.createElement("span"); s.className = "w on"; s.textContent = w; L.appendChild(s); L.appendChild(document.createTextNode(" ")); });
+  const b = document.createElement("span"); b.className = "box"; b.dataset.w = dw; b.textContent = dw; L.appendChild(b); }
+function chorusLights(k) { $("lights").innerHTML = ch.d.map((_, i) => '<i class="' + (ch.res[i] || (i === k ? "now" : "")) + '"></i>').join(""); $("roundno").textContent = Math.max(1, k + 1) + "/" + ch.d.length; }
+function startChorus(c) {
+  clearTimers(); ch = Object.assign({ res: [], k: -1 }, c); state = "chorus"; const A = CAUD[c.id]; SIH.track("finale", "start-" + c.id);
+  phrase = { t: c.t, g: c.g, w: null, user: 1, notes: [[0, 1]] }; // so shared helpers stay quiet
+  show("s-play"); setStage(""); document.documentElement.style.setProperty("--g", GENRES[c.g].c);
+  $("pcover").innerHTML = coverSvg(c.g); $("pcover").style.background = GENRES[c.g].c; $("ptitle").textContent = c.t; $("psub").textContent = "Finale · you and the singer take turns";
+  ["gpath", "ypath", "tpath"].forEach(i => setPath(i, "")); $("homedot").style.visibility = "hidden"; $("band").hidden = true;
+  $("cue").hidden = false; $("verdict").hidden = true; $("pnow").hidden = false; $("pafter").hidden = true; $("btnSkip").hidden = true; $("stamp").className = "stamp";
+  $("tallytxt").textContent = "Finale"; $("pstatus").textContent = "Don't sing yet"; $("syll").textContent = "One chorus, four turns. The band never stops."; chorusLyric(0); chorusLights(0);
+  const t0 = ctx.currentTime + 0.25; ch.t0 = t0;
+  const bus = ctx.createGain(); bus.connect(master); ch.bus = bus;
+  const bk = ctx.createBufferSource(); bk.buffer = A.backing; bk.connect(bus); bk.start(t0);
+  const vg = ctx.createGain(); vg.connect(bus); const vo = ctx.createBufferSource(); vo.buffer = A.vocal; vo.connect(vg); vo.start(t0); ch.vg = vg; ch.srcs = [bk, vo];
+  vg.gain.setValueAtTime(1, t0);
+  c.d.forEach(([li, dw, cut, resume], k) => {
+    vg.gain.setValueAtTime(1, t0 + cut - 0.01); vg.gain.linearRampToValueAtTime(0, t0 + cut + 0.01); // the singer stops on the word
+    if (resume !== null) { vg.gain.setValueAtTime(0, t0 + resume - 0.03); vg.gain.linearRampToValueAtTime(1, t0 + resume); }
+    atAudio(t0 + cut, () => chorusDrop(k));
+  });
+  atAudio(t0 + c.dur + 0.2, chorusEnd);
+}
+function chorusDrop(k) {
+  if (state === "chorusListen") chorusJudge(true);
+  const [li, dw, cut, resume, tg] = ch.d[k], last = k === ch.d.length - 1; ch.k = k;
+  chorusLyric(k); chorusLights(k); setStage("turn");
+  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = last ? "The last line is all yours." : "Sing it or hum it."; $("pstatus").textContent = "Listening…";
+  ch.bus.gain.setTargetAtTime(0.65, ctx.currentTime, 0.05); // the band a little lower while you sing
+  seg = new E.Segmenter(); seg.noiseFloor = noiseFloor; state = "chorusListen"; listenT0 = total / ctx.sampleRate;
+  ch.target = (last ? tg.slice(-1) : tg).map(x => x[0] * 100 + x[1]); ch.waitAll = last;
+  const next = ch.d[k + 1], endT = Math.min(tg[tg.length - 1][3] + 0.9, next ? next[2] - 0.25 : ch.dur, resume !== null ? resume : 1e9);
+  ch.judged = false; atAudio(ch.t0 + endT, () => chorusJudge(true));
+}
+function onChorusFrame() {
+  if (ch.judged || ch.waitAll) return; const live = seg.live(), cand = seg.notes.concat(live ? [live] : []);
+  if (cand.length) { const j = E.judge(cand, ch.target, 75); if (j.ok && (!live || live.frames >= 7)) chorusJudge(false); }
+}
+function chorusJudge(timeUp) {
+  if (!ch || ch.judged) return; ch.judged = true; state = "chorus";
+  const cand = seg.notes.concat(seg.live() ? [seg.live()] : []), j = cand.length ? E.judge(cand, ch.target, 75) : { ok: false };
+  const kind = j.ok ? (j.gold ? "g" : "s") : "m"; ch.res[ch.k] = kind;
+  logRows.push([ch.id + "." + (ch.k + 1), { g: "gold", s: "landed", m: "miss" }[kind], "sang " + cand.slice(-ch.target.length).map(x => E.nameOf(x.cents / 100)).join(" "), "need " + ch.target.map(c => E.nameOf(c / 100)).join(" "), "off " + (j.per ? j.per.map(p => Math.round(p.off)).join(",") : "-")].join(" | "));
+  if (DEBUG) dbg(logRows[logRows.length - 1]);
+  ch.bus.gain.setTargetAtTime(1, ctx.currentTime, 0.08); chorusLights(ch.k); fillBoxes(j.ok);
+  $("tallytxt").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Missed it"; $("pstatus").textContent = "Keep going";
+  $("syll").textContent = j.ok ? (ch.k === ch.d.length - 1 ? "You finished the song." : "The singer takes it back. Get ready.") : "Shake it off. The next one is coming.";
+  if (j.ok) { setStage("hit"); crash(ctx.currentTime + 0.02, master, 0.08); crowd(ctx.currentTime + 0.05, 1.6, 0.03 + 0.01 * ch.res.filter(r => r !== "m").length); if (navigator.vibrate) try { navigator.vibrate([18, 40, 120]); } catch (e) {} }
+  else setStage("miss");
+  later(() => { if (state === "chorus" && ch.k < ch.d.length - 1) { setStage(""); chorusLyric(ch.k + 1); fillBoxes(false); lightWord(-1); $("tallytxt").textContent = "Finale"; $("pstatus").textContent = "Don't sing yet"; } }, 1300);
+}
+function chorusEnd() {
+  if (!ch) return; if (state === "chorusListen") chorusJudge(true);
+  const r = ch.res, n = ch.d.length, home = r.filter(x => x !== "m").length; chorusDone = true; state = "done";
+  SIH.track("finale", "done-" + home + "of" + n); res = r.slice();
+  $("sumLbl").textContent = "Finale · " + ch.t; $("sumH").textContent = home + " of " + n + " home";
+  $("sumP").textContent = home === n ? "A whole chorus, every turn. That was a real performance." : home >= 2 ? "You traded lines with the singer and kept up." : "Choruses are harder. Your ear gets there with a few more nights.";
+  $("biglights").innerHTML = r.map(x => '<i class="' + x + '" style="background:' + GENRES[ch.g].c + '">' + { g: "GOLD", s: "HOME", m: "MISS" }[x] + "</i>").join("");
+  $("best").hidden = true; $("btnFinale").hidden = true; show("s-sum");
+}
+function finaleFor() { return CH.find(c => SONGQ && (slug(c.f.replace(/^\d+-/, "")) === SONGQ || slug(c.t) === SONGQ)) || CH[setNo % CH.length]; }
+function finaleBtn() { const b = $("btnFinale"); if (b) b.hidden = !(chReady && !chorusDone && !$("s-sum").hidden && state !== "chorus"); }
+$("btnFinale").onclick = () => { $("btnFinale").hidden = true; startChorus(finaleFor()); };
 // test hook
 window.__sih = { state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();

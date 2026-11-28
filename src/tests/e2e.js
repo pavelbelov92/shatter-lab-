@@ -14,7 +14,7 @@ async function run(f, preset, rounds){
     await p.screenshot({path:`shot-${f}-${r+1}.png`});
     if(r<rounds-1) await p.click('#btnNext');
   }
-  if(rounds===5){ await p.click('#btnNext'); await p.waitForTimeout(1500); await p.screenshot({path:'shot-sum.png'}); }
+  if(rounds===5){ await p.click('#btnNext'); await p.waitForTimeout(1500); await p.screenshot({path:'shot-sum.png'}); console.log('finale button visible:', await p.isVisible('#btnFinale')); if(process.env.FINALE){ await p.click('#btnFinale'); await p.waitForFunction(()=>!document.querySelector('#s-sum').hidden && window.__sih.state()==='done' && window.__sih.log().length>=9,null,{timeout:40000}); await p.waitForTimeout(500); await p.screenshot({path:'shot-fin.png'}); } }
   console.log(f,'tonic',await p.evaluate(()=>window.__sih.tonic()));console.log(f,'log',JSON.stringify(await p.evaluate(()=>window.__sih.log())),'errs',errs.join(';'));
   await b.close();
 }

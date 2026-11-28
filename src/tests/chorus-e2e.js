@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');
+(async()=>{ const f=process.argv[2]||'wrong.wav', song=process.argv[3]||'lights-up';
+const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-audio-capture='+__dirname+'/'+f,'--autoplay-policy=no-user-gesture-required']});
+const p=await b.newPage({viewport:{width:390,height:844}}); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+await p.goto('http://localhost:8765/index.html?debug&song='+song); await p.click('#btnPlay');
+await p.waitForFunction(()=>window.__sih.state()==='chorus',null,{timeout:15000}); console.log('chorus started');
+await p.waitForFunction(()=>window.__sih.state()==='chorusListen',null,{timeout:15000}); await p.waitForTimeout(400); await p.screenshot({path:'c-turn.png'});
+await p.waitForFunction(()=>document.querySelector('#s-play').classList.contains('hit'),null,{timeout:20000}).then(()=>p.screenshot({path:'c-hit.png'})).catch(()=>console.log('no hit seen'));
+await p.waitForFunction(()=>!document.querySelector('#s-sum').hidden,null,{timeout:40000}); await p.waitForTimeout(500); await p.screenshot({path:'c-sum.png'});
+console.log(JSON.stringify(await p.evaluate(()=>window.__sih.log())),'errs',errs.join(';')); await b.close();})();
