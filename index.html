@@ -163,6 +163,7 @@ svg.art .dot{fill:none;stroke:currentColor;stroke-width:3;animation:dfill .3s 4.
 .lyr .w{opacity:.35;transition:opacity .12s}.lyr .w.on{opacity:1}
 .lyr .box{display:inline-block;min-width:2.3em;min-height:.95em;vertical-align:-.08em;border:3px dashed currentColor;border-radius:8px;margin:0 .06em;padding:.06em .18em 0;line-height:1;text-align:center}
 .play.turn .lyr .box{border-color:var(--g);animation:pulse 1s infinite}
+.lyr .box:not(.fill){opacity:.75}
 .lyr .box.fill{border-style:solid;background:var(--ink);color:var(--g);animation:none}
 .play.miss .lyr .box,.play.close .lyr .box{opacity:.6}
 .lyr.small{font-size:clamp(18px,5.6vw,24px);margin-top:10px}.lyr.small .w{opacity:.8}
@@ -725,15 +726,15 @@ function setStage(cls) { const p = $("s-play"); p.classList.remove("turn", "hit"
 // lyric: one span per sung syllable; the player's syllables are empty boxes until they land
 function renderLyric() {
   const L = $("lyric"); L.textContent = ""; const ns = phrase.notes, nPre = ns.length - phrase.user;
-  if (!phrase.w) { const b = document.createElement("span"); b.className = "box"; b.dataset.w = "home"; L.appendChild(b); return; }
+  if (!phrase.w) { const b = document.createElement("span"); b.className = "box"; b.dataset.w = "home"; b.textContent = "home"; L.appendChild(b); return; }
   phrase.w.forEach((w, i) => { const s = document.createElement("span");
-    if (i >= nPre) { s.className = "box"; s.dataset.w = w; } else { s.className = "w"; s.textContent = w; }
+    if (i >= nPre) { s.className = "box"; s.dataset.w = w; s.textContent = w; /* the word is shown: we test the note, not memory of the lyric */ } else { s.className = "w"; s.textContent = w; }
     const next = phrase.w[i + 1]; L.appendChild(s); if (next !== undefined && !(isPart(w, next))) L.appendChild(document.createTextNode(" ")); });
 }
 const SPLIT = { pa: "per", lan: "terns", sta: "tic", turn: "ing", fall: "ing", mo: "tion", ra: "di", di: "o", sit: "ting", am: "pli", pli: "fy" };
 function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one word on screen
 function lightWord(i) { [...$("lyric").querySelectorAll(".w")].forEach((el, k) => el.classList.toggle("on", k <= i)); }
-function fillBoxes(on) { $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = on ? b.dataset.w : ""; b.classList.toggle("fill", on); }); }
+function fillBoxes(on) { $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = b.dataset.w; b.classList.toggle("fill", on); }); }
 function startRound(again) {
   clearTimers(); state = "play"; phrase = P[curId()]; G = phrase.audio ? geomAudio(phrase) : geom(phrase); $("band").hidden = !!phrase.audio;
   document.documentElement.style.setProperty("--g", GENRES[phrase.g].c);
@@ -749,7 +750,10 @@ function startRound(again) {
   let lead = 0;
   if (isHeadliner() && !again) { lead = 1900; $("headliner").classList.add("on"); drumRoll(ctx.currentTime + 0.1, 1.6); later(() => $("headliner").classList.remove("on"), 1700); }
   later(() => {
-    if (phrase.hook && !again && !phrase.audio) {
+    if (phrase.audio && !again) { // first time: the singer sings the whole line once, then drops out on the next pass
+      $("syll").textContent = "Hear the whole line first. Next time the singer stops early.";
+      const ms = scheduleAudio(false); drawGuide(ms - (phrase.audio.dur - phrase.audio.cut) * 1000, G.total); later(() => { setPath("gpath", ""); lightWord(-1); go(); }, ms + 700);
+    } else if (phrase.hook && !again && !phrase.audio) {
       $("syll").textContent = "Hear the whole hook first. Next time the singer stops early.";
       fillBoxes(true); const ms = schedule(false); drawGuide(ms, G.total); later(() => { setPath("gpath", ""); fillBoxes(false); lightWord(-1); go(); }, ms + 900);
     } else go();
@@ -780,7 +784,7 @@ function schedule(withDrop) {
 }
 function cut() {
   setStage("turn"); cancelAnimationFrame(raf); setPath("gpath", melPath(0, G.dropBeat - (phrase.audio ? 0 : EARLY / BEAT))); lightWord(99);
-  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = "Fill the box. Humming counts."; $("pstatus").textContent = "Listening…";
+  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = (phrase.user > 1 ? "Sing the words in the boxes." : "Sing the word in the box.") + " Humming counts."; $("pstatus").textContent = "Listening…";
   FX.cut(api());
 }
 function startListen() {
