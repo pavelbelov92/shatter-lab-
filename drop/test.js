@@ -2,12 +2,12 @@ const E = require("./engine.js"); const SR = 48000, FR = 2048;
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += rnd(); return s - 3; };
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 // score: [[midi or null(rest), seconds], ...]; scoop = cents below at onset gliding up over 150ms
-let opts_sd=0.15;function sing(score, { vib = 35, scoop = 0, amp = 0.12, noise = 0, sd = 0.15 } = {}) { opts_sd = sd;
+let opts_sd=0.15;function sing(score, o = {}) { const { vib = 35, scoop = 0, amp = 0.12, noise = 0, sd = 0.15 } = o; opts_sd = sd;
   const total = score.reduce((s, x) => s + x[1], 0), N = Math.ceil(total * SR), out = new Float32Array(N); let ph = 0, i = 0;
   for (const [m, dur] of score) { const n = Math.round(dur * SR);
     for (let k = 0; k < n && i < N; k++, i++) { const t = k / SR; if (m == null) { out[i] = noise * gauss(); continue; }
       const f = hz(m) * 2 ** ((vib * Math.sin(2 * Math.PI * 5.5 * t) - scoop * Math.max(0, 1 - t / (opts_sd||0.15))) / 1200); ph += 2 * Math.PI * f / SR; let s = 0;
-      for (let h = 1; h < 16; h++) s += Math.sin(h * ph) / h; out[i] = amp * s * Math.min(1, t / 0.03) * Math.min(1, (dur - t) / 0.03) + noise * gauss(); } }
+      for (let h = 1; h < 16; h++) s += Math.sin(h * ph) / h; out[i] = amp * s * (o.dip ? Math.max(0.2, Math.min(1, t / 0.06) * Math.min(1, (dur - t) / 0.06)) : Math.min(1, t / 0.03) * Math.min(1, (dur - t) / 0.03)) + noise * gauss(); } }
   return out;
 }
 function run(sig) { const sg = new E.Segmenter(); for (let s = 0; s + FR <= sig.length; s += FR) sg.push(sg.analyse(sig.subarray(s, s + FR), SR), s / SR, s); sg.close(); return sg.notes; }
@@ -34,5 +34,9 @@ T("3 ноты хука E-D-C, точно, с паузами", [R, [64, 0.4], [nu
 T("3 ноты хука легато без пауз", [R, [64, 0.4], [62, 0.4], [60, 0.7], R], [64, 62, 60], "gold");
 T("3 ноты хука, порядок перепутан D-E-C", [R, [62, 0.4], [64, 0.4], [60, 0.7], R], [64, 62, 60], "miss");
 T("3 ноты, мычание тихо + шум комнаты", [R, [64, 0.4], [62, 0.4], [60, 0.7], R], [64, 62, 60], "gold", { amp: 0.05, noise: 0.004 });
+T("2 ноты полутоном легато (B3→C4)", [R, [59, 0.5], [60, 0.7], R], [59, 60], "gold");
+T("2 одинаковые ноты «на-на» без паузы, с провалом громкости", [R, [62, 0.45], [62, 0.6], R], [62, 62], "gold", { dip: true });
+T("2 одинаковые ноты, нужна вторая выше, спел ровно", [R, [62, 0.45], [62, 0.6], R], [62, 64], "miss", { dip: true });
+T("1 нота с сильным вибрато ±60", [R, [60, 1.0], R], [60], "gold", { vib: 60 });
 T("1 нота, только молчание", [[null, 2]], [60], "miss");
 console.log(`Итого: ${pass}/${tot}`);

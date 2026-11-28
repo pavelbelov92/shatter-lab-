@@ -2,27 +2,14 @@
 
 https://pavelbelov92.github.io/shatter-lab-/
 
-- `index.html` is the landing page with a Play button.
-- `play/` is the game in the F1 "Line + color" design, with the real mic. Add `?debug` to the URL to see what the phone hears and to copy the log.
+- `index.html` (and the same file at `play/`): landing screen with Play and the game in the F1 "Line + color" design, with the real mic. One tap on Play starts the music. Add `?debug` to the URL to see what the phone hears and to copy the log (debug visits are not counted).
+- `stats/` shows the shared counters, split by in-app browser vs Safari and other browsers.
 - `og.png` is the link preview picture.
-- `src/` holds the sources of the two pages (`shared.js`, `app.js`, `play.html`, `landing.html`). `build.py` puts them together with `drop/engine.js` into `play/index.html` and `index.html`.
+- `src/` holds the sources (`shared.js`, `app.js`, `play.html`). `build.py` puts them together with `drop/engine.js` into `index.html` and `play/index.html`.
 
 ## Analytics
 
-Counts are kept on the phone in localStorage (`sih-ev`). To send them to a counter, set `GOATCOUNTER` at the top of `src/shared.js` and rebuild.
-
-Events:
-- `view:landing` / `view:play`
-- `play:click`
-- `mic:tap|ok|denied`
-- `help:inapp-TikTok`…
-- `key:found`
-- `set:start-N`, `set:done-XofY`
-- `round:start|retry|comeback|close|skip`
-- `result:gold|landed|close|miss|unheard`
-- `encore:shown`
-- `best:play`
-- `invite:click|shared|copied`
+Every event is a "+1" on a named counter in Abacus (abacus.jasoncameron.dev, namespace `sih-lab-7k3q`). No cookies, names or device data are sent. Each event is counted twice: once as `all.<event>` and once as `<env>.<event>`, where env is one of `inapp`, `ios-safari`, `ios-other`, `android`, `desktop`. The phone also keeps its own copy in localStorage (`sih-ev`). The numbers can be read on `/stats/`.
 
 ## Older tests
 

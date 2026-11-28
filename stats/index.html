@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sing It Home · numbers</title><meta name="robots" content="noindex">
+<style>body{margin:0;background:#141414;color:#fff;font:15px/1.4 system-ui,-apple-system,sans-serif;padding:20px 16px}
+h1{font:900 28px "Arial Black",system-ui;text-transform:uppercase;margin:0 0 4px}p{color:#9b9b9b;margin:0 0 16px;max-width:60ch}
+.t{overflow-x:auto}table{border-collapse:collapse;min-width:640px;width:100%}th,td{padding:8px 10px;border-bottom:1px solid #353535;text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}th{color:#9b9b9b;font-size:12px;text-transform:uppercase;font-weight:600}td.h{color:#ff5c93}tr.sec td{color:#9b9b9b;font-size:12px;text-transform:uppercase;padding-top:18px}
+button{background:#fff;color:#141414;border:0;border-radius:10px;padding:10px 16px;font-weight:700;margin-bottom:14px}</style></head><body>
+<h1>Numbers</h1><p>Live counts from everyone who opened the link. «inapp» means it was opened inside TikTok, Instagram or another app's browser. Testing with ?debug is not counted.</p>
+<button id="go">Refresh</button> <span id="st" style="color:#9b9b9b"></span>
+<div class="t"><table><thead><tr><th>Step</th><th>All</th><th>In-app</th><th>iPhone Safari</th><th>iPhone other</th><th>Android</th><th>Desktop</th></tr></thead><tbody id="tb"></tbody></table></div>
+<script>
+const NS="sih-lab-7k3q", ENVS=["all","inapp","ios-safari","ios-other","android","desktop"];
+const ROWS=[["Funnel"],["visitor-new","New visitors"],["view-landing","Opened the page"],["play-click","Tapped Play"],["help-inapp-tiktok","Saw “Open in Safari” (TikTok)"],["help-inapp-instagram","Saw “Open in Safari” (Instagram)"],["help-copy","Copied the link"],["help-anyway","Tried in-app anyway"],["mic-ok","Mic allowed"],["mic-denied","Mic blocked"],
+["Rounds"],["round-start","Rounds started"],["result-gold","Gold"],["result-landed","Landed"],["result-close","So close"],["result-gold-comeback","Comeback (gold)"],["result-landed-comeback","Comeback (landed)"],["result-miss","Miss"],["result-unheard","Not heard"],["round-skip","Skipped"],
+["Sets"],["set-start-1","Started set 1"],["set-start-2","Started set 2"],["set-done-5of5","Finished 5/5"],["set-done-4of5","Finished 4/5"],["set-done-3of5","Finished 3/5"],["set-done-2of5","Finished 2/5"],["set-done-1of5","Finished 1/5"],["set-done-0of5","Finished 0/5"],["encore-shown","Encore"],["best-band","Played best moment"],
+["Friends"],["invite-click","Tapped Challenge a friend"],["invite-shared","Shared"],["invite-copied","Copied the invite"],["src-friend","Came from a friend's link"]];
+const tb=document.getElementById("tb"),st=document.getElementById("st");
+function draw(){tb.innerHTML="";ROWS.forEach(r=>{const tr=document.createElement("tr");if(r.length===1){tr.className="sec";tr.innerHTML='<td colspan="7">'+r[0]+'</td>';}else{tr.innerHTML="<td>"+r[1]+"</td>"+ENVS.map(e=>'<td id="'+e+"."+r[0]+'">·</td>').join("");}tb.appendChild(tr);});}
+async function load(){draw();const keys=[];ROWS.forEach(r=>{if(r.length>1)ENVS.forEach(e=>keys.push(e+"."+r[0]));});let n=0;
+for(const k of keys){const td=document.getElementById(k);try{const r=await fetch("https://abacus.jasoncameron.dev/get/"+NS+"/"+k);td.textContent=r.ok?(await r.json()).value:"0";if(r.status===429){await new Promise(z=>setTimeout(z,2500));}}catch(e){td.textContent="?";}
+if(k.startsWith("all."))td.className="h";st.textContent="loading "+(++n)+"/"+keys.length;await new Promise(z=>setTimeout(z,110));}st.textContent="updated "+new Date().toLocaleTimeString();}
+document.getElementById("go").onclick=load;load();
+</script></body></html>

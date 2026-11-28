@@ -3,21 +3,22 @@ const $ = id => document.getElementById(id), E = DropEngine;
 const DEBUG = /[?&]debug/.test(location.search); window.SIH_DEBUG = DEBUG;
 const BEAT = 0.42;
 const GENRES = { pop: { c: "#ff5c93", n: "Pop" }, rnb: { c: "#1fa88f", n: "R&B" }, cty: { c: "#f7b32b", n: "Country" }, rock: { c: "#e8412c", n: "Rock" } };
-// Phrases in major-scale steps from the player's tonic. notes: [step, beats]; user: how many final notes the player sings.
-// chords: [root step, "M"|"m", beats]. guide:false = Blind (chords only, no singer).
+// Phrases in semitones from the player's tonic (major key). notes: [semitone, beats]; user: how many final notes the player sings.
+// w: one sung syllable per note (shown as the lyric; the player's syllables become empty boxes). chords: [root, "M"|"m", beats].
+// guide:false = Blind (chords only, no singer). Endings vary on purpose: home (0), the third (4), the fifth (7), or 2 over the V chord.
 const P = {
-  "1a": { t: "Neon Mile", g: "pop", notes: [[0,1],[4,1],[2,1],[5,.5],[4,.5],[2,1],[-1,1],[0,2]], user: 1, chords: [[0,"M",3],[5,"M",1.5],[7,"M",1.5],[0,"M",2]] },
-  "1b": { t: "Paper Lanterns", g: "rnb", notes: [[7,1],[5,.5],[4,.5],[5,1],[9,1],[7,1],[2,1],[0,2]], user: 1, chords: [[0,"M",2],[9,"m",2],[7,"M",2],[0,"M",2]] },
-  "1c": { t: "Dust Road Radio", g: "cty", notes: [[4,.5],[5,.5],[7,1],[9,1],[7,.5],[5,.5],[4,1],[2,1],[0,2]], user: 1, chords: [[0,"M",2],[5,"M",2],[7,"M",2],[0,"M",2]] },
-  "2a": { t: "Late Bloom", g: "pop", notes: [[0,1],[2,1],[4,1],[5,1],[4,1],[2,1],[-1,1],[0,2]], user: 2, chords: [[0,"M",2],[5,"M",2],[7,"M",3],[0,"M",2]] },
-  "2b": { t: "Static Hearts", g: "rock", notes: [[4,1],[4,.5],[5,.5],[7,1],[5,1],[4,1],[2,1],[-5,1],[0,2]], user: 2, chords: [[0,"M",2],[9,"m",2],[7,"M",3],[0,"M",2]] },
-  "2c": { t: "Slow Motion", g: "rnb", notes: [[7,1],[9,1],[7,1],[4,1],[5,1],[4,1],[2,1],[0,2]], user: 2, chords: [[0,"M",2],[5,"M",2],[7,"M",3],[0,"M",2]] },
-  "3a": { t: "Gold Line", g: "pop", hook: true, notes: [[0,1],[4,1],[7,2],[5,1],[2,1],[0,2]], user: 3, chords: [[0,"M",4],[5,"M",1],[7,"M",1],[0,"M",2]] },
-  "3b": { t: "Front Porch", g: "cty", hook: true, notes: [[7,1],[7,1],[9,1],[7,1],[4,1],[0,2]], user: 3, chords: [[0,"M",2],[5,"M",2],[7,"M",1],[0,"M",2]] },
-  "3c": { t: "Amplifier", g: "rock", hook: true, notes: [[9,1],[7,1],[5,1],[4,1],[2,1],[0,2]], user: 3, chords: [[5,"M",2],[0,"M",1],[9,"m",1],[7,"M",1],[0,"M",2]] },
-  "4a": { t: "Blind: Home", g: "rnb", guide: false, notes: [[0,8],[0,2]], user: 1, chords: [[0,"M",2],[5,"M",2],[7,"M",4],[0,"M",2]] },
-  "4b": { t: "Blind: Night Drive", g: "pop", guide: false, notes: [[0,8],[0,2]], user: 1, chords: [[0,"M",2],[9,"m",2],[5,"M",2],[7,"M",2],[0,"M",2]] },
-  "4c": { t: "Blind: Two Steps", g: "rock", guide: false, notes: [[0,6],[-1,1],[0,2]], user: 2, chords: [[0,"M",2],[5,"M",2],[7,"M",3],[0,"M",2]] }
+  "1a": { t: "Neon Mile", g: "pop", w: ["I","can","hear","it","call","me","back","home"], notes: [[0,1],[4,1],[2,1],[5,.5],[4,.5],[2,1],[-1,1],[0,2]], user: 1, chords: [[0,"M",3],[5,"M",1.5],[7,"M",1.5],[0,"M",2]] },
+  "1b": { t: "Paper Lanterns", g: "rnb", w: ["pa","per","lan","terns","light","up","the","sky"], notes: [[7,1],[5,.5],[4,.5],[5,1],[9,1],[7,1],[2,1],[4,2]], user: 1, chords: [[0,"M",2],[9,"m",2],[7,"M",2],[0,"M",2]] },
+  "1c": { t: "Dust Road Radio", g: "cty", w: ["turn","the","ra","di","o","up","let","it","ride"], notes: [[4,.5],[5,.5],[7,1],[9,1],[7,.5],[5,.5],[4,1],[5,1],[7,2]], user: 1, chords: [[0,"M",2],[5,"M",2],[7,"M",2],[0,"M",2]] },
+  "2a": { t: "Late Bloom", g: "pop", w: ["I'm","a","late","bloom","just","watch","me","grow"], notes: [[0,1],[2,1],[4,1],[5,1],[4,1],[2,1],[5,1],[4,2]], user: 2, chords: [[0,"M",2],[5,"M",2],[7,"M",3],[0,"M",2]] },
+  "2b": { t: "Static Hearts", g: "rock", w: ["sta","tic","hearts","we're","turn","ing","up","the","sound"], notes: [[4,1],[4,.5],[5,.5],[7,1],[5,1],[4,1],[2,1],[9,1],[7,2]], user: 2, chords: [[0,"M",2],[9,"m",2],[5,"M",3],[0,"M",2]] },
+  "2c": { t: "Slow Motion", g: "rnb", w: ["fall","ing","in","slow","mo","tion","with","you"], notes: [[7,1],[9,1],[7,1],[4,1],[5,1],[4,1],[4,1],[2,2]], user: 2, chords: [[0,"M",2],[5,"M",2],[9,"m",2],[7,"M",3]] },
+  "3a": { t: "Gold Line", g: "pop", hook: true, w: ["sing","it","down","the","gold","line"], notes: [[0,1],[4,1],[7,2],[5,1],[2,1],[0,2]], user: 3, chords: [[0,"M",4],[5,"M",1],[7,"M",1],[0,"M",2]] },
+  "3b": { t: "Front Porch", g: "cty", hook: true, w: ["sit","ting","on","the","front","porch"], notes: [[0,1],[0,1],[2,1],[4,1],[5,1],[7,2]], user: 3, chords: [[0,"M",2],[5,"M",2],[0,"M",3]] },
+  "3c": { t: "Amplifier", g: "rock", hook: true, w: ["turn","me","up","am","pli","fy"], notes: [[9,1],[7,1],[5,1],[4,1],[2,1],[0,2]], user: 3, chords: [[5,"M",2],[0,"M",1],[9,"m",1],[7,"M",1],[0,"M",2]] },
+  "4a": { t: "Blind: Home", g: "rnb", guide: false, w: null, notes: [[0,8],[0,2]], user: 1, chords: [[0,"M",2],[5,"M",2],[7,"M",4],[0,"M",2]] },
+  "4b": { t: "Blind: Night Drive", g: "pop", guide: false, w: null, notes: [[0,8],[0,2]], user: 1, chords: [[0,"M",2],[9,"m",2],[5,"M",2],[7,"M",2],[0,"M",2]] },
+  "4c": { t: "Blind: Two Steps", g: "rock", guide: false, w: null, notes: [[0,6],[-1,1],[0,2]], user: 2, chords: [[0,"M",2],[5,"M",2],[7,"M",3],[0,"M",2]] }
 };
 // The last line of every set is the Headliner: full band, and picked so it is likely to land (peak-end).
 const SETS = [["1a","1b","2a","2b","1c"], ["2c","3a","2b","4a","1b"], ["3b","2a","3c","4b","1c"], ["4c","3a","2c","3b","1a"]];
@@ -40,15 +41,40 @@ try { const t = +SIH.ls("sih-tonic"); if (t > 30 && t < 90) tonic = t; setNo = +
 const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); };
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-const show = id => ["s-mic", "s-hum", "s-play", "s-sum"].forEach(s => $(s).hidden = s !== id);
+const show = id => ["s-land", "s-hum", "s-play", "s-sum"].forEach(s => $(s).hidden = s !== id);
 const dbg = t => { if (DEBUG) { $("dbg").hidden = false; $("dbgT").textContent = t; } };
 if (DEBUG) { $("dbg").innerHTML = '<div id="dbgT">debug</div><button id="dbgCopy">Copy log</button>'; $("dbg").hidden = false;
   $("dbgCopy").onclick = () => SIH.copy("Sing It Home debug · " + new Date().toLocaleString() + " · " + navigator.userAgent + "\n" + logRows.join("\n"), "Log copied"); }
 
-// ---------- the line (F1) ----------
-const X0 = 20, Y0 = 112, A = 12.4, TC = 17.6, TS = 18.1, TH = 25.2;
-function lpt(th, seed) { const B = 26 + 10 * Math.sin(th * .35 + seed); return [X0 + A * th - B * Math.sin(th), Y0 + B * .9 * Math.cos(th) - 26 * Math.sin(th * .23 + seed * 1.7)]; }
-function lpath(t0, t1, seed) { if (t1 <= t0) return ""; let d = ""; for (let th = t0; ; th += .1) { const t = Math.min(th, t1), [x, y] = lpt(t, seed); d += (d ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1); if (t >= t1) break; } return d; }
+// ---------- the line (F1): it follows the real melody (height = pitch), with a small loop on every beat ----------
+let G = null; // geometry of the current phrase
+function geom(ph) {
+  const ns = ph.notes, starts = []; let b = 0; ns.forEach(([, d]) => { starts.push(b); b += d; });
+  const total = b, dropBeat = starts[ns.length - ph.user];
+  const steps = ph.guide === false ? [0] : ns.map(n => n[0]);
+  const lo = Math.min(...steps, -3) - 1, hi = Math.max(...steps, 4) + 1;
+  const xOf = beat => 16 + 340 * beat / total, yOf = semi => 196 - 162 * (semi - lo) / (hi - lo);
+  const pitchAt = beat => { // pitch with a short glide into each note
+    let i = 0; while (i + 1 < ns.length && starts[i + 1] <= beat) i++;
+    const into = beat - starts[i], prev = i ? ns[i - 1][0] : ns[0][0], gl = Math.min(0.32, ns[i][1] * 0.5);
+    return into < gl ? prev + (ns[i][0] - prev) * (0.5 - 0.5 * Math.cos(Math.PI * into / gl)) : ns[i][0]; };
+  return { ns, starts, total, dropBeat, xOf, yOf, pitchAt, blind: ph.guide === false };
+}
+const LOOP = 12;
+function melPath(b0, b1) { // the melody from beat b0 to b1
+  if (!G || b1 <= b0) return ""; let d = "";
+  for (let b = b0; ; b += 0.04) { const t = Math.min(b, b1), s = G.blind ? 0 : G.pitchAt(t);
+    const x = G.xOf(t) - LOOP * Math.sin(2 * Math.PI * t), y = G.yOf(s) - LOOP * (1 - Math.cos(2 * Math.PI * t)) * 0.9;
+    d += (d ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1); if (t >= b1) break; }
+  return d;
+}
+function trackPath(pts) { // the player's real pitch: [{beat, semi}], lightly smoothed, no loops
+  if (pts.length < 2) return ""; let d = "";
+  pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)].semi, c = pts[Math.min(pts.length - 1, i + 1)].semi, s = [a, p.semi, c].sort((u, v) => u - v)[1];
+    const y = Math.max(14, Math.min(214, G.yOf(s))); d += (i ? " L" : "M") + G.xOf(Math.min(G.total, p.beat)).toFixed(1) + " " + y.toFixed(1); });
+  return d;
+}
+function homeAt(i) { const n = G.ns.length - 1; return [G.xOf(G.total), G.yOf(G.blind ? 0 : G.ns[n][0])]; }
 const setPath = (id, d) => $(id).setAttribute("d", d);
 function coverSvg(g) { return '<svg viewBox="0 0 100 50"><path d="M2 40 C18 40 20 10 34 14 C48 18 34 44 50 36 C62 30 54 8 68 8 C80 8 80 30 72 30" fill="none" stroke="#141414" stroke-width="6" stroke-linecap="round"/></svg>'; }
 
@@ -133,9 +159,9 @@ async function startMic() {
   try { await init(); SIH.track("mic", "ok"); return true; }
   catch (e) { SIH.track("mic", "denied"); ctx = null; SIH.showHelp(SIH.app ? "inapp" : "denied"); return false; }
 }
-function measureRoom(then) {
+function measureRoom(then, ms = 1000) {
   state = "calNoise"; cal = { r: [] };
-  later(() => { const s = cal.r.sort((a, b) => a - b); noiseFloor = Math.max(0.0005, s[Math.floor(s.length * 0.8)] || 0.002); then(); }, 1000);
+  later(() => { const s = cal.r.sort((a, b) => a - b); noiseFloor = Math.max(0.0005, s[Math.floor(s.length * 0.8)] || 0.002); then(); }, ms);
 }
 function startHum() {
   show("s-hum"); clearTimers(); $("btnHumNext").hidden = true; $("range").hidden = true;
@@ -182,151 +208,171 @@ function bandBed(level, t, chords, out) { // chords: [[root,q,beats]] from t
 }
 
 // ---------- a set of 5 lines ----------
-let roundDropT = 0, closeRetry = false, encoreCount = 0, goldsEver = 0, best = null;
+const EARLY = 0.15; // the singer stops this much before your beat, so the speaker is quiet and the mic is already listening on the beat
+let roundDropT = 0, closeRetry = false, encoreCount = 0, goldsEver = 0, best = null, track = [], provisional = false;
 try { encoreCount = +(SIH.ls("sih-encores") || 0); goldsEver = +(SIH.ls("sih-golds") || 0); } catch (e) {}
 function startSet() { setI = 0; res = []; streak = 0; best = null; SIH.track("set", "start-" + (setNo + 1)); show("s-play"); startRound(false); }
 function curSet() { return SETS[setNo % SETS.length]; }
 function curId() { return curSet()[setI]; }
 function isHeadliner() { return setI === curSet().length - 1; }
-function tol() { return setNo === 0 && setI === 0 ? 90 : setNo >= 2 ? 50 : 75; } // first line ever is extra generous
+function tol() { return setNo === 0 && setI === 0 ? 90 : setNo >= 2 ? 50 : 75; } // the very first line is extra generous
 function lights(now) { $("lights").innerHTML = curSet().map((_, k) => '<i class="' + (res[k] || (k === setI && now ? "now" : "")) + '"></i>').join(""); $("roundno").textContent = (setI + 1) + "/" + curSet().length; }
 function setStage(cls) { const p = $("s-play"); p.classList.remove("turn", "hit", "miss", "close"); if (cls) p.classList.add(cls); }
+// lyric: one span per sung syllable; the player's syllables are empty boxes until they land
+function renderLyric() {
+  const L = $("lyric"); L.textContent = ""; const ns = phrase.notes, nPre = ns.length - phrase.user;
+  if (!phrase.w) { const b = document.createElement("span"); b.className = "box"; b.dataset.w = "home"; L.appendChild(b); return; }
+  phrase.w.forEach((w, i) => { const s = document.createElement("span");
+    if (i >= nPre) { s.className = "box"; s.dataset.w = w; } else { s.className = "w"; s.textContent = w; }
+    const next = phrase.w[i + 1]; L.appendChild(s); if (next !== undefined && !(isPart(w, next))) L.appendChild(document.createTextNode(" ")); });
+}
+const SPLIT = { pa: "per", lan: "terns", sta: "tic", turn: "ing", fall: "ing", mo: "tion", ra: "di", di: "o", sit: "ting", am: "pli", pli: "fy" };
+function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one word on screen
+function lightWord(i) { [...$("lyric").querySelectorAll(".w")].forEach((el, k) => el.classList.toggle("on", k <= i)); }
+function fillBoxes(on) { $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = on ? b.dataset.w : ""; b.classList.toggle("fill", on); }); }
 function startRound(again) {
-  clearTimers(); state = "play"; phrase = P[curId()]; roundSeed = (setNo * 7 + setI * 3.3) % 6;
+  clearTimers(); state = "play"; phrase = P[curId()]; G = geom(phrase);
   document.documentElement.style.setProperty("--g", GENRES[phrase.g].c);
   setStage(""); lights(true); showBand(-1); $("stamp").className = "stamp";
   $("pcover").innerHTML = coverSvg(phrase.g); $("pcover").style.background = GENRES[phrase.g].c;
   $("ptitle").textContent = phrase.t;
   $("psub").textContent = (phrase.guide === false ? "Blind · " : GENRES[phrase.g].n + " · ") + (phrase.user === 1 ? "1 note" : phrase.user + " notes");
-  const hd = lpt(TH, roundSeed); ["homedot", ...$("rings").children].forEach(el => { el = typeof el === "string" ? $(el) : el; el.setAttribute("cx", hd[0].toFixed(1)); el.setAttribute("cy", hd[1].toFixed(1)); });
+  $("homedot").style.visibility = "hidden";
   ["gpath", "ypath", "tpath"].forEach(i => setPath(i, ""));
   $("cue").hidden = false; $("verdict").hidden = true; $("pnow").hidden = false; $("pafter").hidden = true; $("btnSkip").hidden = true;
-  $("tallytxt").textContent = "Listen"; $("pstatus").textContent = "Don't sing yet";
+  $("tallytxt").textContent = "Listen"; $("pstatus").textContent = "Don't sing yet"; renderLyric(); lightWord(-1);
   SIH.track("round", again ? (closeRetry ? "comeback" : "retry") : "start");
   let lead = 0;
   if (isHeadliner() && !again) { lead = 1900; $("headliner").classList.add("on"); drumRoll(ctx.currentTime + 0.1, 1.6); later(() => $("headliner").classList.remove("on"), 1700); }
   later(() => {
     if (phrase.hook && !again) {
-      $("cuetxt").textContent = "Hear the whole hook"; $("syll").textContent = "Remember it. Next time the singer stops early.";
-      const ms = schedule(false); drawGuide(ms, TH); later(() => { setPath("gpath", ""); go(); }, ms + 900);
+      $("syll").textContent = "Hear the whole hook first. Next time the singer stops early.";
+      fillBoxes(true); const ms = schedule(false); drawGuide(ms, G.total); later(() => { setPath("gpath", ""); fillBoxes(false); lightWord(-1); go(); }, ms + 900);
     } else go();
   }, lead);
   function go() {
-    $("cuetxt").textContent = phrase.guide === false ? "Listen to the chords" : "Listen to the line";
-    $("syll").textContent = phrase.guide === false ? "No singer this time. Feel where it wants to land." : sylText();
-    const ms = schedule(true); drawGuide(ms, TC);
-    const extra = isHeadliner() ? 350 : 0; // the headliner holds the silence a beat longer
-    later(cut, ms); later(turn, ms + extra); later(startListen, ms + 250 + extra);
+    $("syll").textContent = phrase.guide === false ? "No singer this time. Feel where it wants to land." : "Listen. Don't sing yet.";
+    const ms = schedule(true); drawGuide(ms, G.dropBeat - EARLY / BEAT);
+    later(cut, ms - EARLY * 1000); later(startListen, ms);
   }
 }
 function drumRoll(t, dur) { const n = Math.floor(dur / 0.06); for (let i = 0; i < n; i++) snare(t + i * 0.06, master, 0.03 + 0.12 * i / n); crowd(t, dur + 0.3, 0.03); crash(t + dur, master, 0.12); }
-function sylText() { const ns = phrase.notes; return ns.slice(0, ns.length - phrase.user).map((n, i) => n[1] >= 2 ? "oo" : (i % 3 === 2 ? "ah" : "na")).join(" — ") + " — …"; }
-function drawGuide(ms, end) { const t0 = performance.now(); const f = now => { const p = Math.min(1, (now - t0) / ms); setPath("gpath", lpath(0, Math.max(.05, end * p), roundSeed)); if (p < 1) raf = requestAnimationFrame(f); }; cancelAnimationFrame(raf); raf = requestAnimationFrame(f); }
+function drawGuide(ms, endBeat) { const t0 = performance.now(), dur = endBeat * BEAT * 1000, lead = ms - (G.dropBeat * BEAT * 1000);
+  const f = now => { const el = now - t0 - Math.max(0, lead), b = Math.max(0.02, Math.min(endBeat, el / (BEAT * 1000))); setPath("gpath", melPath(0, b));
+    if (phrase.w) { let i = 0; while (i + 1 < G.starts.length && G.starts[i + 1] <= b) i++; lightWord(i); }
+    if (el < dur) raf = requestAnimationFrame(f); }; cancelAnimationFrame(raf); raf = requestAnimationFrame(f); }
 function schedule(withDrop) {
   const t0 = ctx.currentTime + 0.12, ns = phrase.notes, nPre = withDrop ? ns.length - phrase.user : ns.length;
-  let beat = 0; const starts = ns.map(([s, b]) => { const st = beat; beat += b; return st; });
-  const dropBeat = withDrop ? starts[nPre] : beat, dropT = t0 + dropBeat * BEAT;
+  const starts = G.starts, dropBeat = withDrop ? G.dropBeat : G.total, dropT = t0 + dropBeat * BEAT, stopT = withDrop ? dropT - EARLY : dropT;
   const bus = ctx.createGain(); bus.gain.value = 1; bus.connect(master);
   let cb = 0; const pre = [];
   phrase.chords.forEach(([r, q, b]) => { if (cb < dropBeat - 1e-6) pre.push([r, q, Math.min(b, dropBeat - cb)]); cb += b; });
   bandBed(bandLevel(), t0, pre, bus);
-  if (phrase.guide !== false) ns.slice(0, nPre).forEach(([s, b], i) => guide(tonic + s, t0 + starts[i] * BEAT, b * BEAT * 0.95, b >= 2 ? "oo" : (i % 3 === 2 ? "ah" : "na"), 0.22, bus));
-  bus.gain.setValueAtTime(1, dropT - 0.005); bus.gain.linearRampToValueAtTime(0, dropT + 0.01); // hard cut, like a pulled plug
+  if (phrase.guide !== false) ns.slice(0, nPre).forEach(([s, b], i) => { const st = t0 + starts[i] * BEAT, d = Math.min(b * BEAT * 0.95, stopT - st - 0.01); if (d > 0.04) guide(tonic + s, st, d, b >= 2 ? "oo" : (i % 3 === 2 ? "ah" : "na"), 0.22, bus); });
+  bus.gain.setValueAtTime(1, stopT - 0.005); bus.gain.linearRampToValueAtTime(0, stopT + 0.01); // hard cut, like a pulled plug, a moment before your beat
   if (withDrop) roundDropT = dropT;
   return (dropT - ctx.currentTime) * 1000;
 }
-function cut() { setStage("turn"); cancelAnimationFrame(raf); setPath("gpath", lpath(0, TC, roundSeed)); $("tallytxt").textContent = "…"; $("cuetxt").textContent = ""; $("syll").textContent = ""; $("pstatus").textContent = ""; FX.cut(api()); }
-function turn() {
-  $("tallytxt").textContent = "Your turn · mic on";
-  $("cuetxt").textContent = phrase.user === 1 ? "Sing the last note" : "Sing the last " + phrase.user + " notes";
-  $("syll").textContent = "Humming counts."; $("pstatus").textContent = "Listening…";
+function cut() {
+  setStage("turn"); cancelAnimationFrame(raf); setPath("gpath", melPath(0, G.dropBeat - EARLY / BEAT)); lightWord(99);
+  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = "Fill the box. Humming counts."; $("pstatus").textContent = "Listening…";
+  FX.cut(api());
 }
 function startListen() {
-  seg = new E.Segmenter(); seg.noiseFloor = noiseFloor; state = "listen"; listenT0 = total / ctx.sampleRate; voicedFrames = 0;
+  seg = new E.Segmenter(); seg.noiseFloor = noiseFloor; state = "listen"; listenT0 = total / ctx.sampleRate; voicedFrames = 0; track = [];
   target = phrase.notes.slice(-phrase.user).map(([s]) => (tonic + s) * 100);
   later(() => { if (state === "listen") $("btnSkip").hidden = false; }, 4000);
 }
 function onListenFrame(t, fr) {
   const n = target.length, closed = seg.notes, live = seg.live(), el = t - listenT0;
-  if (fr.voiced) { voicedFrames++; setPath("ypath", lpath(TS, TS + (TH - TS) * Math.min(.9, voicedFrames / (n * 16)), roundSeed)); }
-  if (closed.length >= n) return finish(E.judge(closed, target, tol()));
-  if (closed.length === n - 1 && live) {
-    const j = E.judge(closed.concat([live]), target, tol());
-    if (j.ok && live.frames >= 7) return finish(j);
-    if (!j.ok && live.frames >= 26) return finish(j);
+  if (fr.voiced) { voicedFrames++; track.push({ t: el, c: fr.cents }); }
+  const cand = closed.concat(live ? [live] : []);
+  if (cand.length >= n) {
+    const j = E.judge(cand, target, tol());
+    if (j.ok && (!live || live.frames >= 7)) return finish(j, cand);
+    if (!j.ok && live && live.frames >= 26 && cand.length >= n) return finish(j, cand); // held a wrong note long enough
+    if (!j.ok && !live && closed.length >= n + 3) return finish(j, cand);
   }
-  if (el > n * 1.6 + 2.5) return finish(E.judge(closed.concat(live ? [live] : []), target, tol()));
+  if (el > n * 1.6 + 2.5) return finish(E.judge(cand, target, tol()), cand);
 }
-function onBeat(now) { const grid = BEAT / 2, k = Math.ceil((now + 0.03 - roundDropT) / grid); return Math.max(now + 0.03, roundDropT + k * grid); } // band comes in on the next half-beat (≤ 250 ms)
+function onBeat(now) { const grid = BEAT / 2, k = Math.ceil((now + 0.03 - roundDropT) / grid); return Math.max(now + 0.03, roundDropT + k * grid); } // the band comes in on the next half-beat (≤ 250 ms)
 function atAudio(t, fn) { later(fn, Math.max(0, (t - ctx.currentTime) * 1000)); }
-function finish(j) {
+function drawAttempt(j) { // the player's real pitch, drawn only after the attempt, plus the true melody when it missed
+  const userBeats = G.total - G.dropBeat, sec = userBeats * BEAT, shift = j && j.shift ? j.shift : 0;
+  const first = track.length ? track[0].t : 0, dur = track.length ? track[track.length - 1].t - first : 0, span = j && j.ok ? Math.max(0.05, dur) : Math.max(sec, dur); // a hit reaches home
+  const pts = track.map(p => ({ beat: G.dropBeat + userBeats * (p.t - first) / span, semi: (p.c - shift) / 100 - tonic }));
+  setPath("ypath", trackPath(pts));
+  const [hx, hy] = homeAt(); const hd = $("homedot"); [hd, ...$("rings").children].forEach(el => { el.setAttribute("cx", hx.toFixed(1)); el.setAttribute("cy", hy.toFixed(1)); }); hd.style.visibility = "visible";
+}
+function finish(j, cand) {
   state = "done"; clearTimers();
-  const notes = seg.notes.concat(seg.live() ? [seg.live()] : []).slice(0, target.length);
-  const heard = !!(j.per && notes.length >= target.length);
+  const all = cand || seg.notes.concat(seg.live() ? [seg.live()] : []), notes = all.slice(-target.length);
+  const heard = !!(j.per && all.length >= target.length);
   const kind = j.ok ? (j.gold ? "g" : "s") : "m";
-  const close = !j.ok && heard && !closeRetry && j.worst && Math.abs(j.worst.off) <= tol() + 60 && j.per.every(p => Math.abs(p.off) <= tol() + 60) && notes.every((x, i) => { if (!i) return true; const need = target[i] - target[i - 1], got = x.cents - notes[i - 1].cents; return Math.abs(need) < 1 ? Math.abs(got) < 60 : Math.sign(need) === Math.sign(got) && Math.abs(got) > 40; });
+  const close = !j.ok && heard && !closeRetry && j.worst && j.per.every(p => Math.abs(p.off) <= tol() + 60) && notes.every((x, i) => { if (!i) return true; const need = target[i] - target[i - 1], got = x.cents - notes[i - 1].cents; return Math.abs(need) < 1 ? Math.abs(got) < 60 : Math.sign(need) === Math.sign(got) && Math.abs(got) > 40; });
   lastJudge = j; lastNotes = notes;
-  logRows.push([curId(), { g: "gold", s: "landed", m: close ? "close" : "miss" }[kind], "tol" + tol(), "key " + E.nameOf(tonic), "sang " + notes.map(x => E.nameOf(x.cents / 100)).join(" "), "off " + (j.per ? j.per.map(p => Math.round(p.off)).join(",") : "-"), "streak " + streak].join(" | "));
+  logRows.push([curId(), { g: "gold", s: "landed", m: close ? "close" : "miss" }[kind], "tol" + tol(), "key " + E.nameOf(tonic), "sang " + notes.map(x => E.nameOf(x.cents / 100)).join(" "), "need " + target.map(c => E.nameOf(c / 100)).join(" "), "off " + (j.per ? j.per.map(p => Math.round(p.off)).join(",") : "-"), "streak " + streak].join(" | "));
   if (DEBUG) dbg(logRows[logRows.length - 1]);
   if (!againFlag || closeRetry) res[setI] = kind;
   SIH.track("result", { g: "gold", s: "landed", m: !heard ? "unheard" : close ? "close" : "miss" }[kind] + (closeRetry ? "-comeback" : ""));
+  if (provisional && heard) retune(j, notes);
   lights(false);
-  $("cue").hidden = true; $("pnow").hidden = true; $("where").hidden = true; $("vstreak").hidden = true; $("btnHear").hidden = false;
+  $("cue").hidden = true; $("pnow").hidden = true; $("where").hidden = true; $("vstreak").hidden = true;
+  $("btnHear").hidden = false; $("btnMoveOn").hidden = true; $("btnAgain").hidden = true;
   $("btnNext").textContent = isHeadliner() ? "See my night" : "Next line";
-  const wasRetry = closeRetry; closeRetry = false; $("btnHear").dataset.mode = ""; $("btnNext").dataset.mode = "";
+  const wasRetry = closeRetry; closeRetry = false; $("btnNext").dataset.mode = "";
+  drawAttempt(heard ? j : null);
   if (j.ok) {
     streak++; if (j.gold) { goldsEver++; SIH.ls("sih-golds", goldsEver); }
     const now = ctx.currentTime, tHit = onBeat(now);
     lastVoice = grabVoice(Math.max(notes[0].idx0, total - Math.floor(1.6 * ctx.sampleRate)), 1.6);
-    const encore = j.gold && (Math.random() < 1 / 8 || (encoreCount === 0 && goldsEver >= 3));
+    const encore = isHeadliner() && (j.gold || curSet().every((_, k) => k === setI || (res[k] && res[k] !== "m"))); // earned: a gold Headliner or a perfect set
     const info = { gold: j.gold, streak, level: bandLevel(), phrase, judge: j, t: tHit, encore, sungMidi: target[target.length - 1] / 100 + j.shift / 100 };
     FX.hit(api(), info);
     const score = (j.gold ? 3 : 2) + streak + (isHeadliner() ? 2 : 0);
     if (!best || score >= best.score) best = { score, id: curId(), voice: lastVoice, gold: j.gold, level: bandLevel(), streak };
     atAudio(tHit, () => {
-      setPath("ypath", lpath(TS, TH, roundSeed)); setPath("tpath", ""); setStage("hit");
+      setStage("hit"); fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML;
       $("phone").classList.remove("shake"); void $("phone").offsetWidth; $("phone").classList.add("shake");
       if (navigator.vibrate) try { navigator.vibrate([18, 40, 260]); } catch (e) {}
       $("verdict").hidden = false; $("verdict").className = "verdict fly";
       $("vt").textContent = wasRetry ? "Comeback" : j.gold ? "Gold" : "Landed";
       $("vp").textContent = wasRetry ? "Second try, dead on. Streak saved." : j.gold ? "First sound, dead on. No sliding." : "You found it after a little slide. Next time aim straight for it.";
-      const joined = bandLevel() - 1; // the layer this hit just added
+      const joined = bandLevel() - 1;
       if (streak <= 4 && !isHeadliner()) { $("vstreak").hidden = false; $("vstreak").textContent = (streak >= 2 ? streak + " in a row · " : "") + LAYERS[joined] + " joined the band"; }
       else if (streak >= 2) { $("vstreak").hidden = false; $("vstreak").textContent = streak + " in a row"; }
       showBand(joined);
-      $("btnAgain").hidden = true; $("btnHear").textContent = "Hear my take"; $("pafter").hidden = false;
+      $("btnHear").textContent = "Hear my take"; $("pafter").hidden = false;
     });
     if (encore) { encoreCount++; SIH.ls("sih-encores", encoreCount); SIH.track("encore", "shown"); atAudio(tHit + 2.6, () => { $("stamp").className = "stamp on"; }); }
     if (streak >= 2) FX.streak(api(), { n: streak });
     return;
   }
-  // not a hit
-  const keep = streak;
-  if (!close) streak = 0;
+  const keep = streak; if (!close) streak = 0;
   $("verdict").hidden = false; $("verdict").className = "verdict"; $("pafter").hidden = false;
+  setPath("tpath", melPath(G.dropBeat, G.total)); fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML;
   if (close) {
     setStage("close"); showBand(-1);
-    setPath("ypath", lpath(TS, TS + (TH - TS) * .86, roundSeed)); setPath("tpath", lpath(TS + (TH - TS) * .86, TH, roundSeed));
     const off = j.worst.off;
     $("vt").textContent = "So close"; $("vp").textContent = "Just a hair " + (off > 0 ? "high" : "low") + ". One more go, right now." + (keep ? " Your streak waits." : "");
-    $("btnAgain").hidden = true; $("btnHear").hidden = false; $("btnHear").textContent = "Next line"; $("btnHear").dataset.mode = "next"; $("btnNext").textContent = "Try again now";
-    $("btnNext").dataset.mode = "close"; SIH.track("round", "close");
+    $("btnHear").hidden = true; $("btnMoveOn").hidden = false; $("btnNext").textContent = "Try again now"; $("btnNext").dataset.mode = "close";
+    SIH.track("round", "close");
     FX.close(api(), { phrase, judge: j, hintMidi: target[j.worst.i] / 100 + j.shift / 100 });
     return;
   }
   setStage("miss"); showBand(-1); $("btnAgain").hidden = false; $("btnHear").textContent = "Hear the difference";
-  const frac = heard ? .55 : .25;
-  setPath("ypath", lpath(TS, TS + (TH - TS) * frac, roundSeed)); setPath("tpath", lpath(TS + (TH - TS) * frac, TH, roundSeed));
   FX.miss(api(), { phrase, judge: j });
   if (!heard) { $("vt").textContent = "Didn't catch that"; $("vp").textContent = "Sing a bit louder and hold each note for half a second."; $("btnHear").hidden = true; return; }
   const w = j.worst, off = w.off, a = Math.abs(off), how = a < 150 ? "a little" : a < 350 ? "" : "way";
   let txt = (target.length > 1 ? ["The first", "The second", "The third"][w.i] + " note was " : "You were ") + (how ? how + " " : "") + (off > 0 ? "high." : "low.");
   if (target.length > 1 && w.i > 0) { const need = target[w.i] - target[w.i - 1], got = notes[w.i].cents - notes[w.i - 1].cents; if (Math.sign(need) !== Math.sign(got) && Math.abs(got) > 50) txt = "That step goes " + (need > 0 ? "up" : "down") + ", you went " + (got > 0 ? "up" : "down") + "."; }
-  $("vt").textContent = "Not quite"; $("vp").textContent = txt + " Here's where it was.";
-  const yy = 18 - Math.max(-12, Math.min(12, off / 25));
-  $("where").innerHTML = '<div>You<svg viewBox="0 0 200 36"><path d="M2 ' + yy.toFixed(1) + ' H198" stroke="#9b9b9b" stroke-width="4" stroke-linecap="round"/></svg></div><div>The song<svg viewBox="0 0 200 36"><path d="M2 18 H198" stroke="currentColor" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/></svg></div>';
-  $("where").hidden = false;
+  $("vt").textContent = "Not quite"; $("vp").textContent = txt + " The dotted line is the song.";
   later(hearDiff, 700);
+}
+function retune(j, notes) { // first round with a guessed key: move every song to where this voice actually sits
+  provisional = false; const last = notes[notes.length - 1].cents / 100, step = phrase.notes[phrase.notes.length - 1][0];
+  let t = j.ok ? Math.round(last) - step : Math.round(last) - 2; while (t < 45) t += 12; while (t > 72) t -= 12;
+  tonic = t; SIH.ls("sih-tonic", tonic); SIH.track("key", j.ok ? "from-hit" : "from-voice");
 }
 let againFlag = false;
 function hearDiff() {
@@ -345,33 +391,44 @@ function grabVoice(fromIdx, sec) {
 let echoIn = null;
 function echo() { if (echoIn) return echoIn; echoIn = ctx.createGain(); const d = ctx.createDelay(2); d.delayTime.value = BEAT * 0.75; const fb = ctx.createGain(); fb.gain.value = 0.38; const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3200;
   echoIn.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(master); lp.connect(revSend); return echoIn; }
-function voiceCopy(buf, t, rate, g, pan, toEcho) { const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate; const gg = ctx.createGain(); gg.gain.value = g;
+let polish = null;
+function studio() { // gentle "studio" chain for the player's voice: low cut, a little warmth, a compressor
+  if (polish) return polish; const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 110;
+  const warm = ctx.createBiquadFilter(); warm.type = "peaking"; warm.frequency.value = 220; warm.gain.value = 2.5; warm.Q.value = 0.8;
+  const air = ctx.createBiquadFilter(); air.type = "highshelf"; air.frequency.value = 6000; air.gain.value = 3;
+  const c = ctx.createDynamicsCompressor(); c.threshold.value = -24; c.ratio.value = 3.5; c.attack.value = 0.005; c.release.value = 0.15;
+  hp.connect(warm); warm.connect(air); air.connect(c); c.connect(master); polish = hp; return polish; }
+// every copy plays at the original speed, so the pitch never changes (no "chipmunk")
+function voiceCopy(buf, t, g, pan, toEcho) { const s = ctx.createBufferSource(); s.buffer = buf; const gg = ctx.createGain(); gg.gain.value = g;
   let node = gg; if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; gg.connect(p); node = p; }
-  s.connect(gg); node.connect(master); const send = ctx.createGain(); send.gain.value = g * 0.8; gg.connect(send); send.connect(revSend);
+  s.connect(gg); node.connect(studio()); const send = ctx.createGain(); send.gain.value = g * 0.7; gg.connect(send); send.connect(revSend);
   if (toEcho) { const e = ctx.createGain(); e.gain.value = 0.45 * g; gg.connect(e); e.connect(echo()); } s.start(t); }
-function playVoice(buf, t, vol = 0.9, gold = false) {
-  voiceCopy(buf, t, 1, vol, 0, true); voiceCopy(buf, t + 0.025, Math.pow(2, 12 / 1200), vol * 0.35, -0.6); voiceCopy(buf, t + 0.04, Math.pow(2, -12 / 1200), vol * 0.35, 0.6);
-  if (gold) { voiceCopy(buf, t + 0.15, Math.pow(2, 4 / 12), vol * 0.2, -0.35); voiceCopy(buf, t + 0.22, Math.pow(2, 7 / 12), vol * 0.17, 0.35); } // backing vocals: third, then fifth
+function playVoice(buf, t, vol = 0.9) { voiceCopy(buf, t, vol, 0, true); voiceCopy(buf, t + 0.019, vol * 0.3, -0.7); voiceCopy(buf, t + 0.033, vol * 0.3, 0.7); } // a double-track: same voice, a few ms late, left and right
+function backing(m, t, ch) { // gold: two backing singers on the chord tones just above your note, third then fifth
+  const pcs = ch.map(x => ((x % 12) + 12) % 12), up = []; for (let k = 1; k <= 12 && up.length < 2; k++) if (pcs.includes(((Math.round(m) + k) % 12 + 12) % 12)) up.push(Math.round(m) + k);
+  up.forEach((u, i) => { const g = ctx.createGain(); g.gain.value = 1; g.connect(master); const s = ctx.createGain(); s.gain.value = 0.9; g.connect(s); s.connect(revSend);
+    guide(u, t + 0.15 + i * 0.07, 1.6, "oo", 0.07, g); guide(u + 0.08, t + 0.17 + i * 0.07, 1.55, "oo", 0.04, g); });
 }
 function crowdSings(m, t, times = 1) { // 7 voices sing the player's note back
   for (let k = 0; k < times; k++) for (let v = 0; v < 7; v++) { const g = ctx.createGain(); g.gain.value = 1; let out = g;
     if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = (v / 3) - 1; g.connect(p); out = p; } out.connect(master); const s = ctx.createGain(); s.gain.value = 0.9; g.connect(s); s.connect(revSend);
-    const mm = m + (v % 3 === 0 ? 0 : v % 3 === 1 ? -12 : 0) + (Math.random() - .5) * 0.25; guide(mm, t + k * BEAT * 2 + Math.random() * 0.06, BEAT * 1.6, v % 2 ? "ah" : "oo", 0.05, g); }
+    const mm = m + (v % 3 === 1 ? -12 : 0) + (Math.random() - .5) * 0.25; guide(mm, t + k * BEAT * 2 + Math.random() * 0.06, BEAT * 1.6, v % 2 ? "ah" : "oo", 0.05, g); }
   crowd(t, times * BEAT * 2 + 0.5, 0.03);
 }
 function payoff(info) {
-  const t = info.t || ctx.currentTime + 0.05, lvl = info.level, I = chordMidis(0, "M");
+  const t = info.t || ctx.currentTime + 0.05, lvl = info.level, ph = info.phrase || phrase, lc = ph.chords[ph.chords.length - 1], ch = chordMidis(lc[0], lc[1]);
   const bus = ctx.createGain(); bus.gain.value = 1; bus.connect(master);
-  kick(t, bus); crash(t, bus, 0.14); pad(I.concat([tonic + 12]), t, 3.2, 0.09, bus); bass(tonic - 24, t, 3.2, 0.22, bus);
+  kick(t, bus); crash(t, bus, 0.14); pad(ch.concat([ch[0] + 12]), t, 3.2, 0.09, bus); bass(tonic - 24 + lc[0], t, 3.2, 0.22, bus);
   if (lvl >= 3) drums(t, 6, bus, 0.9);
-  if (lvl >= 4) choir(I, t + 0.1, 2.6, bus, 0.04);
+  if (lvl >= 4) choir(ch, t + 0.1, 2.6, bus, 0.04);
   crowd(t + 0.05, 2.6, Math.min(0.08, 0.012 * (info.streak + (isHeadliner() ? 3 : 0))));
-  bell(tonic + 12, t, 0.08);
-  playVoice(lastVoice, t, 0.9, info.gold);
+  bell(info.sungMidi + 12, t, 0.07);
+  playVoice(lastVoice, t, 0.9);
+  if (info.gold) backing(info.sungMidi, t, ch);
   if (info.streak >= 3 || isHeadliner()) crowdSings(info.sungMidi, t + 1.3, 1);
   if (info.encore) { bandBed(5, t + 2.6, [[5, "M", 2], [7, "M", 2], [0, "M", 4]], bus); crowdSings(info.sungMidi, t + 2.6 + 4 * BEAT, 3); }
 }
-function api() { return { ctx, master, revSend, tonic, BEAT, pad, bass, bell, kick, crash, drums, choir, guide, scratch, crowd, crowdSings, payoff, playVoice, voice: () => lastVoice, chordMidis }; }
+function api() { return { ctx, master, revSend, tonic, BEAT, pad, bass, bell, kick, crash, drums, choir, guide, scratch, crowd, crowdSings, backing, payoff, playVoice, voice: () => lastVoice, chordMidis }; }
 
 // ---------- summary + share ----------
 function summary() {
@@ -384,22 +441,25 @@ function summary() {
   $("best").hidden = !best; if (best) $("bestSub").textContent = P[best.id].t + " · " + (best.gold ? "gold" : "landed") + (best.streak >= 2 ? " · " + best.streak + " in a row" : "");
   document.documentElement.style.setProperty("--g", GENRES[best ? P[best.id].g : "pop"].c);
   show("s-sum");
-  if (best) later(playBest, 600);
+  if (best) later(() => playBest(true), 600);
 }
-function playBest() { // ~6 s: the last bars before the cut, a breath of silence, then your take with the band
-  if (!best) return; SIH.track("best", "play"); clearTimers();
-  const ph = P[best.id], ns = ph.notes, nPre = ns.length - ph.user; let beat = 0; const starts = ns.map(([s, b]) => { const st = beat; beat += b; return st; });
-  const dropBeat = starts[nPre], from = Math.max(0, dropBeat - 6), t0 = ctx.currentTime + 0.1 - from * BEAT;
+let bestSolo = false;
+function playBest(band) { // ~6 s: the last bars before the cut, a breath of silence, then your take (with the band, or just you)
+  if (!best) return; SIH.track("best", band ? "band" : "solo"); clearTimers();
+  const ph = P[best.id], g = geom(ph), ns = ph.notes, nPre = ns.length - ph.user;
+  const from = Math.max(0, g.dropBeat - 6), t0 = ctx.currentTime + 0.1 - from * BEAT;
   const bus = ctx.createGain(); bus.connect(master);
-  let cb = 0; const pre = []; ph.chords.forEach(([r, q, b]) => { const s0 = Math.max(cb, from), s1 = Math.min(cb + b, dropBeat); if (s1 > s0) pre.push([r, q, s1 - s0]); cb += b; });
+  let cb = 0; const pre = []; ph.chords.forEach(([r, q, b]) => { const s0 = Math.max(cb, from), s1 = Math.min(cb + b, g.dropBeat); if (s1 > s0) pre.push([r, q, s1 - s0]); cb += b; });
   bandBed(best.level, t0 + from * BEAT, pre, bus);
-  if (ph.guide !== false) ns.slice(0, nPre).forEach(([s, b], i) => { if (starts[i] >= from) guide(tonic + s, t0 + starts[i] * BEAT, b * BEAT * 0.95, b >= 2 ? "oo" : "na", 0.22, bus); });
-  const dropT = t0 + dropBeat * BEAT; bus.gain.setValueAtTime(1, dropT - 0.005); bus.gain.linearRampToValueAtTime(0, dropT + 0.01);
+  if (ph.guide !== false) ns.slice(0, nPre).forEach(([s, b], i) => { if (g.starts[i] >= from) guide(tonic + s, t0 + g.starts[i] * BEAT, b * BEAT * 0.95, b >= 2 ? "oo" : "na", 0.22, bus); });
+  const dropT = t0 + g.dropBeat * BEAT; bus.gain.setValueAtTime(1, dropT - EARLY - 0.005); bus.gain.linearRampToValueAtTime(0, dropT - EARLY + 0.01);
+  if (!band) { const s = ctx.createBufferSource(); s.buffer = best.voice; s.connect(studio()); s.start(dropT); return; }
   const saved = lastVoice; lastVoice = best.voice;
-  payoff({ t: dropT + 0.45, level: best.level, gold: best.gold, streak: best.streak, sungMidi: tonic + ns[ns.length - 1][0] });
+  payoff({ t: dropT, level: best.level, gold: best.gold, streak: best.streak, phrase: ph, sungMidi: tonic + ns[ns.length - 1][0] });
   lastVoice = saved;
 }
-$("btnBest").onclick = () => playBest();
+$("btnBest").onclick = () => playBest(true);
+$("btnBestSolo").onclick = () => playBest(false);
 $("btnShare").onclick = async () => {
   SIH.track("invite", "click");
   const sq = res.map(r => ({ g: "🟨", s: "🟩", m: "⬛" }[r])).join("");
@@ -409,32 +469,34 @@ $("btnShare").onclick = async () => {
   SIH.copy(text + "\n" + url, "Copied. Send it to a friend."); SIH.track("invite", "copied");
 };
 $("btnMore").onclick = () => { setNo++; SIH.ls("sih-set", setNo); startSet(); };
-$("lnkDone").onclick = () => SIH.track("set", "done-tonight");
+$("lnkDone").onclick = e => { e.preventDefault(); SIH.track("set", "done-tonight"); show("s-land"); };
 
 // ---------- buttons ----------
+function nextLine() { againFlag = false; closeRetry = false; if (isHeadliner()) return summary(); setI++; startRound(false); }
 $("btnNext").onclick = () => {
   if (state !== "done") return;
   if ($("btnNext").dataset.mode === "close") { $("btnNext").dataset.mode = ""; againFlag = true; closeRetry = true; return startRound(true); }
-  againFlag = false; closeRetry = false;
-  if (isHeadliner()) return summary();
-  setI++; startRound(false);
+  nextLine();
 };
+$("btnMoveOn").onclick = () => { if (state !== "done") return; streak = 0; SIH.track("round", "close-skip"); nextLine(); };
 $("btnAgain").onclick = () => { if (state !== "done") return; againFlag = true; closeRetry = false; startRound(true); };
-$("btnHear").onclick = () => { if (state !== "done") return;
-  if ($("btnHear").dataset.mode === "next") { $("btnHear").dataset.mode = ""; $("btnNext").dataset.mode = ""; streak = 0; SIH.track("round", "close-skip"); againFlag = false; closeRetry = false; if (isHeadliner()) return summary(); setI++; return startRound(false); } if (lastJudge && lastJudge.ok) { if (lastVoice) playVoice(lastVoice, ctx.currentTime + 0.05, 0.9, false); } else hearDiff(); };
+$("btnHear").onclick = () => { if (state !== "done") return; if (lastJudge && lastJudge.ok) { if (lastVoice) playVoice(lastVoice, ctx.currentTime + 0.05, 0.9); } else hearDiff(); };
 $("btnSkip").onclick = () => { if (state !== "listen") return; SIH.track("round", "skip"); finish({ ok: false, per: null }); };
 
-$("btnHumNext").onclick = () => startSet();
-$("btnMic").onclick = async () => {
-  SIH.track("mic", "tap");
-  if (!(await startMic())) return;
-  if (!tonic) return startHum();
-  show("s-play"); $("cuetxt").textContent = "Stay quiet for a second"; $("syll").textContent = ""; $("tallytxt").textContent = "Getting ready";
-  measureRoom(() => { state = "ready"; startSet(); });
+// ---------- start: one tap on Play, music in about a second ----------
+$("btnPlay").onclick = async () => {
+  SIH.track("play", "click");
+  if (SIH.app) return SIH.showHelp("inapp", () => go());
+  go();
+  async function go() {
+    if (!(await startMic())) return;
+    if (!tonic) { tonic = 55; provisional = true; } // a guess; the first line is any-octave, and the key is set from how you sing it
+    show("s-play"); setStage(""); $("cue").hidden = false; $("verdict").hidden = true; $("lyric").textContent = ""; $("syll").textContent = "Sound on. Get ready…"; $("tallytxt").textContent = "Starting";
+    ["gpath", "ypath", "tpath"].forEach(i => setPath(i, "")); $("homedot").style.visibility = "hidden"; $("pafter").hidden = true; $("pnow").hidden = false; $("pstatus").textContent = "Don't sing yet";
+    measureRoom(() => { state = "ready"; startSet(); }, 500);
+  }
 };
-if (tonic) { $("micH").textContent = "Ready when you are."; $("btnMic").textContent = "Start"; }
-SIH.view("play");
-if (SIH.app) SIH.showHelp("inapp", () => {});
+SIH.view(location.pathname.includes("/play") ? "play" : "landing");
 // test hook
-window.__sih = { state: () => state, res: () => res.slice(), log: () => logRows.slice(), sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
+window.__sih = { state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();

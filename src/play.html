@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sing It Home · Play</title>
+<title>Sing It Home</title>
 <meta name="description" content="The singer stops. You sing it home. A 2-minute singing game for people who think they can't sing.">
 <meta name="theme-color" content="#141414">
 <meta property="og:title" content="Sing It Home">
@@ -147,6 +147,26 @@ svg.wave{width:100%;height:auto;aspect-ratio:390/220;display:block;overflow:visi
 .best button svg{width:18px;height:18px}
 .best b{display:block}.best small{color:var(--dim);font-size:13px}
 @media (prefers-reduced-motion:reduce){.phone.shake,.verdict.fly .disp,.play.hit .rings circle,.band span.pop,.stamp.on{animation:none}.stamp.on{opacity:1;transform:rotate(-9deg)}.play .flood{transition:none}}
+/* landing */
+.brand{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:500}
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;padding:18px 0}
+.hd{font-size:clamp(44px,14.5vw,60px);line-height:.84}
+.fine{font-size:12px;text-align:center;margin:12px 0 0;opacity:.75}
+svg.art{width:calc(100% + 44px);margin:18px -22px 0;height:auto;display:block}
+svg.art path{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round}
+svg.art .a{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.2s .3s cubic-bezier(.4,0,.2,1) forwards}
+svg.art .b{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.2s 2.9s cubic-bezier(.4,0,.2,1) forwards}
+svg.art .dot{fill:none;stroke:currentColor;stroke-width:3;animation:dfill .3s 4.1s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes dfill{to{fill:currentColor}}
+/* lyric with the empty box */
+.lyr{font-family:var(--display);text-transform:uppercase;letter-spacing:-.01em;line-height:1.02;font-size:clamp(30px,9.4vw,40px);margin-top:12px;text-wrap:balance}
+.lyr .w{opacity:.35;transition:opacity .12s}.lyr .w.on{opacity:1}
+.lyr .box{display:inline-block;min-width:2.3em;min-height:.95em;vertical-align:-.08em;border:3px dashed currentColor;border-radius:8px;margin:0 .06em;padding:.06em .18em 0;line-height:1;text-align:center}
+.play.turn .lyr .box{border-color:var(--g);animation:pulse 1s infinite}
+.lyr .box.fill{border-style:solid;background:var(--ink);color:var(--g);animation:none}
+.play.miss .lyr .box,.play.close .lyr .box{opacity:.6}
+.lyr.small{font-size:clamp(18px,5.6vw,24px);margin-top:10px}.lyr.small .w{opacity:.8}
+.best .mini{width:auto;height:auto;background:none;display:inline-block;margin-top:6px;font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .dbg{position:fixed;left:60px;right:60px;top:4px;pointer-events:none;opacity:.85;z-index:60;background:#000c;color:#9f9;font:11px/1.35 var(--mono);padding:6px 8px;border-radius:8px;white-space:pre-wrap;max-height:30vh;overflow:auto}
 .dbg button{pointer-events:auto;color:#fff;border:1px solid #fff6;border-radius:6px;padding:2px 8px;margin-top:4px}
 </style>
@@ -154,18 +174,17 @@ svg.wave{width:100%;height:auto;aspect-ratio:390/220;display:block;overflow:visi
 <body>
 <main class="phone" id="phone">
 
-  <!-- MIC -->
-  <section class="scr" id="s-mic">
-    <div class="top"><a class="x" href="../" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></a></div>
-    <h2 class="disp d2" id="micH">We only listen when it's your turn.</h2>
-    <div class="stack" style="margin-top:28px;gap:18px">
-      <div class="row"><span class="dot"></span><div><b>The colored light means the mic is on.</b><br><span style="color:var(--dim)">It turns on after the singer stops and off when you're done.</span></div></div>
-      <div class="row"><span class="dot off"></span><div><b>Your voice stays on this phone.</b><br><span style="color:var(--dim)">Nothing is recorded or uploaded.</span></div></div>
-      <div class="row"><span class="dot off"></span><div><b>Humming counts.</b><br><span style="color:var(--dim)">Shy? Hum with your mouth closed. Same score.</span></div></div>
+  <!-- LANDING (one tap on Play starts the music) -->
+  <section class="scr field" id="s-land">
+    <div class="brand"><span>Sing It Home</span><span>Free · 2 min</span></div>
+    <div class="hero">
+      <div class="label" style="margin-bottom:14px">For people who think they can't sing</div>
+      <h1 class="disp hd">The singer stops. You sing it home.</h1>
+      <p class="lead">A track plays, the singer stops before the last word, and you sing it. Land it and the band comes back with your voice.</p>
+      <svg class="art" viewBox="0 0 390 150" aria-hidden="true"><path class="a" pathLength="1" d="M-6 120 C40 120 44 40 84 50 C124 60 92 132 132 112 C164 96 138 34 172 30 C200 26 204 94 186 98"/><path class="b" pathLength="1" d="M200 92 C236 88 222 20 258 30 C290 40 270 100 304 96 C330 92 330 60 352 62"/><circle class="dot" cx="358" cy="62" r="9"/></svg>
     </div>
-    <div class="grow"></div>
-    <p class="label" style="text-align:center;margin:0 0 12px">Sound on · no headphones needed</p>
-    <button class="pill" id="btnMic">Turn on the mic</button>
+    <button class="pill ink" id="btnPlay">Play <svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <p class="fine">Sound on. The mic listens only on your turn. Nothing is recorded or uploaded. Humming counts.</p>
   </section>
 
   <!-- HUM -->
@@ -188,8 +207,8 @@ svg.wave{width:100%;height:auto;aspect-ratio:390/220;display:block;overflow:visi
       <div class="band" id="band"><span><b>Keys</b></span><span><b>Bass</b></span><span><b>Drums</b></span><span><b>Choir</b></span><span><b>Crowd</b></span></div>
     </div>
     <div class="stagearea">
-      <div class="cue" id="cue"><div class="tallyrow"><i></i><span id="tallytxt">Listen</span></div><div class="disp" id="cuetxt">Listen to the line</div><div class="syll" id="syll"></div></div>
-      <div class="verdict" id="verdict" hidden><div class="disp" id="vt">Gold</div><p id="vp"></p><span class="streak" id="vstreak" hidden></span><div class="where" id="where" hidden></div></div>
+      <div class="cue" id="cue"><div class="tallyrow"><i></i><span id="tallytxt">Listen</span></div><div class="lyr" id="lyric"></div><div class="syll" id="syll"></div></div>
+      <div class="verdict" id="verdict" hidden><div class="disp" id="vt">Gold</div><div class="lyr small" id="vlyr"></div><p id="vp"></p><span class="streak" id="vstreak" hidden></span><div class="where" id="where" hidden></div></div>
       <svg class="wave" viewBox="0 0 390 220" aria-hidden="true">
         <path class="tru" id="tpath" d=""/><path class="ln" id="gpath" d=""/><path class="ln" id="ypath" d=""/>
         <g class="rings" id="rings"><circle cx="350" cy="110" r="9"/><circle cx="350" cy="110" r="9"/><circle cx="350" cy="110" r="9"/></g>
@@ -201,7 +220,7 @@ svg.wave{width:100%;height:auto;aspect-ratio:390/220;display:block;overflow:visi
     <div class="controls" id="pnow"><div class="status" id="pstatus">Don't sing yet</div><button class="link" id="btnSkip" style="padding:8px" hidden>Skip this line</button></div>
     <div class="controls" id="pafter" hidden>
       <button class="pill" id="btnNext">Next line</button>
-      <div class="links"><button class="link" id="btnAgain">Try again</button><button class="link" id="btnHear">Hear my take</button></div>
+      <div class="links"><button class="link" id="btnAgain">Try again</button><button class="link" id="btnHear">Hear my take</button><button class="link" id="btnMoveOn" hidden>Next line</button></div>
     </div>
   </section>
 
@@ -211,12 +230,12 @@ svg.wave{width:100%;height:auto;aspect-ratio:390/220;display:block;overflow:visi
     <h2 class="disp d1" id="sumH">4 of 5 home</h2>
     <p class="lead" id="sumP">You sang it with no singer to lean on.</p>
     <div class="biglights" id="biglights"></div>
-    <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small></div></div>
+    <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small><button class="mini" id="btnBestSolo">Just my voice</button></div></div>
     <div class="grow" style="min-height:24px"></div>
     <div class="stack">
       <button class="pill" id="btnShare">Challenge a friend</button>
       <button class="pill ink" id="btnMore" style="border:2px solid var(--chalk)">One more set</button>
-      <a class="link" href="../" id="lnkDone">Done for tonight</a>
+      <a class="link" href="#" id="lnkDone">Done for tonight</a>
     </div>
   </section>
 
