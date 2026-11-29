@@ -1,0 +1,89 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sing It Home Colors</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: three stacked options, each a swipeable row of tiny phones showing the hit moment */
+:root{
+  --paper:#f7f7f5; --ink:#141414; --mute:#6d6d68; --rule:#d9d9d3;
+  --display:"Roboto Flex",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+body{background:var(--paper);color:var(--ink);font-family:var(--display);font-variation-settings:"wght" 400,"wdth" 100;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1{margin:0;font-size:clamp(40px,11vw,84px);line-height:.88;text-transform:uppercase;font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144;letter-spacing:-.01em}
+h1 span{font-variation-settings:"wght" 200,"wdth" 30,"opsz" 144}
+.lead{margin:12px 0 0;font-size:17px;line-height:1.45;max-width:60ch}
+.tag{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+section{display:flex;flex-direction:column;gap:12px;border-top:1.5px solid var(--ink);padding-top:16px}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+h2{margin:0;font-size:clamp(26px,6vw,40px);text-transform:uppercase;line-height:.9;font-variation-settings:"wght" 950,"wdth" 125,"opsz" 144}
+.why{margin:0;font-size:15px;line-height:1.45;max-width:62ch}
+.row{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 14px;scroll-snap-type:x mandatory}
+.ph{flex:none;width:150px;aspect-ratio:9/19;border-radius:22px;border:5px solid var(--ink);overflow:hidden;position:relative;scroll-snap-align:start;cursor:pointer;background:var(--paper)}
+.ph:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.scr{position:absolute;inset:0;padding:14px 11px;display:flex;flex-direction:column;background:#f7f7f5;color:var(--ink);transition:background .06s}
+.scr .lab{font-family:var(--mono);font-size:7.5px;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between}
+.scr .line{margin-top:22px;font-size:13px;line-height:.95;text-transform:uppercase;font-variation-settings:"wght" 850,"wdth" 85,"opsz" 144}
+.scr .big{font-size:46px;line-height:.85;text-transform:uppercase;margin-top:4px;white-space:nowrap;font-variation-settings:"wght" 220,"wdth" 30,"opsz" 144;transition:font-variation-settings .25s cubic-bezier(.2,1.5,.4,1)}
+.scr .v{margin-top:auto;font-size:12px;text-transform:uppercase;font-variation-settings:"wght" 950,"wdth" 125,"opsz" 144}
+.ph.on .scr{background:var(--c);color:var(--t)}
+.ph.on .big{font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144}
+.ph .v{opacity:0}.ph.on .v{opacity:1}
+.cap{font-family:var(--mono);font-size:11px;line-height:1.4;margin-top:6px;width:150px}
+.cap b{display:block;font-weight:500}
+.cell{flex:none;scroll-snap-align:start}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);vertical-align:-1px;margin-right:5px;box-shadow:0 0 0 1px var(--rule)}
+.note{font-size:14px;color:var(--mute);margin:0}
+@media (prefers-reduced-motion:reduce){.scr,.scr .big{transition:none}}
+</style>
+<div class="wrap">
+  <header>
+    <div class="tag">Sing It Home · цвета экранов</div>
+    <h1>Цвет <span>это</span> твой голос</h1>
+    <p class="lead">Каждый телефончик показывает попадание: белый экран и слово-нитка, потом цвет бьёт обратно и слово раздувается. Нажми на любой, чтобы повторить. Три способа раздать цвета, выбирай.</p>
+  </header>
+
+  <section data-opt="A">
+    <div class="head"><h2>A. По жанру</h2><span class="tag">Сейчас в игре</span></div>
+    <p class="why">Четыре цвета, у каждого жанра свой. Просто и узнаваемо, но две поп-песни одного цвета, и в сете цвета повторяются.</p>
+    <div class="row"></div>
+  </section>
+
+  <section data-opt="B">
+    <div class="head"><h2>B. Своя у каждой песни</h2><span class="tag">Мой совет</span></div>
+    <p class="why">У каждой песни свой цвет, как обложка альбома. Late Bloom получает розовый, финальный припев свой глубокий фиолетовый. За сет из пяти строчек экран ни разу не повторяется, поэтому в TikTok сразу видно, сколько песен ты прошёл.</p>
+    <div class="row"></div>
+  </section>
+
+  <section data-opt="C">
+    <div class="head"><h2>C. Вечер садится</h2><span class="tag">Самый киношный</span></div>
+    <p class="why">Цвет зависит не от песни, а от места в сете: первая строчка как закат, коралловая, дальше янтарь, розовый, фиолетовый, и Headliner в ночном синем. Сет выглядит как один вечер, от заката до ночи.</p>
+    <div class="row"></div>
+  </section>
+
+  <p class="note">Белый #F7F7F5 остаётся везде одинаковым: это тишина, твоя очередь и промах. Цвет появляется только когда ты попал.</p>
+</div>
+<script>
+const S={nm:["Neon Mile","Pop","Drive me down the neon","mile"],pl:["Paper Lanterns","R&B","Hang the lanterns in the window","light"],lb:["Late Bloom","Pop","I'm a late bloom, all the way","home"],dr:["Dust Road Radio","Country","Dust road radio, play","it slow"],hn:["Hold the Night","Rock","We were made to hold the","night"],fn:["Finale","Chorus","Lights up, we sing it","home"]};
+const W="#f7f7f5",K="#141414";
+const O={
+ A:[["nm","#2f2bff",W,"Pop · ультрамарин"],["lb","#2f2bff",W,"Pop · тот же синий"],["pl","#c8f542",K,"R&B · салатовый"],["dr","#ffb020",K,"Country · янтарь"],["hn","#ff5a36",K,"Rock · коралл"]],
+ B:[["nm","#2f2bff",W,"Neon Mile · ультрамарин"],["pl","#c8f542",K,"Paper Lanterns · салатовый"],["lb","#ff7ac0",K,"Late Bloom · розовый"],["dr","#ffb020",K,"Dust Road Radio · янтарь"],["hn","#ff5a36",K,"Hold the Night · коралл"],["fn","#5b1fd1",W,"Финал · фиолетовый"]],
+ C:[["nm","#ff5a36",K,"Строчка 1 · закат"],["pl","#ff9a1f",K,"Строчка 2 · янтарь"],["lb","#ff7ac0",K,"Строчка 3 · розовый"],["dr","#8b3dff",W,"Строчка 4 · фиолетовый"],["hn","#1d22d6",W,"Headliner · ночь"]]
+};
+document.querySelectorAll("section").forEach(sec=>{
+  const row=sec.querySelector(".row");
+  O[sec.dataset.opt].forEach(([id,c,t,cap],i)=>{
+    const s=S[id],cell=document.createElement("div");cell.className="cell";
+    cell.innerHTML='<div class="ph" tabindex="0" role="button" aria-label="Повторить попадание: '+s[0]+'" style="--c:'+c+';--t:'+t+'"><div class="scr"><div class="lab"><span>'+s[0]+' · '+s[1]+'</span><span>'+(i+1)+'/5</span></div><div class="line">'+s[2]+'</div><div class="big">'+s[3]+'</div><div class="v">Gold</div></div></div><div class="cap"><b><i class="sw" style="--c:'+c+'"></i>'+cap+'</b>'+c.toUpperCase()+'</div>';
+    row.appendChild(cell);
+    const ph=cell.querySelector(".ph");
+    const play=()=>{ph.classList.remove("on");setTimeout(()=>ph.classList.add("on"),650)};
+    ph.addEventListener("click",play);ph.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();play()}});
+    setTimeout(()=>ph.classList.add("on"),900+i*380);
+  });
+});
+</script>
+
+</body></html>

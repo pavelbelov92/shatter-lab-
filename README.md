@@ -15,3 +15,7 @@ Every event is a "+1" on a named counter in Abacus (abacus.jasoncameron.dev, nam
 
 - `glass/` is the glass test (Shatter): a glass rings a note and you sing the same note. `detector.js` and `test.js` hold its logic and checks (`node test.js`).
 - `drop/` is the first The Drop prototype with a Russian debug UI. `drop/engine.js` does note parsing and judging; check it with `node drop/test.js`.
+
+## Project handoff
+
+All notes, decisions and design pages for continuing the project: [handoff/HANDOFF.md](handoff/HANDOFF.md).

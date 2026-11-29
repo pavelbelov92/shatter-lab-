@@ -1,0 +1,677 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Тренажёр «Без экрана»</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column with a sticky section index on wide screens; diagrams sit inline at full column width. */
+:root{
+  --bg:#F5F6FA; --surface:#FFFFFF; --ink:#171A2C; --muted:#5A5F78; --line:#DCDFEA;
+  --accent:#0E7C74; --accent-soft:#DDF1EE;
+  --flat:#2F6FD6; --sharp:#D9622B; --tune:#2E9A55; --warn:#B7791F;
+  --display:"Unbounded", "Golos Text", system-ui, sans-serif;
+  --body:"Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#12141F; --surface:#1A1D2C; --ink:#E9EBF5; --muted:#A3A8C2; --line:#2C3045;
+  --accent:#4CC3B8; --accent-soft:#173A38;
+  --flat:#6FA0F2; --sharp:#F08A57; --tune:#5BC47E; --warn:#E0A84A; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#12141F; --surface:#1A1D2C; --ink:#E9EBF5; --muted:#A3A8C2; --line:#2C3045;
+  --accent:#4CC3B8; --accent-soft:#173A38;
+  --flat:#6FA0F2; --sharp:#F08A57; --tune:#5BC47E; --warn:#E0A84A; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16.5px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:200px minmax(0,1fr);gap:48px}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;padding-top:40px;font-size:13.5px}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:t}
+nav.toc a{color:var(--muted);text-decoration:none}
+nav.toc a:hover{color:var(--ink)}
+main{min-width:0;max-width:760px}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)} nav.toc{display:none}}
+header.hero{padding-block:48px 24px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,5vw,44px);line-height:1.12;margin:10px 0 16px;text-wrap:balance}
+h2{font-family:var(--display);font-weight:500;font-size:clamp(21px,3vw,26px);line-height:1.25;margin:0 0 14px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px;font-weight:600}
+p{margin:0 0 12px}
+.lead{font-size:19px;color:var(--ink);max-width:62ch}
+.muted{color:var(--muted)}
+section{padding-block:36px;border-top:1px solid var(--line)}
+.ruler{margin-top:22px;overflow-x:auto}
+.ruler svg{display:block;width:100%;min-width:520px;height:auto}
+.tldr{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:grid;gap:8px;margin-top:20px}
+.tldr li{margin-bottom:4px}
+.tldr ul{margin:0;padding-left:20px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+tr:last-child td{border-bottom:0}
+td.n{font-family:var(--mono);font-size:13px;white-space:nowrap}
+.gap{background:var(--accent-soft);border-radius:10px;padding:16px 18px;margin-top:16px}
+.ev{display:grid;gap:12px}
+.ev .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px dashed var(--line)}
+.ev .row:last-child{border-bottom:0}
+.ev .src{font-size:13px;color:var(--muted)}
+.ev .so{font-size:15px}
+.ev .so b{color:var(--accent)}
+@media (max-width:640px){.ev .row{grid-template-columns:minmax(0,1fr)}}
+.sig{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:18px}
+.sig .tag{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.06em;text-transform:uppercase}
+.sig h3{font-family:var(--display);font-weight:500;font-size:20px;margin:6px 0 10px}
+.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 14px;font-size:15px;margin-top:10px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+@media (max-width:560px){.kv{grid-template-columns:minmax(0,1fr)} .kv dt{margin-top:6px}}
+.diagram{overflow-x:auto;margin:14px 0 4px}
+.diagram svg{display:block;width:100%;min-width:560px;height:auto}
+.timeline{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.timeline li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.timeline li:last-child{border-bottom:0}
+.timeline .t{font-family:var(--mono);font-size:13px;color:var(--accent);padding-top:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:640px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.box h3{font-size:16px}
+.box ul{margin:6px 0 0;padding-left:18px}
+.box li{margin-bottom:5px}
+.pill{display:inline-block;font-family:var(--mono);font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid currentColor;margin-right:6px;vertical-align:1px}
+.p-keep{color:var(--tune)} .p-cut{color:var(--sharp)} .p-later{color:var(--warn)}
+.risk td:first-child{font-weight:600}
+.sev{font-family:var(--mono);font-size:12px}
+.sev.hi{color:var(--sharp)} .sev.md{color:var(--warn)} .sev.lo{color:var(--tune)}
+ol.steps{padding-left:22px} ol.steps li{margin-bottom:8px}
+.src-list{font-size:13.5px;color:var(--muted);padding-left:20px}
+.src-list li{margin-bottom:6px}
+code,.mono{font-family:var(--mono);font-size:.9em}
+.note{font-size:13.5px;color:var(--muted);margin-top:8px}
+.vtag{font-size:13.5px;color:var(--muted);margin:4px 0 0}
+section.v2{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:28px max(16px,3vw);margin-block:28px}
+section.v2 + section.v2{margin-top:0}
+.goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.goals .g{border-top:3px solid var(--accent);padding-top:10px}
+.goals .g:nth-child(2){border-color:var(--flat)} .goals .g:nth-child(3){border-color:var(--sharp)}
+.goals p{font-size:14.5px;margin:4px 0 0}
+@media (max-width:640px){.goals{grid-template-columns:minmax(0,1fr)}}
+.gl{font-family:var(--mono);font-size:11.5px;white-space:nowrap}
+.gl.u{color:var(--accent)} .gl.i{color:var(--flat)} .gl.a{color:var(--sharp)}
+.layers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.layers .box.pick{border:2px solid var(--accent)}
+@media (max-width:720px){.layers{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:no-preference){ .marker{transition:transform .6s ease} }
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Разделы">
+  <ol>
+    <li><a href="#pozicia"><b>Позиционирование (v3)</b></a></li>
+    <li><a href="#klon"><b>Проверка на клон</b></a></li>
+    <li><a href="#v2"><b>v2 · Игровые механики</b></a></li>
+    <li><a href="#v2-sloi">v2 · Слух + голос</a></li>
+    <li><a href="#v2-nabor">v2 · Рекомендуемый набор</a></li>
+    <li style="margin-top:8px"><a href="#rynok">Что у конкурентов</a></li>
+    <li><a href="#nauka">Что говорит наука</a></li>
+    <li><a href="#koncept">Концепт</a></li>
+    <li><a href="#mehaniki">Три фирменные механики</a></li>
+    <li><a href="#sessiya">Сессия на 6 минут</a></li>
+    <li><a href="#progress">Прогрессия</a></li>
+    <li><a href="#igra">Геймификация</a></li>
+    <li><a href="#dengi">Пейволл и цены</a></li>
+    <li><a href="#virus">Виральная петля</a></li>
+    <li><a href="#mvp">MVP: делаем и режем</a></li>
+    <li><a href="#riski">Риски</a></li>
+    <li><a href="#proverka">Проверка до кода</a></li>
+    <li><a href="#istochniki">Источники</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Тренажёр слуха и голоса · США · web + iOS/Android · 27.11.2026</div>
+  <p class="vtag"><span class="pill p-keep">v1 зафиксирован 27.11</span> разделы 01–12 ниже · <a href="#pozicia"><b>v3: позиционирование →</b></a> · <a href="#klon">проверка на клон →</a> · <a href="#v2">v2: игровые механики и два слоя →</a></p>
+  <h1>Петь чисто без экрана</h1>
+  <p class="lead">Все конкуренты учат петь, глядя на линию тюнера. В жизни линии нет. Наш тренажёр постепенно убирает подсказку и меряет главное: насколько точно ты поёшь, когда экран тёмный.</p>
+  <div class="ruler" aria-hidden="true">
+    <svg viewBox="0 0 640 86" role="img">
+      <line x1="20" y1="44" x2="620" y2="44" stroke="var(--line)" stroke-width="2"/>
+      <rect x="260" y="30" width="120" height="28" rx="4" fill="var(--accent-soft)"/>
+      <g font-family="JetBrains Mono, monospace" font-size="11" fill="var(--muted)" text-anchor="middle">
+        <line x1="20" y1="36" x2="20" y2="52" stroke="var(--muted)"/><text x="20" y="72">−50¢</text>
+        <line x1="170" y1="38" x2="170" y2="50" stroke="var(--muted)"/><text x="170" y="72">−25¢</text>
+        <line x1="320" y1="34" x2="320" y2="54" stroke="var(--ink)" stroke-width="2"/><text x="320" y="72" fill="var(--ink)">0¢</text>
+        <line x1="470" y1="38" x2="470" y2="50" stroke="var(--muted)"/><text x="470" y="72">+25¢</text>
+        <line x1="620" y1="36" x2="620" y2="52" stroke="var(--muted)"/><text x="620" y="72">+50¢</text>
+        <text x="95" y="20" fill="var(--flat)">низко</text>
+        <text x="545" y="20" fill="var(--sharp)">высоко</text>
+        <text x="320" y="20" fill="var(--accent)">зона ±20¢</text>
+      </g>
+      <circle class="marker" cx="299" cy="44" r="8" fill="var(--ink)"/>
+    </svg>
+  </div>
+  <div class="tldr">
+    <strong>Коротко</strong>
+    <ul>
+      <li><b>Незанятое место:</b> никто не меряет пение без визуальной подсказки. Singing Carrots, у которого единственные опубликованные данные об эффекте, прямо пишет, что перенос на пение без подсказки не измерял.</li>
+      <li><b>Три фирменные механики:</b> «Назови сам» (поёшь вслепую, сам оцениваешь, потом видишь правду), «Почерк ошибки» (объясняет, почему мимо, и даёт упражнение на 60 секунд), «Эхо себя» (опорой служит твой же голос, потом чужой, потом пианино).</li>
+      <li><b>Наука за этим:</b> подсказка, которая всегда включена, создаёт зависимость; постепенное отключение и объяснение причины ошибки дают больше, чем просто «попал/не попал». Пение за голосом попадает лучше, чем за пианино.</li>
+      <li><b>Вирусный формат:</b> «Blind Note Challenge» на 15 секунд: нота звучит один раз, экран гаснет, поёшь, затем раскрытие «−7 центов».</li>
+      <li><b>MVP за 6–8 недель:</b> тест диапазона и вызов на вебе, iOS с тремя треками, без песен, AI-чата и лидербордов.</li>
+    </ul>
+  </div>
+</header>
+
+<section id="pozicia" class="v2">
+  <div class="eyebrow">v3 · 28.11 · Хватит ли отстройки</div>
+  <h2>Отстройка в механиках есть, но её не видно. Нужен понятный результат и один человек</h2>
+  <p><b>Честный ответ.</b> Три наши уникальные механики умные, но «невидимые»: на скриншоте в сторе «ставка уверенности» и «эталон твоим голосом» ничего не говорят человеку, который не поёт. Конкурент может повторить любую механику за месяц. Поэтому отличаться надо не механикой, а <b>обещанием, которое понятно за 3 секунды</b>, и одной цифрой, которая это обещание показывает. Механики работают на это обещание, а не продаются сами.</p>
+
+  <h3 style="margin-top:16px">Кто эти люди и чего они хотят</h3>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>Аудитория</th><th>Что говорят сами (Reddit, отзывы)</th><th>Задача</th><th>Кто уже обслуживает</th></tr></thead>
+    <tbody>
+      <tr><td><b>«Я не умею петь, у меня нет слуха»</b>, взрослые</td><td>«I'm completely tone-deaf. Can I learn to sing?»; учитель отказал после первого урока; «в семье всегда говорили, что я не умею петь»</td><td>Узнать, что надежда есть, и перестать стыдиться</td><td>SingTrue (лидер по «sing in tune», <b>не обновлялся с ноября 2016</b>, 1 332 оценки), Perfect Pitch app, Singing Carrots</td></tr>
+      <tr><td><b>Поёт под запись, а соло разваливается</b></td><td>«I can sing along fine… the problem starts when I sing to a karaoke version. I sound awful»</td><td>Петь чисто, когда оригинального голоса нет: караоке, день рождения, у костра</td><td>Прямо никто. Karaoke-приложения показывают линию, но голос-подсказку не убирают постепенно</td></tr>
+      <tr><td>Стесняется петь при людях</td><td>Страх сцены в r/karaoke; «не знаю, достаточно ли хорошо пою, чтобы вести прославление»</td><td>Уверенность: «я точно попадаю»</td><td>Никто напрямую, это эмоция внутри первых двух</td></tr>
+      <tr><td>Хор и прославление (партии, гармония)</td><td>«Держать свою партию, когда рядом поют другую»</td><td>Выучить партию и не съезжать</td><td>Stackapella (все курсы бесплатно), Harmony Helper, Voice Training. Плотно</td></tr>
+      <tr><td>Гитарист хочет петь под свою гитару</td><td>«4 года играю, не могу петь и играть одновременно»</td><td>Координация рук и голоса</td><td>Zoundroom, Musical U. Технически сложно (гитара мешает распознаванию)</td></tr>
+      <tr><td>Будущие TikTok-певцы</td><td>Диапазон, высокие ноты, тембр</td><td>Звучать «как артист»</td><td>Singing Carrots, Sing Sharp, Simply Sing. Плотно</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Важный факт для маркетинга: настоящая «глухота» (амузия) у 1–1,5% людей по крупнейшему исследованию 2017 года. Почти все, кто считает себя «без слуха», просто не тренировали связку «слышу → пою».</p>
+
+  <h3 style="margin-top:18px">Четыре варианта позиционирования</h3>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>Вариант</th><th>Обещание в одну строку</th><th>Фирменная механика</th><th>Почему не клон</th><th>Слабость</th></tr></thead>
+    <tbody>
+      <tr><td><b>А. «Слух есть у всех»</b></td><td>«Думаешь, у тебя нет слуха? За 30 дней докажем обратное тестом»</td><td>Бесплатный тест «Am I tone deaf?» → 30-дневная программа → тот же тест в конце</td><td>Лидер по запросу «sing in tune» стоит с 2016; доказательство без подсказки ни у кого</td><td>Люди со страхом бросают быстро; нужна очень мягкая первая неделя</td></tr>
+      <tr><td><b>Б. «Пой без оригинала»</b></td><td>«Под запись ты поёшь хорошо. Научим так же петь, когда певца выключили»</td><td>Подсказка убирается видимо: голос-гид громко → тише → только музыка → а капелла</td><td>Постепенное отключение голоса-гида как путь обучения не нашёл; боль описана словами пользователей</td><td>Тянет к песням, а на песни нужны лицензии; решаем мелодиями из общественного достояния и своими треками</td></tr>
+      <tr><td>В. Гармония для хора и прославления</td><td>«Держи свою партию»</td><td>Партия над другими голосами</td><td>Слабо: Stackapella бесплатно делает это хорошо</td><td>Плотно и бесплатно</td></tr>
+      <tr><td>Г. Пой под свою гитару</td><td>«Играй и пой одновременно»</td><td>Ритм руки + голос</td><td>Мало кто делает</td><td>Узкая ниша, сложная техника, это не про слух</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 style="margin-top:18px">Рекомендую: А + Б как одно обещание</h3>
+  <div class="gap">
+    <p style="margin:0 0 8px"><b>Для кого:</b> взрослые, которые думают, что не умеют петь, и прекрасно поют только «вместе с записью».</p>
+    <p style="margin:0 0 8px"><b>Обещание:</b> «Пой чисто без подсказки. Сначала с голосом-гидом, потом сам. Через 30 дней покажем это цифрой».</p>
+    <p style="margin:0"><b>Одна цифра на всё — «Соло-счёт»:</b> на сколько процентов ты попадаешь в ноты, когда подсказки нет совсем. 0–100. Её видно на первом скриншоте, она растёт каждую неделю, ею делятся. Все три наши уникальные механики работают на неё, и объяснять их в маркетинге не нужно.</p>
+  </div>
+  <div class="diagram" aria-label="Шкала подсказки: от голоса-гида к соло">
+    <svg viewBox="0 0 680 110">
+      <defs><linearGradient id="fadeg" x1="0" x2="1"><stop offset="0" stop-color="var(--accent-soft)"/><stop offset="1" stop-color="var(--ink)"/></linearGradient></defs>
+      <rect x="10" y="30" width="660" height="26" rx="13" fill="url(#fadeg)"/>
+      <g font-family="Golos Text, system-ui, sans-serif" font-size="12.5" fill="var(--ink)">
+        <text x="12" y="20">Голос-гид поёт с тобой</text>
+        <text x="200" y="20">Гид тише</text>
+        <text x="340" y="20">Только музыка</text>
+        <text x="520" y="20">Тишина, ты один</text>
+        <text x="12" y="80" fill="var(--muted)">подсказка 100%</text>
+        <text x="555" y="80" fill="var(--muted)">подсказка 0%</text>
+        <text x="300" y="100" fill="var(--accent)" font-weight="600">Соло-счёт меряется только справа</text>
+      </g>
+    </svg>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="box"><h3>Добавить</h3>
+      <ul>
+        <li><b>Голос-гид</b>, живой человеческий голос (записанный), который постепенно затихает. Это видимая версия «лестницы опоры» и понятна любому.</li>
+        <li><b>«Соло-счёт»</b> как главный экран и главная цифра для шеринга.</li>
+        <li><b>Веб-тест «Am I tone deaf?»</b> с крючком «по-настоящему без слуха 1,5% людей». Отличный вход из поиска.</li>
+        <li><b>Цели из жизни, а не теория:</b> первая веха «спой Happy Birthday чисто, соло», дальше Amazing Grace, Silent Night (общественное достояние).</li>
+        <li><b>Режим «стесняюсь»:</b> можно напевать тихо и с закрытым ртом, записи не сохраняются без спроса.</li>
+      </ul></div>
+    <div class="box"><h3>Убрать или отложить</h3>
+      <ul>
+        <li><b>«Нота дня» (Wordle)</b>: формат занят и не работает на обещание. Позже или никогда.</li>
+        <li><b>Слова «интервал», «центы», «ступени»</b> в интерфейсе для новичка. Коллекцию интервалов переделать в <b>коллекцию песен, которые ты поёшь соло</b>.</li>
+        <li><b>«Почерк ошибки»</b> оставить, но как подсказку в одну фразу, без отдельной фичи.</li>
+        <li>Гармонию, гитару, высокие ноты как цель. Это другие продукты.</li>
+      </ul></div>
+  </div>
+  <p style="margin-top:14px"><b>Как теперь читается продукт на одном скриншоте:</b> «Соло-счёт 34 → 71 за 4 недели. Happy Birthday: спето соло ✓». Это понятно маме, гитаристу и человеку, которому в школе сказали «не пой».</p>
+  <p><b>Хватит ли этого?</b> Для MVP да: есть устаревший лидер (SingTrue, 2016), понятная боль своими словами («под запись пою, без записи нет») и одна измеримая цифра, которой нет у других. Защиту от копирования это не даёт. Её дадут скорость, тест-вход из поиска и вирусный ролик «пою с гидом / пою соло».</p>
+  <p class="note">Проверка до кода (меняет шаг 1 из раздела 12): в веб-прототипе дать пройти «Happy Birthday» сначала с голосом-гидом, потом соло, и показать два счёта рядом. Смотрим, делятся ли люди разницей.</p>
+  <p class="note">Источники: <a href="https://www.reddit.com/r/singing/comments/15wboh5/i_cant_sing_on_key_without_backing_vocals/" target="_blank" rel="noopener">r/singing: без бэк-вокала фальшивлю</a> · <a href="https://www.reddit.com/r/singing/comments/thfm4x/im_completely_tonedeaf_can_i_learn_to_sing" target="_blank" rel="noopener">r/singing: я без слуха</a> · <a href="https://www.reddit.com/r/singing/comments/1fk0xei/i_have_no_background_in_singing_i_sing_out_of/" target="_blank" rel="noopener">r/singing: учитель отказал</a> · <a href="https://www.reddit.com/r/worshipleaders/comments/1ng9c80/how_to_be_confident_singing" target="_blank" rel="noopener">r/worshipleaders: уверенность</a> · <a href="https://www.myperfectpitch.app/blog/singtrue-alternatives" target="_blank" rel="noopener">SingTrue не обновлялся с 2016</a> · <a href="https://www.tunelark.com/blog/how-to-sing-in-tune" target="_blank" rel="noopener">амузия 1,5%, стыд как причина</a> · <a href="https://stackapella.com/" target="_blank" rel="noopener">Stackapella</a> · <a href="https://apps.apple.com/us/app/harmony-helper/id1283704743" target="_blank" rel="noopener">Harmony Helper</a> · <a href="https://support.yousician.com/hc/en-us/articles/360000553289-Practice-and-Play-modes-in-singing" target="_blank" rel="noopener">Yousician: ручная громкость гид-вокала</a></p>
+</section>
+
+<section id="klon" class="v2">
+  <div class="eyebrow">Аудит · 27.11 · Не клон ли мы?</div>
+  <h2>Проверка каждой механики на клон</h2>
+  <p>Искал каждую механику у 25+ приложений и веб-игр: Trill, Sonofield, Singing Carrots, Simply Sing, Yousician, Sing Sharp, Erol, EarMaster, Perfect Ear, Complete Ear Trainer, ToneGym, Tenuto, PitchCraft, Nail the Pitch, Duolingo Music, а также новые небольшие: <b>canta</b>, <b>Sing Intervals</b>, <b>Vocalify</b>, Guess the Note, Notevibes, Flat or Sharp, Hearkle, Perfect Pitch Puzzle, pitchd. «Не нашёл» означает, что я не нашёл, а не что этого точно нет нигде.</p>
+  <div class="gap" style="margin-top:4px">
+    <strong>Честный итог.</strong> Игровой слой (стрик, комбо, босс, сундук, задания, Wordle) есть у всех, мы берём его сознательно, и он нас не отличает. <b>«Почерк ошибки» уже существует</b>: почти один в один у нового приложения canta (iOS, октябрь 2026) и частично у Sing Intervals. Пение вслепую тоже есть (Vocalify). Отличие остаётся в трёх вещах: <b>самооценка своего пения до раскрытия + ставка уверенности</b>, <b>твой голос и голос друга как эталон</b>, <b>слепой замер как главная метрика продукта и вирусный формат</b>.
+  </div>
+  <div class="tbl" style="margin-top:14px">
+  <table>
+    <thead><tr><th>Наша механика</th><th>У кого уже есть</th><th>Вердикт</th><th>Как отличаться</th></tr></thead>
+    <tbody>
+      <tr><td><b>«Назови сам»</b>: поёшь вслепую, сам говоришь «ниже / точно / выше», потом раскрытие</td><td>Пение без экрана: Vocalify («note matching with nothing on screen»), Singing Carrots Hard (без звука, но линия видна), canta (эталон можно выключить). Оценка «фальшиво или нет» на слух: Flat or Sharp, но для синтезированных интервалов, не своего голоса.</td><td><span class="pill p-later">частично</span></td><td>Самооценку <i>своего</i> пения до раскрытия и счёт «Честность слуха» не нашёл. Это и держим как ядро.</td></tr>
+      <tr><td><b>Ставка уверенности</b></td><td>В музыкальных приложениях не нашёл.</td><td><span class="pill p-keep">не нашёл</span></td><td>Главная фишка азарта, делать первой.</td></tr>
+      <tr><td><b>«Почерк ошибки»</b>: «всегда ниже», «сползает к концу», «скачки трудней», «не та октава»</td><td><b>canta</b>: «You are consistently flat», «Big leaps give you more trouble», «Your long notes sag… running out of air», «octave below». <b>Sing Intervals</b>: подъезд не засчитывается, подсказки про октаву и направление, «что тренировать: где поёшь выше или ниже». Vocalify: атака и удержание оцениваются отдельно.</td><td><span class="pill p-cut">есть</span></td><td>Перестаёт быть фирменной механикой, становится обязательной гигиеной. Отличие можно оставить в связке с «Назови сам»: сначала ты сам угадываешь свой почерк, потом приложение подтверждает.</td></tr>
+      <tr><td><b>«Эхо себя»</b>: эталон твоим голосом → чужим → пианино → тон</td><td>Голосовой эталон «ooh»: Sing Intervals. Сравнение с оригинальным вокалом песни: PitchCraft. Свой записанный дубль как эталон не нашёл.</td><td><span class="pill p-later">частично</span></td><td>Свой голос и лестница тембров не встречались. Делать.</td></tr>
+      <tr><td><b>Match My Voice</b>: друг попадает в твою ноту</td><td>Дуэты в караоке: Smule. Дуэли по точности высоты с голосом друга как эталоном не нашёл.</td><td><span class="pill p-keep">не нашёл</span></td><td>Вирусная механика, делать на вебе без установки.</td></tr>
+      <tr><td><b>Лестница опоры</b>: подсказка убирается ступенями</td><td>Допуск сужается ±50 → ±25 → ±15¢: Sing Intervals; строгость по уровню: Vocalify; меньше звуковых подсказок от режима к режиму: Singing Carrots; эталон можно выключить: canta.</td><td><span class="pill p-later">частично</span></td><td>Постепенное скрытие самой линии голоса по каждому навыку не нашёл. Отличие тонкое, в маркетинге не опираться на него.</td></tr>
+      <tr><td><b>Еженедельный слепой замер как главная метрика</b></td><td>Повторный тест через 2 недели: Vocal Image (речь). Сравнение последних сессий: canta. Порог различения в центах: Hearkle.</td><td><span class="pill p-later">частично</span></td><td>Метрику «чистота без подсказки» и публичный график не нашёл. Держим как позиционирование.</td></tr>
+      <tr><td><b>Blind Note Challenge</b> (видео с раскрытием)</td><td>Пение вслепую есть (Vocalify), экспорт видео с раскрытием центов не нашёл.</td><td><span class="pill p-later">частично</span></td><td>Формат и шеринг наши, сама задача нет.</td></tr>
+      <tr><td><b>«Нота дня»</b> (Wordle)</td><td>Perfect Pitch Puzzle (Wordle из 6 нот), Hearkle (12 ежедневных игр для слуха, включая «найди фальшивую ноту», «удержи плывущий тон»), pitchd, Pitchle, Heardle.</td><td><span class="pill p-cut">есть</span></td><td>Формат занят. Если делать, то с ответом голосом: пропой мелодию, сетка из центов. Ответ голосом в Wordle-формате не нашёл, но это небольшое отличие.</td></tr>
+      <tr><td><b>Коллекция интервалов с песнями-ассоциациями</b></td><td>Таблицы «интервал = песня»: EarMaster. Бейджи: Trill, Yousician, Complete Ear Trainer.</td><td><span class="pill p-later">частично</span></td><td>Условие «поймана, когда и угадана, и спета вслепую» не нашёл. Делать как визуализацию двойного ключа.</td></tr>
+      <tr><td><b>Двойной ключ</b>: Ухо + Голос в одном узле</td><td>Цикл «Услышь → Спой»: Guess the Note. Слух отдельно, потом пение со скрытой целью: Vocalify. Оба слоя в одном приложении: Trill, EarMaster, Perfect Ear, Sonofield (голосовой режим).</td><td><span class="pill p-later">частично</span></td><td>Связка «слух + голос» сама не новая. Новое только в правилах: узел закрывается обеими половинками, а отстающий слой подтягивается сам.</td></tr>
+      <tr><td><b>Комбо-множитель</b></td><td>Yousician (×3 → ×5), Guess the Note (combos), ритм-игры.</td><td><span class="pill p-cut">есть</span></td><td>Стандарт. «Резонанс-бонус» за слух + голос в одном задании наш, но мелкий.</td></tr>
+      <tr><td><b>Босс юнита с 3 жизнями</b></td><td>Singing Carrots Hard (3 промаха и конец), Duolingo Legendary.</td><td><span class="pill p-cut">есть</span></td><td>Стандарт, берём как есть.</td></tr>
+      <tr><td><b>Сундук / валюта</b></td><td>Trill (XP, gems), ToneGym (coins), Singing Carrots (carrots).</td><td><span class="pill p-cut">есть</span></td><td>Стандарт. Наше отличие только в призах: тембры эталона.</td></tr>
+      <tr><td><b>Стрик с днями отдыха и лимит голоса</b></td><td>Стрик есть у всех. canta: считает время пения, предлагает выходной после нескольких дней подряд, очки ограничены в день.</td><td><span class="pill p-cut">есть</span></td><td>canta уже делает «бережём голос». Берём, не продаём как фишку.</td></tr>
+      <tr><td><b>3 задания дня</b>, <b>профиль навыков</b></td><td>Duolingo, Trill (daily quests); ToneGym Performance Index.</td><td><span class="pill p-cut">есть</span></td><td>Стандарт.</td></tr>
+      <tr><td><b>Мяч, управляемый голосом</b> (из исходной идеи в чате)</td><td>Yousician Note Catcher: поёшь, двигаешь ракетку, ловишь камни.</td><td><span class="pill p-cut">есть</span></td><td>Не делать как основу.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3 style="margin-top:18px">Что меняю в концепте</h3>
+  <ol class="steps">
+    <li><b>Новая тройка фирменных механик:</b> (1) «Назови сам» + ставка уверенности + счёт «Честность слуха»; (2) «Эхо себя» + Match My Voice; (3) слепой замер как главная метрика + Blind Note Challenge. «Почерк ошибки» уходит из фирменных в обязательные функции.</li>
+    <li><b>Игровой слой не прячем:</b> он стандартный и пусть будет стандартным, люди его знают. В описании для стора и в маркетинге говорим только про тройку выше.</li>
+    <li><b>Следим за canta и Vocalify.</b> Оба маленькие и свежие, но идут в ту же сторону («объясняем причину», «поём без экрана»). Наша защита в скорости и вирусном формате, не в самой идее.</li>
+  </ol>
+  <p class="note">Источники аудита: <a href="https://apps.apple.com/us/app/canta-learn-to-sing-in-tune/id6799558463" target="_blank" rel="noopener">canta</a> · <a href="https://play.google.com/store/apps/details?id=com.felicemarra.singintervals" target="_blank" rel="noopener">Sing Intervals</a> · <a href="https://vocalify.me/" target="_blank" rel="noopener">Vocalify</a> · <a href="https://guess-the-note.com/" target="_blank" rel="noopener">Guess the Note</a> · <a href="https://apps.apple.com/us/app/flat-or-sharp/id1522100449" target="_blank" rel="noopener">Flat or Sharp</a> · <a href="https://hearkle.com/" target="_blank" rel="noopener">Hearkle</a> · <a href="https://www.perfectpitchpuzzle.com/" target="_blank" rel="noopener">Perfect Pitch Puzzle</a> · <a href="https://pitchd.net/" target="_blank" rel="noopener">pitchd</a> · <a href="https://support.yousician.com/hc/en-us/articles/360000550025-How-the-singing-learning-path-works" target="_blank" rel="noopener">Yousician Note Catcher</a> · <a href="https://support.yousician.com/hc/en-us/articles/360000553289-Practice-and-Play-modes-in-singing" target="_blank" rel="noopener">Yousician multiplier</a> · <a href="http://earmaster.com/products/ear-training-sight-singing/earmaster-software.html" target="_blank" rel="noopener">EarMaster</a> · <a href="https://www.earmaster.com/products/free-tools/interval-song-chart-generator.html" target="_blank" rel="noopener">EarMaster interval songs</a> · <a href="https://www.tonegym.co/" target="_blank" rel="noopener">ToneGym</a> · <a href="https://singingcarrots.com/docs/singing-carrots-pitch-training" target="_blank" rel="noopener">Singing Carrots</a> · <a href="https://play.google.com/store/apps/details?hl=en_US&id=com.trill.studio" target="_blank" rel="noopener">Trill</a> · <a href="https://pitchcraft.thapps.dev/faq" target="_blank" rel="noopener">PitchCraft</a> · <a href="https://notevibes.com/pitch-matching-game" target="_blank" rel="noopener">Notevibes</a></p>
+</section>
+
+<section id="v2" class="v2">
+  <div class="eyebrow">v2 · 27.11 · Игровые механики</div>
+  <h2>Не изобретаем велосипед: от целей к проверенным механикам</h2>
+  <p>Каждая механика должна работать хотя бы на одну из трёх целей. Если работает только на азарт и мешает пользе, мы её не берём.</p>
+  <div class="goals">
+    <div class="g"><h3>Польза</h3><p>Человек реально поёт чище. Мерило: еженедельный слепой замер.</p></div>
+    <div class="g"><h3>Интерес</h3><p>Хочется вернуться: разнообразие, смысл, «что дальше», своя история прогресса.</p></div>
+    <div class="g"><h3>Азарт</h3><p>Дофамин: неизвестный исход, «почти попал», переменная награда, риск потерять, сравнение с другими.</p></div>
+  </div>
+  <p class="note">Каркас петли привычки (Hook): триггер → действие → переменная награда → вложение. У нас: «Нота дня готова» → 6 минут → раскрытие центов, ставка, сундук → коллекция, стрик, профиль.</p>
+
+  <h3 style="margin-top:18px">Меню механик</h3>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>Механика</th><th>Откуда</th><th>Цель</th><th>У нас</th><th>Плюс / минус</th><th>Вердикт</th></tr></thead>
+    <tbody>
+      <tr><td><b>Ставка уверенности</b></td><td>покер, викторины с риском; «confidence-based marking» в обучении</td><td><span class="gl u">польза</span> <span class="gl a">азарт</span></td><td>В «Назови сам» ставишь XP на вердикт: «уверен» ×2, «наверное» ×1. Ошибся в уверенном, теряешь ставку.</td><td>+ Главный дофамин, учит честно слышать себя. − Нужна защита новичка: первые 2 недели без потерь.</td><td><span class="pill p-keep">MVP</span></td></tr>
+      <tr><td><b>Нота дня</b></td><td>Wordle</td><td><span class="gl i">интерес</span> <span class="gl a">азарт</span></td><td>Одна мелодия-загадка в день для всех: угадай на слух за 6 попыток, затем спой вслепую. Шаринг сеткой из эмодзи 🟩🟨🟦.</td><td>+ Ритуал, виральность без видео, дёшево сделать. − Одна загадка в день, мало для тех, кто хочет больше.</td><td><span class="pill p-keep">MVP</span></td></tr>
+      <tr><td><b>Коллекция интервалов</b></td><td>Pokémon, карточки</td><td><span class="gl u">польза</span> <span class="gl i">интерес</span></td><td>12 интервалов как карточки, у каждой «песня-ассоциация» (название, без аудио). Карточка поймана, когда интервал и угадан, и спет вслепую. Редкие золотые: спето 10 раз подряд точно.</td><td>+ Наглядная карта знаний, мост слух+голос. − Нужно хорошее оформление карточек.</td><td><span class="pill p-keep">MVP</span></td></tr>
+      <tr><td><b>Комбо-множитель</b></td><td>Guitar Hero, SingStar, Beat Saber</td><td><span class="gl a">азарт</span></td><td>Серия точных нот внутри сессии: ×2, ×3, ×4. Срыв сбрасывает. Слух+голос в одном задании даёт двойное комбо.</td><td>+ Флоу и «почти попал». − Сам по себе не учит.</td><td><span class="pill p-keep">MVP</span></td></tr>
+      <tr><td><b>Босс юнита</b></td><td>Duolingo Legendary, игры</td><td><span class="gl u">польза</span> <span class="gl a">азарт</span></td><td>Конец юнита: фраза вслепую, 3 жизни. Победа открывает следующий юнит и золотую рамку.</td><td>+ Проверка «без экрана» встроена в игру. − Может застопорить, поэтому даём подсказку после 3 проигрышей.</td><td><span class="pill p-keep">MVP</span></td></tr>
+      <tr><td><b>Стрик с днями отдыха</b></td><td>Duolingo</td><td><span class="gl u">польза</span> <span class="gl a">азарт</span></td><td>Как в v1: 2 дня отдыха голоса в неделю бесплатно.</td><td>+ Сильнейший удерживатель. − Тревожность, гонка ради цифры.</td><td><span class="pill p-keep">MVP</span></td></tr>
+      <tr><td><b>3 задания дня</b></td><td>Duolingo, Trill</td><td><span class="gl u">польза</span> <span class="gl i">интерес</span></td><td>Задания из «Почерка ошибки»: «5 нисходящих нот точно», «поймай новую карточку», «ставка на уверенный вердикт».</td><td>+ Направляет на слабые места. − Если задания случайные, раздражают.</td><td><span class="pill p-keep">MVP</span></td></tr>
+      <tr><td><b>Сундук после сессии</b></td><td>Clash Royale, переменная награда</td><td><span class="gl a">азарт</span></td><td>Бесплатный сундук с косметикой: новый тембр эталона, рамка карточки, тема экрана. Никаких платных сундуков.</td><td>+ Дешёвый дофамин. − Платные лутбоксы рискованны (правила сторов, репутация), поэтому только бесплатные.</td><td><span class="pill p-keep">MVP</span></td></tr>
+      <tr><td><b>Голосовой профиль</b></td><td>Elevate, Peak</td><td><span class="gl u">польза</span> <span class="gl i">интерес</span></td><td>Две шкалы, Ухо и Голос, плюс процентиль среди сверстников по уровню. Показывает разрыв и что его закроет.</td><td>+ Ясная картина роста. − Процентиль демотивирует слабых, поэтому показываем рост, а процентиль по желанию.</td><td><span class="pill p-keep">MVP</span></td></tr>
+      <tr><td><b>Асинхронная дуэль</b></td><td>Words with Friends, Trivia Crack</td><td><span class="gl i">интерес</span> <span class="gl a">азарт</span></td><td>Match My Voice как дуэль: тот же набор из 5 нот, у кого меньше центов. Ход раз в день.</td><td>+ Виральность и повод вернуться. − Нужен второй человек.</td><td><span class="pill p-later">позже</span></td></tr>
+      <tr><td><b>Недельные лиги</b></td><td>Duolingo</td><td><span class="gl a">азарт</span></td><td>Лиги по 30 человек одного уровня, очки за точные слепые ноты, не за минуты.</td><td>+ Сильный рост активности. − Гринд лёгкого, нужен объём пользователей (от ~5K активных).</td><td><span class="pill p-later">позже</span></td></tr>
+      <tr><td><b>Аркада «Выживание»</b></td><td>Tetris, Survival-режимы</td><td><span class="gl a">азарт</span></td><td>Интервалы всё быстрее, 3 жизни, рекорд. Отдельно от учебного пути.</td><td>+ Отличный TikTok-формат. − Отвлекает от программы.</td><td><span class="pill p-later">позже</span></td></tr>
+      <tr><td><b>Карта мира и сюжет</b></td><td>RPG, Duolingo Stories</td><td><span class="gl i">интерес</span></td><td>Путешествие по жанрам/городам, каждая зона = юнит.</td><td>+ Смысл и атмосфера. − Дорого в контенте и арте.</td><td><span class="pill p-later">позже</span></td></tr>
+      <tr><td><b>Сердца/энергия, блокирующие практику</b></td><td>Duolingo, мобильные игры</td><td><span class="gl a">азарт</span></td><td>—</td><td>Мешают главному, объёму пения. Злят новичков.</td><td><span class="pill p-cut">не берём</span></td></tr>
+      <tr><td><b>Нота-«дорожка» как основной режим</b></td><td>Guitar Hero, SingStar</td><td><span class="gl a">азарт</span></td><td>Только на ступени 1 лестницы опоры.</td><td>Так делают все, и это создаёт зависимость от экрана.</td><td><span class="pill p-cut">не основа</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="v2-sloi" class="v2">
+  <div class="eyebrow">v2 · Два слоя</div>
+  <h2>Как сыграть слух и голос вместе</h2>
+  <div class="layers">
+    <div class="box"><h3>А. Один общий путь</h3><p>Как Duolingo: уроки чередуют слух и голос.</p><ul><li>+ Просто и понятно.</li><li>− Слух и голос растут с разной скоростью, человек застревает на слабом.</li></ul></div>
+    <div class="box"><h3>Б. Два отдельных дерева</h3><p>Как Trill плюс отдельный вокал.</p><ul><li>+ Гибко.</li><li>− Это и есть разрыв, на который жалуется рынок: ухо отдельно, голос отдельно.</li></ul></div>
+    <div class="box pick"><h3>В. Двойной ключ (рекомендую)</h3><p>Каждый узел пути состоит из двух половинок: Ухо и Голос. Узел пройден, когда закрыты обе.</p><ul><li>+ Ни один слой не отстаёт навсегда.</li><li>+ Каждое задание в конце связывает оба.</li></ul></div>
+  </div>
+  <h3 style="margin-top:18px">Как работает двойной ключ</h3>
+  <ul>
+    <li><b>Ухо открывает Голос:</b> распознал кварту на слух → открывается «спой кварту».</li>
+    <li><b>Голос открывает Ухо:</b> спел вслепую → назови, что получилось («Назови сам»).</li>
+    <li><b>Два счётчика в профиле</b> с видимым разрывом. Если Ухо обгоняет Голос больше чем на уровень, сессия сама подтягивает отстающий слой (догоняющий подбор), и наоборот.</li>
+    <li><b>Резонанс-бонус:</b> если в одном задании точно и услышал, и спел, комбо удваивается. Азарт прямо поощряет связку.</li>
+  </ul>
+  <h3 style="margin-top:14px">Комбо-упражнения, где слои слиты</h3>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>Упражнение</th><th>Как идёт</th><th>Что тренирует</th></tr></thead>
+    <tbody>
+      <tr><td>Услышь → спой</td><td>Звучит интервал, называешь его, затем поёшь</td><td>Распознавание + воспроизведение</td></tr>
+      <tr><td>Спой → назови</td><td>«Назови сам» со ставкой уверенности</td><td>Самоконтроль, честность слуха</td></tr>
+      <tr><td>Исправь фальшь</td><td>Приложение поёт ноту на 30¢ ниже, ты поёшь правильную</td><td>Слышать отклонение и исправлять голосом</td></tr>
+      <tr><td>Найди подмену</td><td>Звучит твоя запись, одна нота подменена, найди её</td><td>Слух на собственном голосе</td></tr>
+      <tr><td>Держи над бурдоном</td><td>Звучит бурдон (тоника), поёшь ступень лада (позже)</td><td>Ладовое чувство, как у Sonofield, но с голосом</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="v2-nabor" class="v2">
+  <div class="eyebrow">v2 · Решение</div>
+  <h2>Рекомендуемый набор для MVP</h2>
+  <ol class="steps">
+    <li><b>Ядро пользы:</b> двойной ключ + лестница опоры + «Назови сам» (v1).</li>
+    <li><b>Азарт в каждой сессии:</b> ставка уверенности, комбо с резонанс-бонусом, сундук после сессии.</li>
+    <li><b>Ритуал на каждый день:</b> «Нота дня» (Wordle) + 3 задания из почерка ошибки + стрик с днями отдыха.</li>
+    <li><b>Долгий интерес:</b> коллекция 12 интервалов, босс в конце юнита, голосовой профиль Ухо/Голос.</li>
+    <li><b>Позже, когда будет аудитория:</b> дуэли, лиги, аркада «Выживание», карта мира.</li>
+  </ol>
+  <p><b>Обновлённая 6-минутная сессия:</b> голос сегодня → сирена → 3 минуты комбо-упражнений по двойному ключу с комбо-множителем → «Назови сам» со ставками → фраза дня → сундук и прогресс коллекции. «Нота дня» живёт отдельно и становится лучшим поводом открыть приложение.</p>
+  <p class="note">Что проверить в веб-прототипе дополнительно к v1: сравнить «Назови сам» со ставкой и без ставки по доле людей, которые проходят 3+ раунда.</p>
+</section>
+
+<section id="rynok">
+  <div class="eyebrow">01 · Рынок</div>
+  <h2>Что на самом деле делают конкуренты</h2>
+  <p>Смотрел сторы, сайты, документацию механик, отзывы и Reddit r/singing. Все поющие приложения устроены одинаково: синие полоски целевых нот, красная линия твоего голоса, зелёный при попадании. Отличаются контентом (песни, уроки, AI-план), но не способом учить.</p>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>Приложение</th><th>Как учит</th><th>Цена</th><th>На что жалуются</th></tr></thead>
+    <tbody>
+      <tr><td>Singing Carrots</td><td>AI-коуч планирует сессию; игра из 4 режимов: Practice → Basic → Challenging (без эталона) → Hard (без звука). Линия голоса видна во всех режимах. Ежедневный сброс уровней, лидерборды.</td><td class="n">от $119.99/год</td><td>Главный сильный игрок. Публикует данные (+5.9 п.п. точности за 4 недели), но не мерил пение без подсказки.</td></tr>
+      <tr><td>Trill</td><td>Duolingo-путь для инструменталистов: интервалы, аккорды, диктант; раздел «спой ноту, видишь высоту»; Focus Lock блокирует TikTok до тренировки.</td><td class="n">≈$59.99/год</td><td>«Не учит, а гоняет одно и то же»; не повторяет слабые места; резкие скачки сложности; пейволл после квиза-персонализации.</td></tr>
+      <tr><td>Simply Sing</td><td>Песни, транспонированные под твой диапазон, оценка высоты и ритма.</td><td class="n">$14.99–19.99/мес</td><td>Нет пробного периода; неверно определяет тип голоса; даёт очки даже за тишину; маленький каталог.</td></tr>
+      <tr><td>Yousician</td><td>Одинаковая для всех программа уровней с цветной обратной связью.</td><td class="n">$119.99/год</td><td>Говорит, что нота неверная, но не почему.</td></tr>
+      <tr><td>Sing Sharp</td><td>Тест диапазона, 6 программ, видео-уроки, запись дублей.</td><td class="n">$19.99/мес</td><td>Задержка распознавания, скачки на октаву, нет поддержки и возвратов.</td></tr>
+      <tr><td>Erol Singer's Studio</td><td>72 урока, визуализация переходов регистров, редактор упражнений.</td><td class="n">до $49.99</td><td>Только Apple.</td></tr>
+      <tr><td>Sonofield</td><td>Ступени лада на фоне бурдона, «чувствуешь» ноту; голосовой режим; Pocket Mode без рук.</td><td class="n">$17.99 разово</td><td>Для музыкантов, не для «я фальшивлю».</td></tr>
+      <tr><td>Vocal Image</td><td>Речь, не пение. Сильная воронка: бесплатный тест акцента (8,4 млн прохождений), повторный тест через 2 недели.</td><td class="n">подписка</td><td>Полезен как образец воронки, не как конкурент.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="gap">
+    <strong>Незанятое место.</strong> Боли рынка из отзывов: (1) пейволл до первого упражнения, (2) ошибки на октаву, (3) разрыв между слухом и голосом, (4) игра не объясняет, почему мимо. Пункты 1–2 решаются честной реализацией. Пункты 3–4 и проблема «смотрю на линию, а без неё фальшивлю» не решены никем. Это и есть наше место.
+  </div>
+</section>
+
+<section id="nauka">
+  <div class="eyebrow">02 · Доказательства</div>
+  <h2>Что реально улучшает точность пения</h2>
+  <p>Каждый вывод ниже превращён в решение по продукту. Исследования в основном лабораторные и на малых выборках, поэтому собственные замеры нужны с первого дня.</p>
+  <div class="ev">
+    <div class="row"><div><p>Фальшивое пение чаще всего не про уши, а про связь «слышу → как двигать голосом» (сенсомоторное отображение). Неточно поют 10–15% людей, а нестабильно до 55%.</p><div class="src">Обзор: Disorders of Pitch Production in Tone Deafness</div></div><div class="so"><b>→</b> Тренируем связку «услышал → спел → сам оценил», а не отдельно слух и отдельно голос.</div></div>
+    <div class="row"><div><p>Тренировка на широком диапазоне (октава) улучшила попадание в ноты, на узком (квинта) не улучшила. У плохо поющих диапазон при подражании «сжимается».</p><div class="src">Pfordresher &amp; Greenspon, Musicae Scientiae, 2024</div></div><div class="so"><b>→</b> Упражнения покрывают октаву комфортного диапазона, а не 5 нот у середины. «Сжатые интервалы» становятся одним из почерков ошибки.</div></div>
+    <div class="row"><div><p>Повторять за живым голосом заметно точнее, чем за пианино. Сильнее всего выигрывают те, кто фальшивит больше всех.</p><div class="src">Journal of Voice, 2013 (Accuracy of Pitch Matching Significantly Improved by Live Voice Model)</div></div><div class="so"><b>→</b> Механика «Эхо себя»: опора начинается с голоса, пианино и чистый тон появляются позже.</div></div>
+    <div class="row"><div><p>Постоянная подсказка улучшает результат во время тренировки, но после её отключения выигрыш пропадает (гипотеза «guidance»). Постепенно убираемая обратная связь держит навык дольше.</p><div class="src">Schmidt; PubMed 7886280; PMC6698475. Оговорка: метаанализ 2022 считает эффект спорным</div></div><div class="so"><b>→</b> «Лестница опоры»: подсказка уходит ступенями по мере роста навыка, а финал любого трека проходится вслепую.</div></div>
+    <div class="row"><div><p>Визуальная обратная связь в реальном времени вместе со знанием результата: только эта группа сохранила навык, когда подсказку убрали. В 10-недельном исследовании игра с подсказкой не обогнала контроль: обе группы выросли просто от частого пения.</p><div class="src">Frontiers in Psychology, 2021; Paney &amp; Tharp, Psychology of Music, 2021</div></div><div class="so"><b>→</b> Линия нужна как учебник, а не как костыль. Главный двигатель прогресса — объём пения, отсюда ежедневная привычка.</div></div>
+    <div class="row"><div><p>Подсказка «что изменить» вместе с результатом лучше, чем только результат. «Описание без рецепта» хуже всего.</p><div class="src">Систематический обзор KP vs KR, 2021</div></div><div class="so"><b>→</b> «Почерк ошибки» всегда заканчивается одним действием: «начни ноту чуть выше», а не «ты на 30¢ ниже».</div></div>
+    <div class="row"><div><p>Случайный порядок упражнений хуже на тренировке, но лучше для долгого удержания навыка, в том числе в голосе.</p><div class="src">Steinhauer &amp; Eichhorn, Journal of Voice, 2025</div></div><div class="so"><b>→</b> Основной блок сессии перемешан, а не «10 одинаковых подряд».</div></div>
+    <div class="row"><div><p>Любители точнее всего ошибаются на нисходящих, быстрых, отрывистых фразах и в высокой части диапазона.</p><div class="src">Bottalico et al., Journal of Voice, 2017</div></div><div class="so"><b>→</b> Готовые оси для «почерка»: направление, темп, высота.</div></div>
+    <div class="row"><div><p>Соломинка: оптимум 3–5 минут у женщин и 5–7 у мужчин, дольше становится хуже. Ежедневно 4 недели снижает усилие для звука, эффект уходит меньше чем за неделю без практики.</p><div class="src">Journal of Voice 2023/2025</div></div><div class="so"><b>→</b> Разминка 60–90 секунд с жёстким лимитом. Честный аргумент «зачем каждый день» прямо в продукте.</div></div>
+    <div class="row"><div><p>Наблюдение без контроля: новички с точностью ниже 75% прибавили 16,5 п.п. за 4 недели; диапазон +2,8 полутона; при 6+ сессиях +3,6–4,4.</p><div class="src">Singing Carrots, отчёт 06.2026</div></div><div class="so"><b>→</b> Честное обещание: «точнее за месяц, плюс 2–4 полутона комфортного диапазона». Без «расширим на октаву».</div></div>
+  </div>
+</section>
+
+<section id="koncept">
+  <div class="eyebrow">03 · Концепт</div>
+  <h2>Тренажёр, который отучает от тюнера</h2>
+  <p><b>Для кого:</b> взрослые в США, которые «не умеют петь» или стесняются петь при людях: караоке, церковный хор, колыбельная ребёнку, кавер для соцсетей. Не профессиональные вокалисты и не музыканты-теоретики.</p>
+  <p><b>Обещание:</b> «Через месяц ты попадёшь в ноту без всякого экрана. Мы покажем это цифрой».</p>
+  <p><b>Главная метрика продукта и пользователя:</b> «чистота без подсказки» (unaided accuracy), доля нот в пределах ±25¢ в еженедельном слепом замере. Её видно на графике, ею делятся, по ней работает пейволл.</p>
+  <p><b>Чем не являемся:</b> караоке с песнями (лицензии, Simply Sing), AI-чатом (Singing Carrots), теорией музыки (Trill, ToneGym).</p>
+  <p class="note">Рабочее название придумаем отдельно и проверим товарный знак; например, по фирменной механике «Call It».</p>
+</section>
+
+<section id="mehaniki">
+  <div class="eyebrow">04 · Отличие</div>
+  <h2>Три фирменные механики</h2>
+
+  <div class="sig">
+    <div class="tag">Механика 1 · соединяет слух и голос</div>
+    <h3>«Назови сам» (Call It)</h3>
+    <p>Нота или фраза звучит, экран гаснет, ты поёшь. Затем ты сам выбираешь вердикт: <span style="color:var(--flat)">ниже</span> / <span style="color:var(--tune)">точно</span> / <span style="color:var(--sharp)">выше</span> (во фразе отмечаешь ноту, где «поехало»). Только после этого приложение раскрывает линию и центы.</p>
+    <div class="diagram" aria-label="Схема: звук, тёмный экран, вердикт, раскрытие">
+      <svg viewBox="0 0 680 120">
+        <g font-family="Golos Text, system-ui, sans-serif" font-size="13" text-anchor="middle">
+          <rect x="6" y="30" width="140" height="56" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+          <text x="76" y="54" fill="var(--ink)" font-weight="600">1. Слушаешь</text><text x="76" y="73" fill="var(--muted)">нота звучит 1 раз</text>
+          <rect x="178" y="30" width="140" height="56" rx="8" fill="var(--ink)"/>
+          <text x="248" y="54" fill="var(--bg)" font-weight="600">2. Поёшь</text><text x="248" y="73" fill="var(--bg)">экран тёмный</text>
+          <rect x="350" y="30" width="140" height="56" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="420" y="54" fill="var(--ink)" font-weight="600">3. Вердикт</text><text x="420" y="73" fill="var(--muted)">ниже · точно · выше</text>
+          <rect x="522" y="30" width="150" height="56" rx="8" fill="var(--accent-soft)"/>
+          <text x="597" y="54" fill="var(--ink)" font-weight="600">4. Раскрытие</text><text x="597" y="73" fill="var(--muted)">−7¢ · ты угадал</text>
+          <g stroke="var(--muted)" stroke-width="1.5" fill="none"><path d="M146 58h28M318 58h28M490 58h28"/></g>
+          <g fill="var(--muted)"><path d="M174 58l-6-4v8z"/><path d="M346 58l-6-4v8z"/><path d="M518 58l-6-4v8z"/></g>
+          <text x="340" y="112" fill="var(--muted)" font-size="12">Два счёта: Точность (центы) и Честность слуха (совпал ли вердикт с правдой)</text>
+        </g>
+      </svg>
+    </div>
+    <dl class="kv">
+      <dt>Почему работает</dt><dd>Человек учится слышать себя изнутри, а не смотреть на экран. Оценка своей ошибки до подсказки — классический приём из моторного обучения (Swinnen et al., 1990). Реализует совет педагогов «сначала с экраном, потом вслепую», который ни одно приложение не превратило в игру.</dd>
+      <dt>Почему никто не делает</dt><dd>В Hard-режиме Singing Carrots звука нет, но линия голоса на экране остаётся. Trill и Sonofield просят назвать звук, но не оценить собственное пение.</dd>
+      <dt>Технический бонус</dt><dd>Формат «сначала послушал, потом спел» убирает проблему эха из динамика в микрофон и уменьшает вред от задержки Bluetooth.</dd>
+      <dt>Как растёт</dt><dd>Новичок отвечает «выше/ниже» на одну ноту, продвинутый отмечает, на какой ноте фразы съехал и в какую сторону.</dd>
+    </dl>
+  </div>
+
+  <div class="sig">
+    <div class="tag">Механика 2 · объясняет, почему мимо</div>
+    <h3>«Почерк ошибки» (Miss Map)</h3>
+    <p>Приложение не просто считает промахи, а группирует их в узнаваемые «почерки» и на каждый даёт одно действие и упражнение на 60 секунд. Карта почерков обновляется после каждой сессии и решает, что попадёт в следующую.</p>
+    <div class="tbl" style="margin-top:12px">
+    <table>
+      <thead><tr><th>Почерк</th><th>Как выглядит в данных</th><th>Подсказка-действие</th><th>Упражнение</th></tr></thead>
+      <tbody>
+        <tr><td>Всегда ниже</td><td>Устойчивое смещение −20…−60¢</td><td>«Целься в верх ноты»</td><td>Нота + «ступенька вверх» на полтона</td></tr>
+        <tr><td>Подъезд снизу</td><td>Первые 150–300 мс ниже цели, потом выравнивание</td><td>«Представь ноту до вдоха»</td><td>Короткие «стаккато-уколы»</td></tr>
+        <tr><td>Сползание</td><td>Нота ровная 1 с, потом дрейф вниз</td><td>«Добавь воздуха к концу»</td><td>Удержание 3–5 с в «коридоре»</td></tr>
+        <tr><td>Сжатые интервалы</td><td>Скачки систематически меньше нужных</td><td>«Шагай шире, чем кажется»</td><td>Интервалы по всей октаве</td></tr>
+        <tr><td>Падение на спуске</td><td>Ошибки на нисходящих ходах больше, чем на восходящих</td><td>«Вниз думай вверх»</td><td>Нисходящие тройки нот медленно</td></tr>
+        <tr><td>Не та октава</td><td>Точно, но на октаву от цели (часто мужчина и женский эталон)</td><td>Объясняем, что это нормально</td><td>Подтверждение октавы, без штрафа</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <dl class="kv">
+      <dt>Почему работает</dt><dd>Рецепт «что изменить» лучше голого «мимо на 30¢». Закрывает самую частую жалобу на Trill и Yousician.</dd>
+      <dt>Удержание</dt><dd>Карта превращается в личный сюжет: «Падение на спуске: было 41¢, стало 18¢».</dd>
+      <dt>Реализация</dt><dd>Правила на сегментированной кривой высоты, без ML в MVP. 4 почерка на старте, ещё 2 позже.</dd>
+    </dl>
+  </div>
+
+  <div class="sig">
+    <div class="tag">Механика 3 · снимает страх первой ноты</div>
+    <h3>«Эхо себя» и лестница эталонов</h3>
+    <p>Первые упражнения дают эталон твоим собственным голосом: приложение сохраняет твой лучший точный дубль и проигрывает его как ориентир. Дальше эталон усложняется: <b>твой голос → чужой человеческий голос → пианино → чистый тон</b>. Переход на следующую ступень открывается, когда «Назови сам» стабильно правильный.</p>
+    <dl class="kv">
+      <dt>Почему работает</dt><dd>За голосом попадают точнее, чем за пианино; сильнее всего это помогает тем, кто фальшивит. Мужчина за женским эталоном тоже перестаёт «прыгать» на октаву, потому что начинает со своего тембра.</dd>
+      <dt>Социальная версия</dt><dd>«Match My Voice»: ты поёшь фразу и отправляешь ссылку другу, его эталон — твой голос. Это наш дуэт без лицензий на песни.</dd>
+      <dt>Почему никто не делает</dt><dd>У всех эталон один: синтезированное пианино.</dd>
+    </dl>
+  </div>
+</section>
+
+<section id="sessiya">
+  <div class="eyebrow">05 · Ежедневно</div>
+  <h2>Сессия на 6 минут</h2>
+  <ol class="timeline">
+    <li><span class="t">0:00 · 5 с</span><div><b>Голос сегодня.</b> Одна кнопка: «бодрый / уставший / осип». При «осип» сессия становится лёгкой: соломинка и слух, без верхов.</div></li>
+    <li><span class="t">0:05 · 75 с</span><div><b>Сирена.</b> Плавные глиссандо через соломинку или губную трель, кривая голоса «рисует» гору по всему комфортному диапазону. Лимит по времени, чтобы не перегружать связки.</div></li>
+    <li><span class="t">1:20 · 3 мин</span><div><b>Основной блок, перемешанный.</b> 9–12 заданий из трёх треков, подобранных по «Почерку ошибки»: нота, интервал (сначала назови на слух, потом спой), эхо фразы из 3–5 нот. Подсказка на уровне твоей ступени лестницы.</div></li>
+    <li><span class="t">4:20 · 60 с</span><div><b>«Назови сам».</b> 5 слепых попыток, по каждой свой вердикт, потом раскрытие. Счёт «Честность слуха».</div></li>
+    <li><span class="t">5:20 · 40 с</span><div><b>Фраза дня.</b> Кусочек мелодии из общественного достояния (Happy Birthday, Amazing Grace, Twinkle) или твой сохранённый фрагмент, вслепую, с записью. Запись копится для «было / стало».</div></li>
+    <li><span class="t">6:00</span><div><b>Итог.</b> Точность, Честность слуха, одно изменение в карте почерков, одна подсказка на завтра. Кнопка «снять 15-секундное видео».</div></li>
+  </ol>
+  <p class="note">Раз в неделю вместо основного блока идёт «Замер» на 2 минуты без всякой подсказки. Протокол по мотивам Seattle Singing Accuracy Protocol: различение высоты, диапазон, повтор ноты за голосом и за пианино, фраза из 4 нот, знакомая мелодия.</p>
+</section>
+
+<section id="progress">
+  <div class="eyebrow">06 · Прогрессия</div>
+  <h2>Треки и лестница опоры</h2>
+  <p>Вместо одной длинной дорожки как в Duolingo пять треков навыка. В каждом своя ступень опоры, и подсказка убирается в каждом отдельно, по мере роста навыка.</p>
+  <div class="diagram" aria-label="Лестница опоры из четырёх ступеней">
+    <svg viewBox="0 0 680 190">
+      <g font-family="Golos Text, system-ui, sans-serif" font-size="13">
+        <rect x="10" y="130" width="155" height="50" rx="6" fill="var(--accent-soft)"/>
+        <rect x="178" y="95" width="155" height="85" rx="6" fill="var(--accent-soft)"/>
+        <rect x="346" y="60" width="155" height="120" rx="6" fill="var(--accent-soft)"/>
+        <rect x="514" y="25" width="155" height="155" rx="6" fill="var(--ink)"/>
+        <text x="20" y="150" fill="var(--ink)" font-weight="600">1 · Полная линия</text>
+        <text x="20" y="168" fill="var(--muted)">видишь голос всегда</text>
+        <text x="188" y="115" fill="var(--ink)" font-weight="600">2 · Коридор</text>
+        <text x="188" y="133" fill="var(--muted)">линия только при</text>
+        <text x="188" y="150" fill="var(--muted)">ошибке больше ±25¢</text>
+        <text x="356" y="80" fill="var(--ink)" font-weight="600">3 · После ноты</text>
+        <text x="356" y="98" fill="var(--muted)">видишь результат,</text>
+        <text x="356" y="115" fill="var(--muted)">но не по ходу</text>
+        <text x="524" y="45" fill="var(--bg)" font-weight="600">4 · Вслепую</text>
+        <text x="524" y="63" fill="var(--bg)">«Назови сам»,</text>
+        <text x="524" y="80" fill="var(--bg)">затем раскрытие</text>
+      </g>
+    </svg>
+  </div>
+  <div class="tbl" style="margin-top:14px">
+  <table>
+    <thead><tr><th>Трек</th><th>Что тренирует</th><th>Вехи (понятные человеку)</th></tr></thead>
+    <tbody>
+      <tr><td>Нота</td><td>Попадание в одну ноту по всей октаве</td><td>«Попадаю с подсказкой» → «Попадаю вслепую 8 из 10»</td></tr>
+      <tr><td>Интервал</td><td>Назвать на слух, затем спеть</td><td>Терции → кварта/квинта → октава; вниз отдельно от вверх</td></tr>
+      <tr><td>Эхо фразы</td><td>Мелодическая память + голос</td><td>3 ноты → 5 нот → фраза из песни вслепую</td></tr>
+      <tr><td>Удержание</td><td>Стабильность длинной ноты</td><td>3 с в коридоре ±20¢ → 6 с</td></tr>
+      <tr><td>Края диапазона</td><td>Комфортные верх и низ, безопасно</td><td>+1 полутон комфорта, не «максимальный крик»</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Уровни открываются не по XP, а по результату на ступени «вслепую». XP идёт за объём пения, потому что объём сам по себе двигатель прогресса.</p>
+</section>
+
+<section id="igra">
+  <div class="eyebrow">07 · Вовлечение</div>
+  <h2>Геймификация, которая не врёт</h2>
+  <div class="grid2">
+    <div class="box"><h3>Берём у Duolingo и Trill</h3>
+      <ul>
+        <li>Стрик и дневная цель, но в нотах («спето 120 нот»), а не в минутах.</li>
+        <li>Уведомление в выбранное время с личным поводом: «вчера ты съехал на спуске, 60 секунд?».</li>
+        <li>Цель из жизни при онбординге: караоке, хор, колыбельная, кавер. Программа и вехи под неё.</li>
+        <li>Еженедельный график «чистоты без подсказки» и аудио «неделя 1 vs сейчас».</li>
+      </ul></div>
+    <div class="box"><h3>Меняем сознательно</h3>
+      <ul>
+        <li><b>Дни отдыха голоса</b> встроены в стрик (2 в неделю), их не надо покупать. Это гигиена голоса, а не «заморозка».</li>
+        <li><b>Без «сердец»</b>, которые блокируют тренировку. Жизни только в отдельном режиме вызова.</li>
+        <li><b>Сложность адаптивная</b> по почеркам ошибки, без скачков, на которые жалуются в Trill.</li>
+        <li><b>Никаких очков за тишину</b>: порог громкости и проверка голоса, иначе попытка не засчитывается.</li>
+      </ul></div>
+  </div>
+</section>
+
+<section id="dengi">
+  <div class="eyebrow">08 · Деньги</div>
+  <h2>Пейволл и цены</h2>
+  <div class="grid2">
+    <div class="box"><h3>Бесплатно навсегда</h3>
+      <ul>
+        <li>Тест диапазона и тест точности (веб и приложение), карточка для шеринга.</li>
+        <li>Одна полная ежедневная сессия.</li>
+        <li>Blind Note Challenge и Match My Voice.</li>
+        <li>Еженедельный замер (это наш маркетинг, пусть видят рост).</li>
+      </ul></div>
+    <div class="box"><h3>Pro: $7.99/мес · $39.99/год · $79.99 навсегда</h3>
+      <ul>
+        <li>Безлимитные сессии и все треки.</li>
+        <li>Полная карта почерков с упражнениями под каждый.</li>
+        <li>История, графики, архив записей «было / стало».</li>
+        <li>Свои фразы в «Эхо себя» (напел кусок любимой песни, тренируешь его).</li>
+      </ul></div>
+  </div>
+  <p style="margin-top:14px"><b>Где показывать:</b> после первой завершённой сессии и карточки диапазона, никогда до первого упражнения: это главная претензия к Simply Sing и Trill. Годовой план дешевле всех, у кого есть голос ($59.99–119.99), lifetime снимает страх подписки, которого много в отзывах.</p>
+</section>
+
+<section id="virus">
+  <div class="eyebrow">09 · Рост</div>
+  <h2>Виральная петля</h2>
+  <ol class="steps">
+    <li><b>Поиск → веб-тест.</b> «vocal range test» около 22K запросов в месяц, кластер около 36K. Тест без регистрации, в нём есть шаг подтверждения октавы, чтобы не повторять историю «Nail the Pitch показал мне D5».</li>
+    <li><b>Карточка-результат.</b> Два числа: комфортный диапазон и «Честность слуха». Плюс «песни, которые ложатся в твой голос» (названия, без аудио).</li>
+    <li><b>Blind Note Challenge.</b> 15-секундное вертикальное видео с автонарезкой: нота звучит → чёрный экран и твоё лицо → вердикт → раскрытие «−7¢». Интрига в раскрытии, отсюда досмотры. Водяной знак и ссылка на вызов.</li>
+    <li><b>Match My Voice.</b> Отправляешь фразу своим голосом; друг открывает ссылку в браузере без установки и пытается попасть. Результат возвращается тебе, это повод зайти.</li>
+    <li><b>«Было / стало» через 4 недели.</b> Автосборка двух аудио первой недели и сейчас. Формат «glow-up» для TikTok и Reddit r/singing.</li>
+  </ol>
+  <p class="note">Каналы $0: SEO-тесты на вебе, ASO по «vocal range test», «pitch training», «learn to sing in tune»; TikTok с челленджем; Reddit с честным постом про «чистоту без экрана» и графиком.</p>
+</section>
+
+<section id="mvp">
+  <div class="eyebrow">10 · Объём</div>
+  <h2>MVP: делаем и режем</h2>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>Решение</th><th>Что</th><th>Почему</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill p-keep">делаем</span></td><td>Веб: тест диапазона, тест точности, Blind Note Challenge, Match My Voice</td><td>Вход трафика и виральность; работает без установки</td></tr>
+      <tr><td><span class="pill p-keep">делаем</span></td><td>iOS: треки Нота, Интервал, Эхо фразы; лестница опоры 4 ступени; «Назови сам»</td><td>Ядро отличия</td></tr>
+      <tr><td><span class="pill p-keep">делаем</span></td><td>4 почерка ошибки на правилах; еженедельный замер; разминка-сирена</td><td>Объяснение «почему» и честный прогресс</td></tr>
+      <tr><td><span class="pill p-keep">делаем</span></td><td>pYIN на устройстве, приор по диапазону, подтверждение октавы, калибровка задержки</td><td>Точность — главная причина 1★ у всех</td></tr>
+      <tr><td><span class="pill p-keep">делаем</span></td><td>Стрик с днями отдыха, экспорт 15-секундного видео, пейволл</td><td>Удержание и деньги</td></tr>
+      <tr><td><span class="pill p-later">позже</span></td><td>Android (месяц 2–3, если стек кроссплатформенный), треки Удержание и Края диапазона, ещё 2 почерка</td><td>Не нужны для проверки гипотезы</td></tr>
+      <tr><td><span class="pill p-later">позже</span></td><td>«Свои фразы» из любимых песен (напеть, без аудио оригинала)</td><td>Ценно для Pro, но сложно распознавать</td></tr>
+      <tr><td><span class="pill p-cut">режем</span></td><td>Каталог песен под минусовку</td><td>Лицензии и битва с Simply Sing</td></tr>
+      <tr><td><span class="pill p-cut">режем</span></td><td>AI-чат-коуч</td><td>Сильная сторона Singing Carrots; дорого; не наше отличие</td></tr>
+      <tr><td><span class="pill p-cut">режем</span></td><td>Лидерборды, вибрато, регистры, гармония, ноты на нотном стане</td><td>Распыляют фокус; лидерборд демотивирует новичков</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="riski">
+  <div class="eyebrow">11 · Риски</div>
+  <h2>Что может пойти не так</h2>
+  <div class="tbl">
+  <table class="risk">
+    <thead><tr><th>Риск</th><th>Вес</th><th>Что делаем</th></tr></thead>
+    <tbody>
+      <tr><td>Распознавание ошибается (октава, шум, задержка)</td><td class="sev hi">высокий</td><td>pYIN с приором по диапазону; шаг подтверждения октавы; сравнение «спой и услышь» вместо одновременного звучания; калибровка задержки при первом запуске; не засчитывать попытки с низкой уверенностью.</td></tr>
+      <tr><td>Без подсказки сложно, человек уходит</td><td class="sev hi">высокий</td><td>Ступени открываются только при готовности; «Честность слуха» даёт победу даже при промахе («ты понял, что был ниже, это рост»); первая неделя на ступенях 1–2.</td></tr>
+      <tr><td>Singing Carrots добавит слепой режим</td><td class="sev md">средний</td><td>Скорость и бренд вокруг метрики «без экрана»; публиковать свои данные с первого месяца, как делают они.</td></tr>
+      <tr><td>Trill усилит вокальный раздел</td><td class="sev md">средний</td><td>Наш пользователь «не умею петь», а не «играю на гитаре»; разные позиционирование и ASO.</td></tr>
+      <tr><td>Ждут песни, а песен нет</td><td class="sev md">средний</td><td>Мелодии из общественного достояния, «свои фразы» в Pro, «песни под твой диапазон» как подсказка, не как плеер.</td></tr>
+      <tr><td>Здоровье голоса</td><td class="sev md">средний</td><td>Лимиты разминки и сессии, вопрос «как голос», без «максимального крика» в тесте; дисклеймер и совет к врачу при хрипоте дольше 2 недель.</td></tr>
+      <tr><td>Наука слабее, чем кажется</td><td class="sev lo">низкий</td><td>Не обещать чудес; A/B «лестница опоры» против «всегда линия» с метрикой еженедельного замера.</td></tr>
+      <tr><td>Микрофон и приватность</td><td class="sev lo">низкий</td><td>Анализ на устройстве, записи хранятся локально, в облако только по согласию; возраст 13+.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="proverka">
+  <div class="eyebrow">12 · До кода</div>
+  <h2>Что проверить за 2 недели до разработки приложения</h2>
+  <ol class="steps">
+    <li><b>Веб-прототип Blind Note Challenge</b> (1 неделя): нота → тёмный экран → вердикт → раскрытие. Проверяем на 30–50 людях: проходят ли второй раунд, делятся ли.</li>
+    <li><b>5 роликов в TikTok</b> с раскрытием в конце: смотрим досмотры и комментарии «попробую».</li>
+    <li><b>Пост в r/singing</b> с вопросом «пробовали петь без тюнера после приложения?» и ссылкой на прототип.</li>
+    <li><b>Проверка pYIN</b> на 10 голосах (мужские, женские, тихие, шумная комната): доля октавных ошибок ниже 2%.</li>
+    <li><b>Порог «go»:</b> больше 40% проходят 3+ раунда и больше 10% делятся. Тогда строим iOS.</li>
+  </ol>
+</section>
+
+<section id="istochniki">
+  <div class="eyebrow">Источники</div>
+  <h2>Что читал</h2>
+  <ul class="src-list">
+    <li><a href="https://journals.sagepub.com/doi/10.1177/10298649241289542" target="_blank" rel="noopener">Pfordresher &amp; Greenspon — Effects of pitch range on singing accuracy training (2024)</a></li>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3140645" target="_blank" rel="noopener">Disorders of Pitch Production in Tone Deafness (обзор)</a></li>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4363098" target="_blank" rel="noopener">Seattle Singing Accuracy Protocol (обзор)</a></li>
+    <li><a href="https://www.sciencedirect.com/science/article/abs/pii/S0892199713000027" target="_blank" rel="noopener">Accuracy of Pitch Matching Significantly Improved by Live Voice Model (2013)</a></li>
+    <li><a href="https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2021.684693/full" target="_blank" rel="noopener">Visual and Auditory Feedback in Violin and Singing Voice Pitch Matching (2021)</a></li>
+    <li><a href="https://journals.sagepub.com/doi/10.1177/0305735619854534" target="_blank" rel="noopener">Paney &amp; Tharp — concurrent visual feedback on adult singing accuracy (2021)</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/7886280" target="_blank" rel="noopener">Guidance hypothesis (PubMed 7886280)</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6698475" target="_blank" rel="noopener">Faded KR</a> · <a href="https://www.sciencedirect.com/science/article/pii/S1469029222000334" target="_blank" rel="noopener">Метаанализ 2022 (оговорка)</a></li>
+    <li><a href="https://www.tandfonline.com/doi/full/10.1080/1750984X.2021.1986849" target="_blank" rel="noopener">KP vs KR systematic review (2021)</a></li>
+    <li><a href="https://www.sciencedirect.com/science/article/abs/pii/S0892199723001285" target="_blank" rel="noopener">Steinhauer &amp; Eichhorn — practice structure and feedback in voice learning</a></li>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5010534" target="_blank" rel="noopener">Bottalico et al. — pitch inaccuracy by tempo, direction, tessitura</a></li>
+    <li><a href="https://www.sciencedirect.com/science/article/abs/pii/S0892199723001789" target="_blank" rel="noopener">Straw phonation: ideal duration</a> · <a href="https://www.sciencedirect.com/science/article/pii/S0892199725001523" target="_blank" rel="noopener">4-week SOVT</a></li>
+    <li><a href="https://singingcarrots.com/blog/ai-singing-coach-7-months-who-improves-most" target="_blank" rel="noopener">Singing Carrots — данные за 7 месяцев</a> · <a href="https://singingcarrots.com/docs/singing-carrots-pitch-training" target="_blank" rel="noopener">механика Pitch Training</a></li>
+    <li><a href="https://apps.apple.com/us/app/trill-ear-training-daily/id6742758221" target="_blank" rel="noopener">Trill в App Store (отзывы)</a> · <a href="https://www.trill.studio/" target="_blank" rel="noopener">trill.studio</a></li>
+    <li><a href="https://play.google.com/store/apps/details?id=com.hellosimply.simplysingdroid" target="_blank" rel="noopener">Simply Sing в Google Play (отзывы)</a></li>
+    <li><a href="https://www.reddit.com/r/singing/comments/1q39xyf/poor_singing_apps_your_experience_needed_avoid" target="_blank" rel="noopener">r/singing: Sing Sharp</a> · <a href="https://www.reddit.com/r/singing/comments/1r2xh5l/i_was_misled_by_the_nail_the_pitch_app_i_regret" target="_blank" rel="noopener">r/singing: октавная ошибка</a> · <a href="https://www.reddit.com/r/singing/comments/15g26o5/simply_sing_app_worth_it/" target="_blank" rel="noopener">r/singing: Simply Sing</a></li>
+    <li><a href="https://sonofield.com/" target="_blank" rel="noopener">Sonofield</a> · <a href="https://www.erolstudios.com/singers-studio-voice-and-ear-training" target="_blank" rel="noopener">Erol Singer's Studio</a> · <a href="https://www.vocalimage.app/en" target="_blank" rel="noopener">Vocal Image</a> · <a href="https://zoundroom.com/en/blog/best-apps-for-singers" target="_blank" rel="noopener">обзор приложений 2026</a></li>
+  </ul>
+  <p class="note">Ограничения: YouTube-обзоры и скриншоты внутри приложений не смотрел, механики взяты из описаний, документации и отзывов. Цифры поиска взяты из прошлых замеров проекта.</p>
+</section>
+</main>
+</div>
+
+</body></html>

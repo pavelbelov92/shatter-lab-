@@ -1,0 +1,299 @@
+<title>Песни для The Drop</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: короткая шапка с выводом, полоса фильтров, одна большая таблица песен, ниже ловушки и источники. Цвета F1: тишина серая, жанры цветные. */
+:root{
+  --bg:#f6f5f2; --panel:#ffffff; --fg:#1d1d1d; --muted:#6a6864; --line:#e2e0db;
+  --silence:#262626;
+  --pop:#e0447d; --rnb:#14866f; --country:#b97d00; --rock:#d0351f;
+  --ok:#1a7f4b; --okbg:#e3f3ea; --warn:#9a6500; --warnbg:#fbf0d9; --bad:#b4321f; --badbg:#fbe6e2;
+  --top:#262626; --topfg:#fff;
+  --display:"Archivo Black","Arial Black",Impact,sans-serif;
+  --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#161616; --panel:#1f1f1f; --fg:#ecebe8; --muted:#a3a19c; --line:#333230;
+  --silence:#d9d9d9;
+  --pop:#ff6fa3; --rnb:#3cc4a5; --country:#f7b32b; --rock:#ff6a50;
+  --ok:#5fd69a; --okbg:#173326; --warn:#f2c060; --warnbg:#3a2e12; --bad:#ff8a75; --badbg:#3d1d18;
+  --top:#ecebe8; --topfg:#161616; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#161616; --panel:#1f1f1f; --fg:#ecebe8; --muted:#a3a19c; --line:#333230;
+  --silence:#d9d9d9;
+  --pop:#ff6fa3; --rnb:#3cc4a5; --country:#f7b32b; --rock:#ff6a50;
+  --ok:#5fd69a; --okbg:#173326; --warn:#f2c060; --warnbg:#3a2e12; --bad:#ff8a75; --badbg:#3d1d18;
+  --top:#ecebe8; --topfg:#161616; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-family:var(--display);font-size:clamp(30px,5vw,52px);line-height:1.02;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-family:var(--display);font-size:22px;margin:0 0 12px;text-wrap:balance}
+p{margin:0}
+.lede{max-width:68ch;color:var(--fg);font-size:17px}
+.lede b{font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;min-width:0}
+.fact .k{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.fact .v{font-size:15px;margin-top:4px}
+.line-art{height:36px;width:100%;max-width:420px}
+.line-art path{fill:none;stroke-width:4;stroke-linecap:round}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filters .lab{font-family:var(--mono);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-right:4px}
+.chip{font:500 14px var(--body);border:2px solid var(--silence);background:transparent;color:var(--fg);padding:6px 12px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--silence);color:var(--bg)}
+.chip:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+.count{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:1080px}
+th,td{text-align:left;vertical-align:top;padding:12px 12px;border-bottom:1px solid var(--line)}
+th{font-family:var(--mono);font-weight:500;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--panel);position:sticky;top:0}
+tr:last-child td{border-bottom:none}
+td.n{font-family:var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;width:34px}
+.song{font-weight:700;font-size:15px}
+.who{color:var(--muted);font-size:13px}
+.topmark{display:inline-block;font-family:var(--display);font-size:11px;letter-spacing:.04em;background:var(--top);color:var(--topfg);padding:2px 7px;border-radius:3px;margin-left:6px;vertical-align:2px}
+.cat{font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+a{color:inherit;text-decoration-color:var(--muted);text-underline-offset:2px}
+a:hover{text-decoration-color:var(--fg)}
+.src{font-size:13px}
+.dots{font-family:var(--mono);font-size:16px;letter-spacing:2px;white-space:nowrap}
+.dots .off{opacity:.2}
+.fit{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:3px;white-space:nowrap}
+.fit.f2{background:var(--okbg);color:var(--ok)}
+.fit.f1{background:var(--warnbg);color:var(--warn)}
+.fit.f0{background:var(--badbg);color:var(--bad)}
+.note{font-size:13px;margin-top:4px;color:var(--fg)}
+.g{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;border:2px solid currentColor;margin:0 4px 4px 0;white-space:nowrap}
+.g.pop{color:var(--pop)} .g.rnb{color:var(--rnb)} .g.country{color:var(--country)} .g.rock{color:var(--rock)}
+.eu{font-size:13px;font-weight:700;white-space:nowrap}
+.eu.y{color:var(--ok)} .eu.n{color:var(--bad)} .eu.q{color:var(--warn)}
+.eu small{display:block;font-weight:400;color:var(--muted);white-space:normal}
+.risk{font-size:13px;max-width:34ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.cols > section{min-width:0}
+ul.plain{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+ul.plain li{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+ul.plain b{font-weight:700}
+ul.plain .why{font-size:13.5px;color:var(--muted);margin-top:2px}
+.legend{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 18px}
+.sources{font-size:13.5px;columns:2 300px;column-gap:28px}
+.sources a{display:block;margin-bottom:6px;break-inside:avoid}
+footer{font-size:13px;color:var(--muted);max-width:80ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:14px">
+    <svg class="line-art" viewBox="0 0 420 36" aria-hidden="true">
+      <path d="M4 26 C40 4, 70 4, 96 20 S150 34, 182 14" stroke="var(--silence)"/>
+      <path d="M182 14 C212 -2, 246 30, 280 18 S344 2, 372 16" stroke="var(--pop)"/>
+      <circle cx="400" cy="16" r="10" fill="none" stroke="var(--pop)" stroke-width="4"/>
+    </svg>
+    <h1>Песни для The Drop</h1>
+    <p class="lede">50 песен, которые в США уже ничьи: их можно записать своим голосом и переделать в поп, R&amp;B, кантри или рок без разрешений и отчислений. Отдельно отмечены <b>топ-10 для запуска</b>, песни, которые <b>нельзя</b> брать (хотя кажется, что можно), и что меняется для Европы.</p>
+  </header>
+
+  <div class="facts">
+    <div class="fact"><div class="k">Правило США</div><div class="v">Свободна песня, изданная до 1931 года. 1 января 2027 добавится 1931 год.</div></div>
+    <div class="fact"><div class="k">Что свободно</div><div class="v">Только мелодия и старый текст. Чужие записи и новые аранжировки защищены, поэтому записываем и аранжируем всё сами.</div></div>
+    <div class="fact"><div class="k">Правило ЕС</div><div class="v">Свободна, если все авторы умерли больше 70 лет назад. Сейчас это значит: умерли до 1956 года.</div></div>
+    <div class="fact"><div class="k">Итог</div><div class="v">32 из 50 песен свободны и в ЕС. Ретро-хиты 1920-х почти все только для США.</div></div>
+  </div>
+
+  <section>
+    <h2>Таблица</h2>
+    <div class="legend" style="margin-bottom:12px">
+      <span><b>Узнаваемость</b>: ●●● знает почти любой американец 20–50 лет, ●○○ знают люди постарше или фанаты.</span>
+      <span><b>Для The Drop</b>: «отлично» — простая мелодия, удобный диапазон, яркий конец фразы; «можно» — есть одна сложность; «трудно» — только для поздних уровней.</span>
+    </div>
+    <div class="filters" role="group" aria-label="Фильтры">
+      <span class="lab">Показать</span>
+      <button class="chip" id="f-all" data-f="all" aria-pressed="true">Все</button>
+      <button class="chip" id="f-top" data-f="top" aria-pressed="false">Топ-10</button>
+      <button class="chip" id="f-eu" data-f="eu" aria-pressed="false">Свободны и в ЕС</button>
+      <button class="chip" id="f-kids" data-f="Детские и праздничные" aria-pressed="false">Детские и праздничные</button>
+      <button class="chip" id="f-folk" data-f="Народные и американские" aria-pressed="false">Народные</button>
+      <button class="chip" id="f-world" data-f="Латинские и итальянские" aria-pressed="false">Латинские и итальянские</button>
+      <button class="chip" id="f-retro" data-f="Ретро-хиты 1920-х" aria-pressed="false">Ретро 1920-х</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="tablebox" style="margin-top:12px">
+      <table>
+        <thead><tr>
+          <th>#</th><th>Песня</th><th>Почему свободна</th><th>Узнаваемость</th><th>Для The Drop</th><th>Во что переделать</th><th>Риски</th><th>ЕС</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section>
+      <h2>Не брать: кажутся свободными, но нет</h2>
+      <ul class="plain" id="traps"></ul>
+    </section>
+    <section>
+      <h2>Свободны, но лучше не брать</h2>
+      <ul class="plain">
+        <li><b>Camptown Races, Turkey in the Straw, Jimmy Crack Corn, Dixie</b><div class="why">Права свободны, но у песен расистская история (менестрель-шоу, Конфедерация). Для продукта в США это репутационный риск, который ничем не окупается.</div></li>
+        <li><b>The Star-Spangled Banner</b><div class="why">Свободен, но диапазон полторы октавы. Большинство людей его не вытягивают, будет много провалов на первом же уровне.</div></li>
+      </ul>
+      <h2 style="margin-top:24px">Скоро освободятся (1 января 2027)</h2>
+      <ul class="plain">
+        <li><b>As Time Goes By, All of Me, Minnie the Moocher</b><div class="why">Песни 1931 года. По нашим данным, перейдут в общее достояние США 1 января 2027. Проверим по списку Duke в январе, перед тем как брать.</div></li>
+      </ul>
+    </section>
+  </div>
+
+  <section>
+    <h2>Что сделать перед записью каждой песни</h2>
+    <ul class="plain">
+      <li><b>Найти ноты, изданные до 1931 года</b><div class="why">Скан из IMSLP, Internet Archive или Library of Congress. Это наше доказательство, если кто-то пришлёт претензию. Аранжировать только по этим нотам, а не по знаменитой записи.</div></li>
+      <li><b>Не копировать фирменные ходы известных версий</b><div class="why">Фразировка Ray Charles в Georgia, свинг Louis Armstrong в Saints, текст «Park Avenue» в Puttin' on the Ritz защищены отдельно от песни.</div></li>
+      <li><b>Для запуска в ЕС пройтись по колонке «ЕС» ещё раз</b><div class="why">Даты смерти авторов проверены по Wikipedia. Песни с пометкой «проверить» нужно подтвердить у юриста до запуска в Европе.</div></li>
+      <li><b>Ждать Content ID-претензий в TikTok и YouTube</b><div class="why">Лейблы регистрируют свои записи свободных песен, и алгоритм иногда путает. Это не нарушение: хватит показать, что запись наша. Стоит хранить исходники сессий.</div></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Источники</h2>
+    <div class="sources">
+      <a href="https://cspd.law.duke.edu/publicdomainday/2026" target="_blank" rel="noopener">Duke Law: Public Domain Day 2026 (песни 1930 года)</a>
+      <a href="https://cspd.law.duke.edu/publicdomainday/2025" target="_blank" rel="noopener">Duke Law: Public Domain Day 2025 (песни 1929 года)</a>
+      <a href="https://cspd.law.duke.edu/publicdomainday/2024" target="_blank" rel="noopener">Duke Law: Public Domain Day 2024 (песни 1928 года)</a>
+      <a href="https://sites.utexas.edu/openaccess/2023/01/01/public-domain-for-2023" target="_blank" rel="noopener">UT Austin: песни 1927 года, свободные с 2023</a>
+      <a href="https://web.law.duke.edu/cspd/publicdomainday/2022/" target="_blank" rel="noopener">Duke Law: Public Domain Day 2022 (песни 1926 года)</a>
+      <a href="https://blogs.loc.gov/copyright/2021/01/the-lifecycle-of-copyright-1925-works-enter-the-public-domain/" target="_blank" rel="noopener">Library of Congress: песни 1925 года, свободные с 2021</a>
+      <a href="https://blogs.loc.gov/copyright/2025/12/lifecycle-of-copyright-1930-works-in-the-public-domain" target="_blank" rel="noopener">Library of Congress: песни 1930 года</a>
+      <a href="https://www.pdinfo.com/pd-music-genres/pd-children-songs.php" target="_blank" rel="noopener">PDInfo: свободные детские песни</a>
+      <a href="https://en.wikipedia.org/wiki/Happy_Birthday_to_You" target="_blank" rel="noopener">Wikipedia: Happy Birthday to You (суд 2015–2016)</a>
+      <a href="https://ukutabs.com/blog/public-domain-christmas-songs" target="_blank" rel="noopener">UkuTabs: проверка 44 рождественских песен (We Wish You a Merry Christmas)</a>
+      <a href="https://en.wikipedia.org/wiki/Puttin%27_On_the_Ritz" target="_blank" rel="noopener">Wikipedia: Puttin' On the Ritz (два варианта текста)</a>
+      <a href="https://www.kgou.org/show/how-curious/2023-02-21/ill-fly-away-an-oklahoma-musical-phenomenon" target="_blank" rel="noopener">KGOU: I'll Fly Away всё ещё под защитой</a>
+    </div>
+  </section>
+
+  <footer>Список собран 28 ноября 2026 по открытым источникам. Это проверка для продукта, а не юридическое заключение: перед запуском стоит один раз показать финальный список юристу по авторскому праву.</footer>
+</div>
+
+<script>
+const W = t => "https://en.wikipedia.org/wiki/" + t;
+const D = y => "https://cspd.law.duke.edu/publicdomainday/" + y;
+// fit: 2 отлично, 1 можно, 0 трудно. eu: "y" свободна, "n" нет, "q" проверить
+const S = [
+ // ДЕТСКИЕ И ПРАЗДНИЧНЫЕ
+ {t:"Happy Birthday to You",c:"Детские и праздничные",y:"1893",a:"Mildred и Patty Hill",why:"Суд США в 2015 признал, что у Warner нет прав; в 2016 песня объявлена общественным достоянием",src:W("Happy_Birthday_to_You"),r:3,f:2,fn:"Обрыв на последнем «to you». Скачок на «dear ___» — дать вариант пониже",g:["pop","rnb","country","rock"],risk:"Статус чистый. Не путать с «Happy Birthday» Stevie Wonder — это другая, защищённая песня",eu:"y",en:"с 2017",top:1},
+ {t:"Jingle Bells",c:"Детские и праздничные",y:"1857",a:"James Lord Pierpont",why:"Издана в 1857",src:W("Jingle_Bells"),r:3,f:2,fn:"Обрыв на «...all the way»: повтор одной ноты, легко попасть",g:["pop","rnb","country","rock"],risk:"Сезонная. Не путать с Jingle Bell Rock (1957, защищена)",eu:"y",en:"автор умер в 1893",top:1},
+ {t:"Twinkle, Twinkle, Little Star",c:"Детские и праздничные",y:"1761 / 1806",a:"французская мелодия; стихи Jane Taylor",why:"Мелодия XVIII века, стихи 1806",src:W("Twinkle,_Twinkle,_Little_Star"),r:3,f:2,fn:"Мелодия идёт шагами, конец фразы на главной ноте. Лучший первый уровень",g:["pop","rnb"],risk:"Звучит по-детски. Подать как медленную R&B-колыбельную или lo-fi",eu:"y",en:"",top:1},
+ {t:"Deck the Halls",c:"Детские и праздничные",y:"XVI век / 1862",a:"валлийская мелодия; стихи Thomas Oliphant",why:"Мелодия XVI века, английский текст 1862",src:W("Deck_the_Halls"),r:3,f:2,fn:"«Fa-la-la-la-la» — готовые слоги для обрыва, без слов",g:["pop","rock","country"],risk:"Сезонная",eu:"y",en:""},
+ {t:"Silent Night",c:"Детские и праздничные",y:"1818 / 1859",a:"Franz Gruber; англ. текст John Freeman Young",why:"Издана в XIX веке",src:W("Silent_Night"),r:3,f:1,fn:"Длинные ноты хороши для чистоты, но «sleep in heavenly peace» высоко",g:["rnb","pop"],risk:"Сезонная, религиозная",eu:"y",en:""},
+ {t:"Joy to the World",c:"Детские и праздничные",y:"1719 / 1839",a:"Isaac Watts; мелодия Lowell Mason",why:"Издана в XIX веке",src:W("Joy_to_the_World"),r:3,f:1,fn:"Первая фраза — гамма вниз, отлично для обрыва. Дальше мелодия прыгает",g:["pop","rock","rnb"],risk:"Не путать с «Joy to the World» Three Dog Night (1970, защищена)",eu:"y",en:""},
+ {t:"O Christmas Tree",c:"Детские и праздничные",y:"1824",a:"немецкая народная; текст Ernst Anschütz",why:"Издана в 1824",src:W("O_Tannenbaum"),r:2,f:2,fn:"Короткие фразы с ясным концом",g:["pop","rnb"],risk:"Аранжировка Vince Guaraldi из Charlie Brown Christmas защищена — не копировать",eu:"y",en:""},
+ {t:"Up on the Housetop",c:"Детские и праздничные",y:"1864",a:"Benjamin Hanby",why:"Издана в 1864",src:W("Up_on_the_Housetop"),r:2,f:2,fn:"Обрыв на «ho, ho, ho! Who wouldn't go?»",g:["country","pop"],risk:"Сезонная",eu:"y",en:"автор умер в 1867"},
+ {t:"Auld Lang Syne",c:"Детские и праздничные",y:"1788",a:"Robert Burns; шотландская мелодия",why:"XVIII век",src:W("Auld_Lang_Syne"),r:3,f:1,fn:"Все знают только первую строчку и «for auld lang syne». Мелодия прыгает",g:["rnb","rock","pop"],risk:"Новогодняя",eu:"y",en:""},
+ {t:"Row, Row, Row Your Boat",c:"Детские и праздничные",y:"1852 / 1881",a:"Eliphalet Oram Lyte",why:"Издана до 1900",src:W("Row,_Row,_Row_Your_Boat"),r:3,f:2,fn:"Простая и поётся каноном — готовая песня для дуэта",g:["pop","country"],risk:"Звучит по-детски",eu:"y",en:""},
+ {t:"Mary Had a Little Lamb",c:"Детские и праздничные",y:"1830",a:"стихи Sarah Josepha Hale; мелодия Lowell Mason",why:"Издана в 1830-х",src:W("Mary_Had_a_Little_Lamb"),r:3,f:2,fn:"Всего три ноты. Идеальный самый первый раунд",g:["country","rock"],risk:"Звучит по-детски; в роке/кантри звучит иронично и смешно",eu:"y",en:""},
+ {t:"Old MacDonald Had a Farm",c:"Детские и праздничные",y:"1917 (корни XVIII в.)",a:"народная",why:"Народная, версия 1917",src:W("Old_MacDonald_Had_a_Farm"),r:3,f:2,fn:"Обрыв на «E-I-E-I-O» — пять слогов, все знают",g:["country","rock"],risk:"Звучит по-детски",eu:"y",en:""},
+ {t:"Brahms' Lullaby",c:"Детские и праздничные",y:"1868",a:"Johannes Brahms",why:"Издана в 1868",src:W("Wiegenlied:_Guten_Abend,_gut%27_Nacht"),r:3,f:1,fn:"Мелодию знают все, слов почти никто. Петь на «оо»",g:["rnb","pop"],risk:"Нет",eu:"y",en:"автор умер в 1897"},
+ {t:"Ode to Joy",c:"Детские и праздничные",y:"1824",a:"Ludwig van Beethoven",why:"Симфония №9, 1824",src:W("Ode_to_Joy"),r:3,f:2,fn:"Мелодия идёт по соседним нотам, без прыжков. Поётся на «оо-аа»",g:["pop","rock","rnb"],risk:"Нет. Английские тексты бывают защищены — поём без слов",eu:"y",en:"",top:1},
+
+ // НАРОДНЫЕ И АМЕРИКАНСКИЕ
+ {t:"Amazing Grace",c:"Народные и американские",y:"1779 / 1835",a:"John Newton; мелодия «New Britain»",why:"XVIII–XIX век",src:W("Amazing_Grace"),r:3,f:2,fn:"Медленная, длинная последняя нота на «me». Вызов на чистоту",g:["rnb","country","pop"],risk:"Не копировать мелизмы известных госпел-исполнителей",eu:"y",en:"",top:1},
+ {t:"When the Saints Go Marching In",c:"Народные и американские",y:"XIX век",a:"народный спиричуэл",why:"Народная песня, издана до 1931",src:W("When_the_Saints_Go_Marching_In"),r:3,f:2,fn:"Четыре ноты вверх «oh when the saints» — легко поймать",g:["rock","pop","country"],risk:"Аранжировка Louis Armstrong 1938 защищена; берём мелодию из старых сборников",eu:"y",en:"",top:1},
+ {t:"Oh! Susanna",c:"Народные и американские",y:"1848",a:"Stephen Foster",why:"Издана в 1848",src:W("Oh!_Susanna"),r:3,f:2,fn:"Обрыв на «oh, don't you cry for me»",g:["country","rock","pop"],risk:"Во втором куплете оригинала расистское слово. Берём только первый куплет и припев",eu:"y",en:"автор умер в 1864",top:1},
+ {t:"Home on the Range",c:"Народные и американские",y:"1872",a:"Brewster Higley, Daniel Kelley",why:"Издана в 1870-х",src:W("Home_on_the_Range"),r:2,f:1,fn:"Красивый конец «...and the skies are not cloudy all day», но диапазон широкий",g:["country","rnb"],risk:"Нет",eu:"y",en:""},
+ {t:"She'll Be Coming 'Round the Mountain",c:"Народные и американские",y:"XIX в. / 1927",a:"народная",why:"Народная, напечатана Carl Sandburg в 1927",src:W("She%27ll_Be_Coming_%27Round_the_Mountain"),r:3,f:2,fn:"Обрыв на «...when she comes»",g:["country","rock"],risk:"Нет",eu:"y",en:""},
+ {t:"Oh My Darling, Clementine",c:"Народные и американские",y:"1884",a:"Percy Montrose (спорно)",why:"Издана в 1884",src:W("Oh_My_Darling,_Clementine"),r:3,f:2,fn:"Обрыв на «...oh my darling, Clementine»",g:["country","pop"],risk:"Текст про утонувшую девушку — подать с юмором",eu:"q",en:"дата смерти автора неизвестна"},
+ {t:"I've Been Working on the Railroad",c:"Народные и американские",y:"1894",a:"народная",why:"Напечатана в 1894",src:W("I%27ve_Been_Working_on_the_Railroad"),r:3,f:1,fn:"Длинная; лучше брать только первую фразу",g:["country","rock"],risk:"Нет",eu:"y",en:""},
+ {t:"Swing Low, Sweet Chariot",c:"Народные и американские",y:"до 1862 / 1909",a:"Wallace Willis",why:"Спиричуэл XIX века",src:W("Swing_Low,_Sweet_Chariot"),r:3,f:2,fn:"Фраза кончается словом «home» — «coming for to carry me home». Совпадает с названием Sing It Home",g:["rnb","country","pop"],risk:"Нет",eu:"y",en:"",top:1},
+ {t:"Battle Hymn of the Republic",c:"Народные и американские",y:"1861",a:"Julia Ward Howe",why:"Издана в 1862",src:W("Battle_Hymn_of_the_Republic"),r:3,f:2,fn:"Обрыв на «glory, glory, hallelujah»",g:["rock","rnb"],risk:"Военно-патриотический оттенок",eu:"y",en:"автор умерла в 1910"},
+ {t:"America the Beautiful",c:"Народные и американские",y:"1895",a:"Katharine Lee Bates; мелодия Samuel Ward",why:"Издана в 1895–1910",src:W("America_the_Beautiful"),r:3,f:1,fn:"Узнаваема, но концовки высоко",g:["rnb","country"],risk:"Не копировать версию Ray Charles",eu:"y",en:"авторы умерли в 1903 и 1929"},
+ {t:"Yankee Doodle",c:"Народные и американские",y:"XVIII век",a:"народная",why:"XVIII век",src:W("Yankee_Doodle"),r:3,f:2,fn:"Короткие фразы, мелодия простая",g:["rock","country"],risk:"Звучит по-детски",eu:"y",en:""},
+ {t:"Shenandoah",c:"Народные и американские",y:"XIX век",a:"народная",why:"Народная песня XIX века",src:W("Oh_Shenandoah"),r:2,f:1,fn:"Медленная и красивая, широкий диапазон",g:["country","rnb"],risk:"Нет",eu:"y",en:""},
+ {t:"He's Got the Whole World in His Hands",c:"Народные и американские",y:"XIX в. / 1927",a:"народный спиричуэл",why:"Напечатан в 1927",src:W("He%27s_Got_the_Whole_World_in_His_Hands"),r:3,f:2,fn:"Повторяющаяся фраза с ясным концом «in his hands»",g:["rnb","pop"],risk:"Версия Laurie London 1957 защищена",eu:"y",en:""},
+ {t:"Danny Boy",c:"Народные и американские",y:"1913",a:"Frederic Weatherly; мелодия «Londonderry Air»",why:"Издана в 1913",src:W("Danny_Boy"),r:2,f:1,fn:"Высокая кульминация «...the pipes, the pipes are calling». Для поздних уровней",g:["rnb","country"],risk:"Нет",eu:"y",en:"автор умер в 1929"},
+ {t:"Daisy Bell (Bicycle Built for Two)",c:"Народные и американские",y:"1892",a:"Harry Dacre",why:"Издана в 1892",src:W("Daisy_Bell"),r:2,f:2,fn:"Обрыв на «...a bicycle built for two»",g:["pop","rnb"],risk:"Нет",eu:"y",en:"автор умер в 1922"},
+ {t:"Take Me Out to the Ball Game",c:"Народные и американские",y:"1908",a:"Jack Norworth, Albert Von Tilzer",why:"Издана в 1908",src:W("Take_Me_Out_to_the_Ball_Game"),r:3,f:2,fn:"Обрыв на «...at the old ball game». Её поёт весь стадион на каждом матче",g:["rock","pop","country"],risk:"Нет",eu:"n",en:"до 2030 (Norworth умер в 1959)",top:1},
+ {t:"You're a Grand Old Flag",c:"Народные и американские",y:"1906",a:"George M. Cohan",why:"Издана в 1906",src:W("You%27re_a_Grand_Old_Flag"),r:2,f:2,fn:"Маршевая, короткие фразы",g:["rock","pop"],risk:"Патриотический оттенок",eu:"y",en:"автор умер в 1942"},
+ {t:"Hello! Ma Baby",c:"Народные и американские",y:"1899",a:"Joseph E. Howard, Ida Emerson",why:"Издана в 1899",src:W("Hello!_Ma_Baby"),r:2,f:2,fn:"Песня поющей лягушки из Looney Tunes. Весёлый хук",g:["pop","rock"],risk:"Образ лягушки (Michigan J. Frog) защищён Warner — не использовать",eu:"n",en:"до 2032 (Howard умер в 1961)"},
+ {t:"When Irish Eyes Are Smiling",c:"Народные и американские",y:"1912",a:"Ernest Ball, Chauncey Olcott, George Graff",why:"Издана в 1912",src:W("When_Irish_Eyes_Are_Smiling"),r:2,f:1,fn:"Вальс, плавная мелодия",g:["country","pop"],risk:"Нет",eu:"q",en:"проверить дату смерти Graff"},
+
+ // ЛАТИНСКИЕ И ИТАЛЬЯНСКИЕ
+ {t:"La Cucaracha",c:"Латинские и итальянские",y:"XIX век",a:"мексиканская народная",why:"Народная песня",src:W("La_Cucaracha"),r:3,f:2,fn:"Обрыв на «la cucaracha, la cucaracha». Знает и латиноамериканская аудитория США",g:["pop","rock"],risk:"Нет",eu:"y",en:""},
+ {t:"Cielito Lindo",c:"Латинские и итальянские",y:"1882",a:"Quirino Mendoza y Cortés",why:"Издана в 1882",src:W("Cielito_Lindo"),r:3,f:2,fn:"Обрыв на «ay, ay, ay, ay»",g:["pop","country"],risk:"Нет",eu:"n",en:"до 2028 (автор умер в 1957)"},
+ {t:"Funiculì, Funiculà",c:"Латинские и итальянские",y:"1880",a:"Luigi Denza, Peppino Turco",why:"Издана в 1880",src:W("Funicul%C3%AC,_Funicul%C3%A0"),r:2,f:2,fn:"Обрыв на «funiculì, funiculà»",g:["pop","rock"],risk:"Нет",eu:"y",en:"авторы умерли в 1903 и 1922"},
+ {t:"'O Sole Mio",c:"Латинские и итальянские",y:"1898",a:"Eduardo di Capua, Giovanni Capurro",why:"Издана в 1898",src:W("%27O_Sole_Mio"),r:3,f:1,fn:"Узнают по хуку, но поётся высоко",g:["pop","rnb"],risk:"Английский текст «It's Now or Never» (Elvis, 1960) защищён. Поём по-итальянски или без слов",eu:"n",en:"в Италии суд признал соавтора Mazzucchi (умер в 1972)"},
+
+ // РЕТРО 1920-х
+ {t:"Singin' in the Rain",c:"Ретро-хиты 1920-х",y:"1929",a:"Arthur Freed, Nacio Herb Brown",why:"Свободна в США с 1 января 2025",src:D(2025),r:3,f:2,fn:"Обрыв на «I'm singin' in the rain». Мелодия качается вверх-вниз, удобно",g:["pop","rnb","rock"],risk:"Фильм 1952 и его записи защищены. Аранжировать по нотам 1929",eu:"n",en:"до 2044 (Freed умер в 1973)",top:1},
+ {t:"Ain't She Sweet",c:"Ретро-хиты 1920-х",y:"1927",a:"Milton Ager, Jack Yellen",why:"Свободна в США с 2023",src:"https://sites.utexas.edu/openaccess/2023/01/01/public-domain-for-2023",r:2,f:2,fn:"Короткий вопрос-хук «ain't she sweet?»",g:["pop","rock"],risk:"Версия The Beatles защищена",eu:"n",en:"до 2062 (Yellen умер в 1991)"},
+ {t:"Happy Days Are Here Again",c:"Ретро-хиты 1920-х",y:"1929",a:"Milton Ager, Jack Yellen",why:"Свободна в США с 2025",src:D(2025),r:2,f:2,fn:"Яркий бодрый конец фразы",g:["pop","rock"],risk:"Медленная версия Barbra Streisand защищена",eu:"n",en:"до 2062"},
+ {t:"Tiptoe Through the Tulips",c:"Ретро-хиты 1920-х",y:"1929",a:"Joe Burke, Al Dubin",why:"Свободна в США с 2025",src:D(2025),r:2,f:2,fn:"Мелодия простая и прыгучая",g:["pop","rock"],risk:"Фальцет Tiny Tim (1968) и фильм «Астрал» — защищённые записи; копировать их манеру не стоит",eu:"y",en:"авторы умерли в 1945 и 1950"},
+ {t:"Puttin' on the Ritz",c:"Ретро-хиты 1920-х",y:"1929",a:"Irving Berlin",why:"Свободна в США с 2025 (опубликована 2.12.1929)",src:W("Puttin%27_On_the_Ritz"),r:3,f:2,fn:"Сам хук «puttin' on the Ritz» отлично подходит",g:["pop","rock","rnb"],risk:"Высокий. Свободен только текст 1929 года, а он расистский. Привычный текст про Park Avenue (1946) защищён. Можно взять мелодию и одну строчку-хук",eu:"n",en:"до 2060 (Berlin умер в 1989)"},
+ {t:"Sweet Georgia Brown",c:"Ретро-хиты 1920-х",y:"1925",a:"Ben Bernie, Maceo Pinkard, Kenneth Casey",why:"Свободна в США с 2021",src:"https://blogs.loc.gov/copyright/2021/01/the-lifecycle-of-copyright-1925-works-enter-the-public-domain/",r:3,f:0,fn:"Все знают её по Harlem Globetrotters, но мелодия ходит по полутонам. Только для поздних уровней",g:["rnb","rock"],risk:"Свистящая запись Brother Bones (1949) защищена",eu:"n",en:"до 2036"},
+ {t:"Bye Bye Blackbird",c:"Ретро-хиты 1920-х",y:"1926",a:"Ray Henderson, Mort Dixon",why:"Свободна в США с 2022",src:"https://web.law.duke.edu/cspd/publicdomainday/2022/",r:1,f:1,fn:"Плавная, но узнают в основном люди постарше",g:["rnb","pop"],risk:"Нет",eu:"n",en:"до 2041"},
+ {t:"When You're Smiling",c:"Ретро-хиты 1920-х",y:"1928",a:"Mark Fisher, Joe Goodwin, Larry Shay",why:"Свободна в США с 2024",src:D(2024),r:2,f:2,fn:"Обрыв на «...the whole world smiles with you»",g:["pop","rnb"],risk:"Нет",eu:"n",en:"до 2059"},
+ {t:"I Wanna Be Loved by You",c:"Ретро-хиты 1920-х",y:"1928",a:"Harry Ruby, Herbert Stothart, Bert Kalmar",why:"Свободна в США с 2024",src:D(2024),r:3,f:2,fn:"Хук «I wanna be loved by you, just you»",g:["pop","rnb"],risk:"Знаменитое «boop-boop-a-doop» — проверить, есть ли оно в нотах 1928. Образ Мэрилин Монро не использовать",eu:"n",en:"до 2045"},
+ {t:"Georgia on My Mind",c:"Ретро-хиты 1920-х",y:"1930",a:"Hoagy Carmichael, Stuart Gorrell",why:"Свободна в США с 1 января 2026",src:D(2026),r:3,f:1,fn:"Красивая, но её все слышали у Ray Charles. Нужна своя простая версия",g:["rnb","country"],risk:"Аранжировка и фразировка Ray Charles (1960) защищены",eu:"n",en:"до 2052 (Carmichael умер в 1981)"},
+ {t:"I Got Rhythm",c:"Ретро-хиты 1920-х",y:"1930",a:"George и Ira Gershwin",why:"Свободна в США с 2026",src:D(2026),r:2,f:2,fn:"Четыре ноты вверх «I got rhythm» — отличный хук",g:["pop","rock","rnb"],risk:"Нет",eu:"n",en:"до 2054 (Ira умер в 1983)"},
+ {t:"Dream a Little Dream of Me",c:"Ретро-хиты 1920-х",y:"1930",a:"Fabian Andre, Wilbur Schwandt, Gus Kahn",why:"Свободна в США с 2026",src:D(2026),r:3,f:2,fn:"Мягкая мелодия, удобный диапазон",g:["rnb","pop"],risk:"Запись The Mamas & the Papas (1968) защищена",eu:"n",en:"до 2069"},
+ {t:"Yes! We Have No Bananas",c:"Ретро-хиты 1920-х",y:"1923",a:"Frank Silver, Irving Cohn",why:"Издана до 1931",src:W("Yes!_We_Have_No_Bananas"),r:2,f:2,fn:"Смешной хук, легко поётся",g:["pop","rock"],risk:"Нет",eu:"n",en:"до 2054"},
+];
+
+const traps = [
+ ["We Wish You a Merry Christmas","Сама песня народная, но знакомую всем мелодию и куплеты про figgy pudding впервые напечатал Arthur Warrell в 1935. Эта версия защищена в США до 2031.","https://ukutabs.com/blog/public-domain-christmas-songs"],
+ ["Wheels on the Bus","Мелодия старая, но текст приписывают Verna Hills (1939). Даже PDInfo не берётся подтвердить, что он свободен.","https://www.pdinfo.com/pd-music-genres/pd-children-songs.php"],
+ ["I'll Fly Away","Издана в 1932, права продлены. Владельцы активно судятся со всеми, кто считает её народной.","https://www.kgou.org/show/how-curious/2023-02-21/ill-fly-away-an-oklahoma-musical-phenomenon"],
+ ["You Are My Sunshine, This Land Is Your Land, Over the Rainbow","1939–1945 годы. Защищены ещё больше десяти лет.",null],
+ ["Rudolph, Santa Claus Is Comin' to Town, Winter Wonderland, White Christmas, Jingle Bell Rock","Рождественские хиты 1934–1957. Освободятся в США с 2030 по 2053.","https://ukutabs.com/blog/public-domain-christmas-songs"],
+ ["Kumbaya, This Little Light of Mine, If You're Happy and You Know It","Кажутся народными, но происхождение спорное и нет нот, изданных до 1931. Без бумаги не берём.","https://balladofamerica.org/this-little-light-of-mine"],
+ ["House of the Rising Sun, Scarborough Fair","Народные песни, но всем знакома именно обработка The Animals и Simon & Garfunkel. Обработка защищена, а без неё песню не узнают.",null],
+ ["Puttin' on the Ritz с текстом про Park Avenue","Этот текст написан в 1946 и защищён до 2042.",W("Puttin%27_On_the_Ritz")],
+];
+
+const rows = document.getElementById("rows");
+const fitTxt = ["трудно","можно","отлично"];
+const gName = {pop:"поп",rnb:"R&B",country:"кантри",rock:"рок"};
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function render(f){
+  rows.innerHTML="";
+  let n=0;
+  S.forEach((s,i)=>{
+    if(f==="top" && !s.top) return;
+    if(f==="eu" && s.eu!=="y") return;
+    if(f!=="all" && f!=="top" && f!=="eu" && s.c!==f) return;
+    n++;
+    const dots = "●".repeat(s.r) + `<span class="off">${"●".repeat(3-s.r)}</span>`;
+    const eu = s.eu==="y" ? `<span class="eu y">свободна${s.en?`<small>${esc(s.en)}</small>`:""}</span>`
+             : s.eu==="n" ? `<span class="eu n">нет<small>${esc(s.en)}</small></span>`
+             : `<span class="eu q">проверить<small>${esc(s.en)}</small></span>`;
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td class="n">${i+1}</td>
+      <td><div class="song">${esc(s.t)}${s.top?'<span class="topmark">ТОП-10</span>':""}</div><div class="who">${esc(s.y)} · ${esc(s.a)}</div><div class="cat">${esc(s.c)}</div></td>
+      <td class="src"><a href="${s.src}" target="_blank" rel="noopener">${esc(s.why)}</a></td>
+      <td><span class="dots" aria-label="${s.r} из 3">${dots}</span></td>
+      <td><span class="fit f${s.f}">${fitTxt[s.f]}</span><div class="note">${esc(s.fn)}</div></td>
+      <td>${s.g.map(g=>`<span class="g ${g}">${gName[g]}</span>`).join("")}</td>
+      <td class="risk">${esc(s.risk)}</td>
+      <td>${eu}</td>`;
+    rows.appendChild(tr);
+  });
+  document.getElementById("count").textContent = n + " из " + S.length;
+}
+document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed", x===b?"true":"false"));
+  render(b.dataset.f);
+}));
+render("all");
+
+const tl=document.getElementById("traps");
+traps.forEach(([t,w,u])=>{
+  const li=document.createElement("li");
+  li.innerHTML=`<b>${esc(t)}</b><div class="why">${esc(w)}${u?` <a href="${u}" target="_blank" rel="noopener">Источник</a>`:""}</div>`;
+  tl.appendChild(li);
+});
+</script>

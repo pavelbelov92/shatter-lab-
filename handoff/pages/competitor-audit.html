@@ -1,0 +1,326 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Аудит конкурентов Hum</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column (~72ch) with full-width tables; summary first, then per-competitor dossiers, then decisions. */
+:root{
+  --bg:#EEEEEA; --paper:#F8F8F5; --ink:#141414; --muted:#5C5C57; --line:#D2D2CC;
+  --accent:#E85F00; --accent-soft:#FFE3CF; --fact:#2F5E8C; --fact-soft:#DCE8F3; --warn:#B23A26; --warn-soft:#F6DDD7; --ok:#2E7047; --ok-soft:#DBEEDF;
+  --display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#151513; --paper:#1F1F1C; --ink:#EDEDE8; --muted:#A3A39C; --line:#3A3A35;
+  --accent:#FF8A3D; --accent-soft:#3D2413; --fact:#8DB8E3; --fact-soft:#1D2C3B; --warn:#F08C78; --warn-soft:#3D1F19; --ok:#86CFA0; --ok-soft:#1A3322; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151513; --paper:#1F1F1C; --ink:#EDEDE8; --muted:#A3A39C; --line:#3A3A35;
+  --accent:#FF8A3D; --accent-soft:#3D2413; --fact:#8DB8E3; --fact-soft:#1D2C3B; --warn:#F08C78; --warn-soft:#3D1F19; --ok:#86CFA0; --ok-soft:#1A3322; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+.col{max-width:72ch}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,5vw,3.1rem);font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.75rem;font-weight:700;margin-bottom:16px}
+h3{font-size:1.25rem;font-weight:700}
+p{margin:0 0 12px}
+a{color:var(--fact)}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:1.15rem;color:var(--muted);margin-top:14px}
+.meta{font-family:var(--mono);font-size:.8rem;color:var(--muted);margin-top:10px}
+section{display:flex;flex-direction:column;gap:14px}
+.tag{display:inline-block;font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:3px;vertical-align:2px;margin-right:6px;white-space:nowrap}
+.t-fact{background:var(--fact-soft);color:var(--fact)}
+.t-view{background:var(--accent-soft);color:var(--accent)}
+.t-rev{background:var(--warn-soft);color:var(--warn)}
+.t-ok{background:var(--ok-soft);color:var(--ok)}
+.key{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
+.key li{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:14px 16px}
+.key b{font-weight:700}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:820px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.stale{color:var(--warn);font-weight:700}
+.dossiers{display:flex;flex-direction:column;gap:20px}
+details{background:var(--paper);border:1px solid var(--line);border-radius:4px}
+summary{cursor:pointer;padding:16px 18px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font-family:var(--mono);color:var(--accent);width:1ch}
+details[open] summary::before{content:"–"}
+summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+summary .sub{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.dbody{padding:0 18px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.dbody > div{min-width:0}
+.dbody h4{font-family:var(--mono);font-size:.74rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:500}
+.dbody ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+blockquote{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--line);font-style:italic;font-size:.93rem}
+blockquote.neg{border-left-color:var(--warn)}
+blockquote.pos{border-left-color:var(--ok)}
+blockquote cite{display:block;font-style:normal;font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-top:3px}
+.serp{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.serp > div{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:14px 16px;min-width:0}
+.serp ol{margin:6px 0 0;padding-left:22px;font-size:.92rem}
+.decide{display:flex;flex-direction:column;gap:14px}
+.dec{display:grid;grid-template-columns:150px 1fr;gap:6px 18px;padding:16px 0;border-top:1px solid var(--line)}
+.dec .what{font-family:var(--display);font-weight:700;font-size:1.05rem}
+.dec > div{min-width:0}
+@media (max-width:640px){.dec{grid-template-columns:1fr}}
+.limits{background:var(--paper);border:1px dashed var(--line);border-radius:4px;padding:16px 18px}
+.src{font-size:.88rem;columns:2 300px;column-gap:28px}
+.src li{break-inside:avoid;margin-bottom:5px}
+code{font-family:var(--mono);font-size:.85em}
+</style>
+
+<div class="wrap">
+
+<header class="col">
+  <div class="eyebrow">Hum · аудит конкурентов · 28 ноября 2026</div>
+  <h1>Кто ещё учит петь чисто, и что это меняет для Hum</h1>
+  <p class="lede">Шесть конкурентов вблизи: Simply Sing, Trill, SingTrue, Singing Carrots, canta и Yousician для цен. Плюс Pitch Master, который нашёлся по пути и быстро растёт.</p>
+  <p class="meta">Данные: App Store (США) и Google Play через Firecrawl, выдача Google на 28.11.2026. Метки: <span class="tag t-fact">факт</span> проверено в источнике, <span class="tag t-view">вывод</span> моё мнение, <span class="tag t-rev">пересмотреть</span> наше решение стоит поменять.</p>
+</header>
+
+<section class="col">
+  <h2>Главное за минуту</h2>
+  <ul class="key">
+    <li><span class="tag t-rev">пересмотреть</span><b>«Конкуренция 0» по vocal range test означает рекламу, а не поиск.</b> В обычной выдаче Google на первой странице уже 9 бесплатных тестов диапазона (ToneGym, Singing Carrots, vocalrangetest.org, Vocal Refresh и другие). По «am i tone deaf test» сверху Гарвард (Music Lab), NIH и tonedeaftest.com. Сам тест диапазона входом не станет. Нужен тест, где человек <i>поёт</i> и получает Соло-счёт.</li>
+    <li><span class="tag t-fact">факт</span><b>Главная боль всего рынка — пейволл сразу после теста.</b> Почти все свежие 1★ у Simply Sing (496 тыс. оценок) звучат так: «прошёл тест диапазона, а спеть ничего нельзя». То же у Trill, Pitch Master и Singing Carrots: длинная анкета «персонального плана», потом оплата.</li>
+    <li><span class="tag t-ok">подтверждено</span><b>Пение соло без подсказки до сих пор никто не обещает.</b> Simply Sing оценивает пение под трек, Trill тренирует только слух, canta объясняет ошибки, Singing Carrots делает ИИ-коуча. Наше ядро «гид затихает → соло» свободно.</li>
+    <li><span class="tag t-fact">факт</span><b>Ниша быстро заполняется.</b> С лета 2026 вышли canta, Unison, Lala, PitchPop, Bloom Vocal, Sung, ToneSight и iOS-приложение Singing Carrots. Оценок почти ни у кого нет (0–11). Первые места в сторе по «sing in tune» держат приложение 2016 года и новички без оценок. Окно открыто, но ненадолго.</li>
+    <li><span class="tag t-view">вывод</span><b>Цены Hum попадают в рынок.</b> $39.99/год ровно как у Pitch Master и посередине того, что тестирует Trill ($14.99–59.99). Пожизненной покупки нет ни у кого из шести. Её стоит оставить как ответ на страх «спишут и не предупредят».</li>
+    <li><span class="tag t-fact">факт</span><b>Микрофон и Bluetooth ломают опыт у всех.</b> Задержка у Simply Sing, AirPods у Trill и Singing Carrots, «микрофон умер в начале упражнения» в заметках к версии canta. Калибровка задержки в MVP оправдана, её стоит показывать как достоинство.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 class="col">Сводная таблица</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Приложение</th><th>Оценки iOS (США)</th><th>Последняя версия</th><th>Частота обновлений</th><th>Модель и цены (App Store)</th><th>Триал</th><th>Android</th></tr></thead>
+    <tbody>
+      <tr><td><b>Simply Sing</b><br>Simply (Simply Piano)</td><td class="num">495 714 · 4,7★<br>#22 Music, топ бесплатных</td><td class="num">3.2.5 · 19.11.2026</td><td>~2 в месяц</td><td>$9.99–19.99/мес, $59.99–89.99/год (много вариантов, идут тесты)</td><td>7 дней, только на годовом</td><td class="num">10 млн+ установок, 294 539 оценок, 4,5★</td></tr>
+      <tr><td><b>Trill</b><br>инди, gmol6.studio</td><td class="num">2 031 · 4,6★</td><td class="num">1.2.15 · 14.11.2026</td><td>~2 в месяц, с авг. 2025</td><td>$14.99–59.99/год (6 цен!), $4.99–12.99/мес, $9.99/нед</td><td>7 дней на годовом (3 дня на «акционном»)</td><td class="num">5 000+ установок, 4,1★</td></tr>
+      <tr><td><b>SingTrue</b><br>Easy Ear Training</td><td class="num">1 334 · 4,2★</td><td class="num stale">1.2.2 · 30.11.2016</td><td class="stale">10 лет без обновлений</td><td>Разовые покупки: All Access $7.99, паки $0.99–1.99, «жизни» $0.99–2.99</td><td>Нет, бесплатная часть</td><td>Нет</td></tr>
+      <tr><td><b>Singing Carrots</b><br>веб + iOS с июня 2026</td><td class="num">11 · 3,5★</td><td class="num">1.3.0 · 30.07.2026</td><td>4 версии за 6 недель, потом тишина</td><td>Покупка на сайте: Starter $39.99/квартал или $119.99/год, Self-Study $99.99/квартал или $299.99/год</td><td>Нет. 30 дней на возврат</td><td>Есть (данных не брал)</td></tr>
+      <tr><td><b>canta</b><br>PDEVELOP, iOS с 03.09.2026</td><td class="num">0</td><td class="num">1.0.4 · 30.10.2026</td><td>5 версий за 2 месяца</td><td>Бесплатно, без аккаунта, без рекламы. Зарабатывает, судя по всему, на рекомендациях своих других приложений</td><td>Не нужен</td><td>Не нашёл</td></tr>
+      <tr><td><b>Yousician</b><br>для сравнения цен</td><td class="num">139 629 · 4,6★</td><td class="num">5.44.1 · 25.11.2026</td><td>каждые 2 недели</td><td>$119.99/год (1 инструмент), $159.99–179.99/год Premium+, $19.99–29.99/мес</td><td>7–14 дней, иногда месяц</td><td>Есть</td></tr>
+      <tr><td><b>Pitch Master</b><br>Namu, с 16.06.2026</td><td class="num">909 · 4,7★<br>#189 Education</td><td class="num">2.8.10 · 12.11.2026</td><td>в октябре почти каждый день</td><td>$19.99–49.99/год, $6.99/нед</td><td>3 дня, без крестика на пейволле</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <p class="col meta">Все цифры из карточек App Store / Google Play на 28.11.2026. Несколько цен у одного приложения означает, что в сторе заведено несколько продуктов: обычно это A/B-тесты цен и «спасающие» скидки.</p>
+</section>
+
+<section>
+  <h2 class="col">Досье по каждому</h2>
+  <div class="dossiers">
+
+  <details open>
+    <summary><h3>Simply Sing</h3><span class="sub">гигант · караоке с оценкой · пейволл после теста</span></summary>
+    <div class="dbody">
+      <div><h4>Онбординг и пейволл</h4><ul>
+        <li><span class="tag t-fact">факт</span>Квиз → тест диапазона → тип голоса → при попытке спеть песню премиум. Бесплатной песни нет (так пишут десятки отзывов).</li>
+        <li><span class="tag t-fact">факт</span>Триал 7 дней только на годовом за $89.99. Месячный без триала.</li>
+        <li><span class="tag t-fact">факт</span>Просит оценку сразу после теста диапазона, до пейволла (жалоба в Google Play). Отсюда высокий рейтинг при злых свежих отзывах.</li>
+      </ul></div>
+      <div><h4>Что ругают (1–3★)</h4>
+        <blockquote class="neg">There's not a single song on the whole app you can actually sing without a subscription.<cite>App Store, 1★, 25.11.2026</cite></blockquote>
+        <blockquote class="neg">I could only get a free trial for annual subscription which is clearly just to take a large amount of money for people if they forget.<cite>App Store, 1★, 26.11.2026</cite></blockquote>
+        <blockquote class="neg">The way notes go by on the screen doesn't quite match the latency with my microphone. I tried to find a way to adjust these settings.<cite>Google Play, 2★</cite></blockquote>
+        <blockquote class="neg">Most songs are either a shortened version of the original or off-tempo.<cite>Google Play, 2★</cite></blockquote>
+      </div>
+      <div><h4>Что хвалят</h4>
+        <blockquote class="pos">The ability to adjust the pitch of the song has helped me move from thinking I was Alto to realizing I was a Mezzo!<cite>App Store, 4★</cite></blockquote>
+        <blockquote class="pos">I never thought I would be able to really sing because I had some issues with my voice in the past.<cite>App Store, 5★</cite></blockquote>
+        <h4 style="margin-top:12px">Трафик и ASO</h4><ul>
+        <li><span class="tag t-fact">факт</span>Подзаголовок «Much More Than Karaoke». В отзывах прямо пишут «увидел в TikTok» и «в рекламе не сказали, что платно».</li>
+        <li><span class="tag t-view">вывод</span>Отзывы часто пишут дети и подростки («I'm a kid»). TikTok-реклама приводит людей, которые платить не будут. Наш взрослый сегмент с ними почти не пересекается.</li></ul>
+      </div>
+    </div>
+  </details>
+
+  <details open>
+    <summary><h3>Trill</h3><span class="sub">«Duolingo для слуха» · жёсткий пейволл · активно тестирует цены</span></summary>
+    <div class="dbody">
+      <div><h4>Онбординг и пейволл</h4><ul>
+        <li><span class="tag t-fact">факт</span>Длинная анкета и вступительный тест («персональный план») → пейволл с триалом. Бесплатной версии фактически нет, хотя описание говорит «Free and Pro».</li>
+        <li><span class="tag t-fact">факт</span>В сторе заведено 10 подписок: годовая от $14.99 до $59.99, месячная от $4.99 до $12.99, недельная $9.99. Идут тесты цен.</li>
+        <li><span class="tag t-fact">факт</span>Focus Lock: блокирует TikTok и Instagram, пока не позанимаешься, и за ответы даёт «время на перерыв». Сильный крючок привычки.</li>
+      </ul></div>
+      <div><h4>Что ругают</h4>
+        <blockquote class="neg">They make you commit before trying it. Also, took 5 minutes just to get to that pay page. They ask a million questions for a fake "customized plan."<cite>App Store, 1★, 27.09.2026</cite></blockquote>
+        <blockquote class="neg">It doesn't actually do any real teaching. All lessons are basically just throwing tones at you randomly.<cite>App Store, 1★, 17.09.2026</cite></blockquote>
+        <blockquote class="neg">Maybe try finding a way to let people try for a week without having to enter payment information, so forgetful people like me would be more likely to actually try.<cite>App Store, 2★</cite></blockquote>
+        <blockquote class="neg">All sounds can only come out as notification sounds from the phone speaker, won't come out of connected Bluetooth headphones.<cite>App Store, 2★</cite></blockquote>
+      </div>
+      <div><h4>Что хвалят</h4>
+        <blockquote class="pos">Trill has given me a huge boost in confidence in my musical abilities.<cite>App Store, 4★</cite></blockquote>
+        <h4 style="margin-top:12px">Трафик и ASO</h4><ul>
+        <li><span class="tag t-fact">факт</span>Сайт trill.studio: «100,000+ musicians joined this spring», SEO-блог (perfect pitch, play by ear, «Ear Training for Singers»). Видеореклама в Facebook.</li>
+        <li><span class="tag t-fact">факт</span>Отзыв: «прогресс медленнее, чем у авторов, которые продвигают приложение» — значит, работают блогеры.</li>
+        <li><span class="tag t-fact">факт</span>На Android слаб: 5 000+ установок, 4,1★.</li>
+        <li><span class="tag t-view">вывод</span>Статья «для певцов» — первый шаг в нашу сторону. Пения у них нет, но следить стоит.</li></ul>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary><h3>SingTrue</h3><span class="sub">мёртв с 2016 · до сих пор №1 по «sing in tune» в App Store</span></summary>
+    <div class="dbody">
+      <div><h4>Модель</h4><ul>
+        <li><span class="tag t-fact">факт</span>Бесплатно + разовые покупки. «Жизни»: ошибся — теряешь жизнь, кончились — ждёшь или платишь. Жизни продаются даже после покупки All Access.</li>
+        <li><span class="tag t-fact">факт</span>Страница продукта переехала на musical-u.com. Сравнительные сайты уже пишут «SingTrue alternatives».</li>
+      </ul></div>
+      <div><h4>Что ругают</h4>
+        <blockquote class="neg">I'm getting 100% on these tasks and still being told I "lost a life" and to buy more.<cite>App Store, 1★</cite></blockquote>
+        <blockquote class="neg">Mic doesn't work for me and there's no settings section to choose for audio to go through bluetooth or speaker.<cite>App Store, 1★</cite></blockquote>
+      </div>
+      <div><h4>Что хвалят (язык нашей аудитории)</h4>
+        <blockquote class="pos">I always said "I can't carry a tune in a bucket" but I can!<cite>App Store, 5★</cite></blockquote>
+        <blockquote class="pos">Eliminates musical intimidation! … It's great to be able to practice completely alone and still get relevant feedback.<cite>App Store, 5★</cite></blockquote>
+        <p><span class="tag t-view">вывод</span>У SingTrue остались живые пользователи, а приложение брошено. Им можно предложить переход.</p>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary><h3>Singing Carrots</h3><span class="sub">ушли в ИИ-коуча · дорого · бесплатные веб-тесты для SEO</span></summary>
+    <div class="dbody">
+      <div><h4>Онбординг и пейволл</h4><ul>
+        <li><span class="tag t-fact">факт</span>Анкета на сайте: цель, возраст, и вопрос «сколько, по-вашему, стоят 3 месяца уроков?» с вариантами $100 / $300 / $500 / $1000+. Это якорь цены перед оплатой.</li>
+        <li><span class="tag t-fact">факт</span>Триала коуча нет, есть 30 дней на возврат. Тесты диапазона и слуха бесплатны.</li>
+        <li><span class="tag t-fact">факт</span>Позиционирование: «No judgment. Ever. The reason most people don't sing isn't talent — it's fear of being judged.»</li>
+      </ul></div>
+      <div><h4>Что ругают</h4>
+        <blockquote class="neg">Downloaded, filled out a long survey, then they asked for $750 for a year. To sing to an AI bot lol.<cite>App Store, 1★, 10.11.2026</cite></blockquote>
+        <blockquote class="neg">No demo or trial? Blindly trust them with $100–$300?<cite>App Store, 3★, 19.11.2026</cite></blockquote>
+        <blockquote class="neg">Glitchy, notes cut out, and doesn't pick up pitch well.<cite>App Store, 1★</cite></blockquote>
+      </div>
+      <div><h4>Что хвалят и трафик</h4>
+        <blockquote class="pos">It has helped make my pitch and intonation much more accurate, my range wider.<cite>App Store, 5★</cite></blockquote>
+        <ul><li><span class="tag t-fact">факт</span>singingcarrots.com/range-test стоит №3 в Google по «vocal range test». Блог со сравнениями цен курсов.</li>
+        <li><span class="tag t-view">вывод</span>Это наш план «бесплатный веб-тест → продукт», только с ценой в 3 раза выше. Наша $39.99 рядом с ними выглядит очень доступно.</li></ul>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary><h3>canta</h3><span class="sub">ближе всех по идее · бесплатно · пока без пользователей в США</span></summary>
+    <div class="dbody">
+      <div><h4>Что внутри</h4><ul>
+        <li><span class="tag t-fact">факт</span>Без аккаунта, без рекламы, бесплатно. 13 языков. Ноты читать не нужно.</li>
+        <li><span class="tag t-fact">факт</span>Называет причину ошибки: «стабильно ниже», «большие скачки даются хуже», «длинные ноты проседают к концу: кончается воздух», «правильная нота, но октавой ниже».</li>
+        <li><span class="tag t-fact">факт</span>Урок устроен как у педагога: дыхание, трель губами, мычание, техника дня, заминка. 3 уровня, 11 уроков, 12 упражнений.</li>
+      </ul></div>
+      <div><h4>Слабые места</h4><ul>
+        <li><span class="tag t-fact">факт</span>0 оценок в США за 3 месяца. Последняя версия добавила «рекомендации наших других приложений».</li>
+        <li><span class="tag t-fact">факт</span>В заметках к версии: «микрофон отключался в момент начала упражнения» — значит, у них было то же, что у всех.</li>
+        <li><span class="tag t-view">вывод</span>У canta нет затихающего гида, соло-замера и вирусной механики. Угроза в том, что «почерк ошибки» теперь бесплатен, и продавать его нельзя.</li>
+      </ul></div>
+      <div><h4>ASO</h4><ul>
+        <li><span class="tag t-fact">факт</span>Название «canta: learn to sing in tune», подзаголовок «Pitch trainer & vocal warm-ups». В выдаче App Store по «sing in tune» стоит 7-м.</li></ul></div>
+    </div>
+  </details>
+
+  <details>
+    <summary><h3>Yousician и Pitch Master</h3><span class="sub">ценовой ориентир и пример агрессивного пейволла</span></summary>
+    <div class="dbody">
+      <div><h4>Yousician</h4><ul>
+        <li><span class="tag t-fact">факт</span>$119.99/год за один инструмент, $179.99 за всё. Триал 7–14 дней.</li></ul>
+        <blockquote class="neg">They will not warn you in advance of autorenewing and charging you $200 in a year.<cite>App Store, 1★, 20.11.2026</cite></blockquote>
+        <blockquote class="neg">Just 2 little free lessons and then boom everything needs to be paid for.<cite>App Store, 1★</cite></blockquote>
+      </div>
+      <div><h4>Pitch Master</h4><ul>
+        <li><span class="tag t-fact">факт</span>909 оценок за 5 месяцев, 4,7★, #189 в Education. Триал 3 дня, недельная $6.99, годовая $39.99–49.99.</li></ul>
+        <blockquote class="neg">After initial "quiz", it asks you about signing up for a 3 day trial, and there's no way to exit out of the screen.<cite>App Store, 1★, 27.10.2026</cite></blockquote>
+        <p><span class="tag t-view">вывод</span>Жёсткий пейволл приносит деньги, несмотря на злые отзывы. Наша мягкая модель даст меньше конверсии в первый день. Это надо проверить, а не принимать на веру.</p>
+      </div>
+    </div>
+  </details>
+  </div>
+</section>
+
+<section>
+  <h2 class="col">Где ищут и кто там стоит</h2>
+  <div class="serp">
+    <div><span class="eyebrow">Google · vocal range test</span><ol>
+      <li>ToneGym</li><li>vocalrangetest.org</li><li>Singing Carrots</li><li>dictationdaddy.com</li><li>Vocal Refresh</li><li>singersai.in</li><li>VocalCheck</li><li>Reddit</li><li>SingMeter</li><li>YouTube</li></ol>
+      <p class="meta">9 из 10 мест заняты бесплатными тестами. Входной запрос нужен другой.</p></div>
+    <div><span class="eyebrow">Google · am i tone deaf test</span><ol>
+      <li>Harvard Music Lab</li><li>tonedeaftest.com</li><li>Sage Music</li><li>YouTube</li><li>anytospeech.com</li><li>30 Day Singer</li><li>NIH (NIDCD)</li><li>Reddit</li><li>pitchtest.app</li></ol>
+      <p class="meta">Почти все тесты только на слух. Петь просит только pitchtest.app, и то по желанию.</p></div>
+    <div><span class="eyebrow">App Store · sing in tune</span><ol>
+      <li>SingTrue (2016)</li><li>Nail the Pitch</li><li>Tone (2025)</li><li>Smule</li><li>Simply Sing</li><li>Unison (0 оценок)</li><li>canta (0)</li><li>Lala (2)</li><li>Learn to Sing – Perfect Pitch (2020)</li><li>Sing on Pitch (0)</li><li>PitchPop (3)</li></ol>
+      <p class="meta">Верх держат старые приложения и новички без оценок. Сюда реально попасть.</p></div>
+    <div><span class="eyebrow">App Store · tone deaf test</span><ol>
+      <li>Tone Deaf Test (969 оценок, 2016)</li><li>Sound Game</li><li>Tone</li><li>Simply Sing</li><li>Vocal Range Finder – Sing Whiz</li></ol>
+      <p class="meta">Лидер не обновлялся 10 лет. Тоже открыто.</p></div>
+    <div><span class="eyebrow">Google Play · sing in tune</span><ol>
+      <li>Vocal Coach: Sing in Tune (5 тыс.+)</li><li>Nail the Pitch (1 млн+)</li><li>Simply Sing (10 млн+)</li><li>Voloco</li><li>Riyaz</li><li>Pitchy (10 тыс.+)</li></ol>
+      <p class="meta">Первое место у приложения с 5 тыс. установок. Trill на Android почти нет.</p></div>
+    <div><span class="eyebrow">Сравнительные статьи</span>
+      <p style="margin-top:6px;font-size:.92rem">«Best singing apps 2026», «SingTrue alternatives», «Does Simply Sing cost money?» пишут сами конкуренты: myperfectpitch.app, Vocal Refresh, Vocal Habit, sawti.app, блог Singing Carrots. Попасть в эти таблицы недорого, и они ранжируются.</p></div>
+  </div>
+</section>
+
+<section class="col">
+  <h2>Что это меняет в наших решениях</h2>
+  <div class="decide">
+    <div class="dec"><div class="what">Веб-тест</div><div><span class="tag t-rev">пересмотреть</span>Не строить вход на «vocal range test»: там тесно. Главная страница теста «Am I tone deaf? Sing to find out»: 30 секунд пения → Соло-счёт → «ты не глухой, вот твоя цифра». Отдельные страницы под длинные запросы словами аудитории: «why can I sing along but not alone», «can't sing without the music». Диапазон оставить внутри теста как бонус, а не как продукт.</div></div>
+    <div class="dec"><div class="what">Онбординг</div><div><span class="tag t-ok">оставить</span>Пейволл после первой сессии, а не после анкеты, это прямой ответ на главную жалобу рынка. <span class="tag t-rev">добавить</span>Не больше 2–3 вопросов до первого звука. На экране пейволла показать «напомним за 2 дня до списания» и честный таймлайн триала. В рекламе и в сторе: «Free daily session. No card needed».</div></div>
+    <div class="dec"><div class="what">Цены</div><div><span class="tag t-ok">оставить</span>$7.99/мес и $39.99/год. $79.99 навсегда: ни у кого из шести нет, это аргумент против «подписочной ловушки». <span class="tag t-rev">добавить</span>Триал и на месячном, не только на годовом (за это ругают Simply Sing). С первого дня завести 2–3 цены годовой для теста ($29.99 / $39.99 / $49.99), как делает Trill. Недельную подписку не вводить: она противоречит обещанию «30 дней».</div></div>
+    <div class="dec"><div class="what">MVP</div><div><span class="tag t-ok">оставить</span>Калибровку задержки и защиту от октавы. Без «жизней» (SingTrue за них ненавидят). <span class="tag t-rev">добавить</span>Экран проверки микрофона перед сессией и подсказку про режим микрофона iPhone и AirPods. Ошибку октавы показывать дружелюбно: «нота верная, октавой ниже — засчитано». <span class="tag t-view">вывод</span>«Почерк ошибки» не продавать: canta отдаёт его бесплатно.</div></div>
+    <div class="dec"><div class="what">Позиционирование</div><div><span class="tag t-ok">подтверждено</span>«Пой чисто без подсказки» никто не занял. <span class="tag t-rev">пересмотреть</span>Режим «стесняюсь» не выносить в главное: «No judgment» уже говорит Singing Carrots. Не обещать песни: у Simply Sing ругают короткие версии и маленький выбор, а у нас песен ещё меньше. Говорить «тренажёр», а не «караоке».</div></div>
+    <div class="dec"><div class="what">Стор (ASO)</div><div><span class="tag t-view">вывод</span>Основные слова: sing in tune, tone deaf, learn to sing, pitch, vocal coach. Пример: «Hum: Sing in Tune Solo» с подзаголовком «Tone deaf? Train your ear & voice». Просить оценку после первого спетого соло, а не после теста (как Simply Sing, только честнее).</div></div>
+    <div class="dec"><div class="what">Каналы роста</div><div><span class="tag t-view">вывод</span>1) Страница «SingTrue alternative» и заявки в сравнительные статьи, это дёшево. 2) Ролики «с гидом / соло» у блогеров, как у Trill. 3) Facebook и Instagram под взрослых 25–45; TikTok-реклама, судя по Simply Sing, приводит подростков, которые не платят. 4) Android не откладывать надолго: там «sing in tune» почти пустой. 5) Механика вроде Focus Lock у Trill (заниматься, чтобы открыть соцсети) — кандидат на v2.</div></div>
+  </div>
+</section>
+
+<section class="col">
+  <div class="limits">
+    <h3 style="margin-bottom:8px">Что проверить не удалось</h3>
+    <ul>
+      <li>Цифры трафика и ключевых слов из Semrush: на аккаунте закончились API-единицы. Выдачу Google и сторов смотрел напрямую, без объёмов.</li>
+      <li>Число скачиваний и выручку. Сторы их не показывают, нужен Sensor Tower или Appfigures.</li>
+      <li>Онбординги я не проходил сам: шаги восстановлены по описаниям в сторах и десяткам отзывов. Скриншоты пейволлов можно снять следующим шагом.</li>
+      <li>Цены Singing Carrots взяты из их блога и двух сравнительных сайтов (на странице /pricing ошибка 404). Цифру $750/год назвал пользователь в отзыве.</li>
+      <li>Отзывы Google Play собраны только по Simply Sing; у остальных Android-версии маленькие или их нет.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="col">
+  <h2>Источники</h2>
+  <ul class="src">
+    <li><a href="https://apps.apple.com/us/app/simply-sing-my-singing-app/id1592900217" target="_blank" rel="noopener">Simply Sing — App Store</a></li>
+    <li><a href="https://play.google.com/store/apps/details?id=com.hellosimply.simplysingdroid" target="_blank" rel="noopener">Simply Sing — Google Play</a></li>
+    <li><a href="https://apps.apple.com/us/app/trill-ear-training-game/id6742758221" target="_blank" rel="noopener">Trill — App Store</a></li>
+    <li><a href="https://play.google.com/store/apps/details?id=com.trill.studio" target="_blank" rel="noopener">Trill — Google Play</a></li>
+    <li><a href="https://trill.studio/" target="_blank" rel="noopener">trill.studio</a></li>
+    <li><a href="https://apps.apple.com/us/app/singtrue-learn-to-sing-in-tune-pitch-perfect/id914239183" target="_blank" rel="noopener">SingTrue — App Store</a></li>
+    <li><a href="https://www.musical-u.com/apps/singtrue/" target="_blank" rel="noopener">SingTrue на Musical U</a></li>
+    <li><a href="https://apps.apple.com/us/app/singing-carrots-ai-vocal-coach/id6776270059" target="_blank" rel="noopener">Singing Carrots — App Store</a></li>
+    <li><a href="https://singingcarrots.com/" target="_blank" rel="noopener">singingcarrots.com (анкета)</a></li>
+    <li><a href="https://singingcarrots.com/blog/best-online-singing-courses-prices-2026-updated-guide/" target="_blank" rel="noopener">Singing Carrots: цены курсов 2026</a></li>
+    <li><a href="https://vocalhabit.com/learn/singing-apps-compared" target="_blank" rel="noopener">Vocal Habit: сравнение цен</a></li>
+    <li><a href="https://apps.apple.com/us/app/id6799558463" target="_blank" rel="noopener">canta — App Store</a></li>
+    <li><a href="https://apps.apple.com/us/app/yousician-learn-play-guitar/id959883039" target="_blank" rel="noopener">Yousician — App Store</a></li>
+    <li><a href="https://apps.apple.com/us/app/id6778828065" target="_blank" rel="noopener">Pitch Master — App Store</a></li>
+    <li><a href="https://www.myperfectpitch.app/blog/best-singing-apps" target="_blank" rel="noopener">myperfectpitch.app: best singing apps</a></li>
+    <li><a href="https://sawti.app/learn-to-sing/apps/" target="_blank" rel="noopener">sawti.app: сравнение</a></li>
+    <li><a href="https://vocalrefresh.com/alternatives/simply-sing" target="_blank" rel="noopener">Vocal Refresh: Does Simply Sing cost money?</a></li>
+    <li><a href="https://www.themusiclab.org/quizzes/td" target="_blank" rel="noopener">Harvard Music Lab: tone-deafness test</a></li>
+    <li><a href="https://www.tonegym.co/tool/item?id=vocal-range-test-tool" target="_blank" rel="noopener">ToneGym: vocal range test</a></li>
+    <li><a href="https://pitchtest.app/tone-deaf-test/" target="_blank" rel="noopener">pitchtest.app: tone deaf test</a></li>
+  </ul>
+  <p class="meta">Отзывы App Store: сортировки «most critical» и «most helpful», по 10–20 на приложение. Google Play: 2★ и 3★ Simply Sing, 25 штук. Выдача: Google (США) и поиск App Store / Google Play (США) на 28.11.2026.</p>
+</section>
+
+</div>
+
+</body></html>
