@@ -9,7 +9,7 @@
 <meta property="og:description" content="The singer stops. You sing it home.">
 <meta property="og:image" content="https://pavelbelov92.github.io/shatter-lab-/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap">
 <style>
 :root{--g:#ff5c93;--stage:#141414;--rig:#1d1d1d;--rig2:#262626;--line:#353535;--chalk:#fff;--dim:#9b9b9b;--ink:#141414;--silence:#262626;
 --display:"Archivo","Arial Narrow",system-ui,sans-serif;--body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;--light:#eceae5;--sil2:#343434;color-scheme:dark}
@@ -449,6 +449,112 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #s-sum .linkrow{display:flex;justify-content:center;gap:4px;flex-wrap:nowrap}
 #s-sum .linkrow .link{width:auto;font-weight:600;font-size:14px;padding:12px 7px 4px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.lyr .box.fill,.play.hot .flood,.status .cd i{animation:none}.wecho div{animation:none;opacity:var(--o,.4)}.glow i,.play.hit .glow i{animation:none;opacity:var(--o,.6)}}
+/* ===== 30.11 every venue its own world, the hit bursts, the word leans with your voice, fans, the wall ===== */
+.lyr .box,.lyr .box:not(.fill){transform:translateY(var(--lift,0px)) rotate(calc(var(--tilt0,0deg) + var(--tilt,0deg))) scaleY(var(--sy,1))}
+.lyr .box.fill{--tilt:0deg;--lift:0px}
+.play .vdeco{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.play .vdeco>*{position:absolute}
+.play .burst{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+.burst .bflash{position:absolute;inset:0;background:#fff;opacity:0;animation:bflash .34s ease-out forwards}
+@keyframes bflash{0%{opacity:.92}100%{opacity:0}}
+.burst .bring{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid currentColor;opacity:0;animation:bring .9s cubic-bezier(.16,1,.3,1) var(--d,0s) forwards}
+@keyframes bring{0%{transform:scale(.6);opacity:.85}100%{transform:scale(var(--k,16));opacity:0}}
+.burst .bletters{position:absolute;white-space:pre;transform-origin:left top;text-transform:uppercase}
+.burst .bletters span{display:inline-block;animation:bfly .74s cubic-bezier(.2,.9,.25,1) both}
+@keyframes bfly{0%{transform:none}32%{transform:translate(var(--tx),var(--ty)) rotate(var(--r)) scale(var(--s,1))}100%{transform:none}}
+#vlyr.bhide .box,#lyric.bhide .box{visibility:hidden}
+.play .fanpop{position:absolute;left:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 136px);z-index:7;pointer-events:none;text-align:left;font-family:var(--display);text-transform:uppercase;font-variation-settings:"wght" 950,"wdth" 125,"opsz" 144;font-size:24px;line-height:1;opacity:0}
+.play .fanpop small{display:block;font-family:var(--mono);font-variation-settings:normal;font-size:11px;letter-spacing:.06em;margin-top:4px;opacity:.8}
+.play .fanpop.on{animation:fanE 2.4s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes fanE{0%{opacity:0;transform:translateY(14px) scale(.8)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+.play .rare{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#ffe600;color:#111;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .18s}
+.play .rare.on{opacity:1;pointer-events:auto}
+.rare::before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.38) 0 8deg,transparent 8deg 20deg);animation:spin 9s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.rare>*{position:relative}
+.rare .label{color:#111;opacity:.8}
+.rare .rt{font-family:var(--display);text-transform:uppercase;font-variation-settings:"wght" 1000,"wdth" 60,"opsz" 144;font-size:clamp(70px,24vw,104px);line-height:.84;margin:12px 18px 0;text-wrap:balance}
+.rare .rs{font-size:16px;margin:14px 30px 0;max-width:22em}
+.rare .rcard{margin-top:26px;width:150px;height:200px;background:#111;color:#ffe600;transform:rotate(-6deg);padding:14px;text-align:left;box-shadow:10px 10px 0 var(--g);font-family:var(--display);text-transform:uppercase;font-variation-settings:"wght" 1000,"wdth" 50,"opsz" 144;font-size:34px;line-height:.9;display:flex;flex-direction:column}
+.rare .rcard small{margin-top:auto;font-family:var(--mono);font-variation-settings:normal;font-size:10px;line-height:1.3;color:#fff}
+.rare.on .rt{animation:rareIn .5s cubic-bezier(.2,1.6,.4,1)}.rare.on .rcard{animation:rareCard .6s cubic-bezier(.2,1.4,.4,1) .12s both}
+@keyframes rareIn{0%{transform:scale(2.2);opacity:0}100%{transform:none;opacity:1}}
+@keyframes rareCard{0%{transform:rotate(-30deg) translateY(160px);opacity:0}100%{transform:rotate(-6deg);opacity:1}}
+/* GARAGE: a photocopied zine. Paper grain, tape, a halftone blot, the word cut out a little crooked */
+#phone[data-v="garage"] .play{--tilt0:-2deg}
+#phone[data-v="garage"] .play.turn,#phone[data-v="garage"] .play.miss,#phone[data-v="garage"] .play.close{background:#ece8df!important}
+#phone[data-v="garage"] .play .vdeco::after{content:"";position:absolute;inset:0;opacity:.3;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.3 -.25'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>")}
+.vdeco .tape{width:110px;height:30px;background:rgba(255,236,120,.72);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.vdeco .ht{width:300px;height:300px;border-radius:50%;background:radial-gradient(currentColor 30%,transparent 33%) 0 0/9px 9px;opacity:.22;-webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%)}
+/* BAR: a neon sign on a dark brick wall. Your voice lights the tube; a hit makes it blaze */
+#phone[data-v="bar"] .play:not(.hit){background:radial-gradient(120% 70% at 50% 42%,#2a0d18,#0b0407 72%)!important;color:#ffe6f1!important}
+#phone[data-v="bar"] .play .vdeco::before{content:"";position:absolute;inset:0;opacity:.1;background:linear-gradient(#000 2px,transparent 2px) 0 0/100% 34px,linear-gradient(90deg,#000 2px,transparent 2px) 0 0/68px 34px}
+#phone[data-v="bar"] .play:not(.hit) .lyr .box{color:#fff;text-shadow:0 0 5px var(--g),0 0 16px var(--g),0 0 44px var(--g)}
+#phone[data-v="bar"] .play.turn .lyr .box{text-shadow:0 0 calc(2px + 6px * var(--lit,0)) var(--g),0 0 calc(4px + 22px * var(--lit,0)) var(--g),0 0 calc(8px + 60px * var(--lit,0)) var(--g);opacity:calc(.55 + .45 * var(--lit,0))!important}
+#phone[data-v="bar"] .play:not(.hit) .lyr .w{text-shadow:0 0 12px var(--g)}
+#phone[data-v="bar"] .play.turn .status{color:#fff!important;text-shadow:0 0 14px var(--g)}
+#phone[data-v="bar"] .play.hit .lyr .box{text-shadow:0 0 18px rgba(255,255,255,.7)}
+/* CLUB: black room, lasers on the beat, the word splits into cyan and magenta */
+#phone[data-v="club"] .play:not(.hit){background:#050505!important;color:#fff!important}
+#phone[data-v="club"] .play .vdeco::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 4px)}
+#phone[data-v="club"] .play:not(.hit) .lyr .box{text-shadow:calc(-3px - 6px * var(--lit,.6)) 0 0 #00f0ff,calc(3px + 6px * var(--lit,.6)) 0 0 #ff0060}
+#phone[data-v="club"] .play.hit .lyr .box{text-shadow:-7px 0 0 rgba(0,240,255,.7),7px 0 0 rgba(255,0,96,.7)}
+#phone[data-v="club"] .play.turn .status{color:#3dff8b!important}
+.vdeco .laser{bottom:-30px;left:50%;width:3px;height:140%;transform-origin:50% 100%;background:linear-gradient(transparent,var(--lc,#3dff8b));filter:drop-shadow(0 0 5px var(--lc,#3dff8b));opacity:.75;animation:laser calc(var(--beat,.5s) * 4) ease-in-out infinite alternate}
+@keyframes laser{from{transform:rotate(var(--a0))}to{transform:rotate(var(--a1))}}
+#phone[data-v="club"] .play.hit .vdeco .laser{animation-duration:calc(var(--beat,.5s) * 1);opacity:1}
+/* THEATER: red velvet, one warm spotlight, the line in italic serif. Quiet and grand after the club */
+#phone[data-v="theater"] .play:not(.hit){background:repeating-linear-gradient(90deg,#5a0612 0 22px,#3e030b 22px 44px)!important;color:#ffdcb4!important}
+#phone[data-v="theater"] .play:not(.hit) .vdeco::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 30% at 50% 26%,rgba(255,226,180,calc(.32 + .3 * var(--lit,.5))),rgba(255,200,130,.12) 60%,transparent 80%);transition:background .2s}
+#phone[data-v="theater"] .play:not(.hit) .lyr .w,#phone[data-v="theater"] .play .np,#phone[data-v="theater"] .play:not(.hit) .verdict .disp{font-family:"Instrument Serif",Georgia,serif;font-style:italic;text-transform:none;font-variation-settings:normal;font-weight:400;letter-spacing:0}
+#phone[data-v="theater"] .play:not(.hit) .lyr .w{font-size:1.1em}
+#phone[data-v="theater"] .play:not(.hit) .lyr .box{color:#fff3e2;text-shadow:0 0 calc(8px + 30px * var(--lit,.5)) rgba(255,190,110,.75)}
+#phone[data-v="theater"] .play.turn .status{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-variation-settings:normal;font-weight:400;text-transform:lowercase;font-size:clamp(40px,13vw,56px);color:#ffdcb4!important}
+/* ARENA: a giant LED wall, the crowd's phone lights below. The finale is purple */
+#phone[data-v="arena"] .play:not(.hit){background:radial-gradient(80% 55% at 50% 34%,#7b2cff,#2a0a6e 62%,#07021a)!important;color:#fff!important}
+#phone[data-v="arena"] .play:not(.hit) .vdeco::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,transparent 42%,#07021a 56%) 0 0/7px 7px;opacity:.9}
+#phone[data-v="arena"] .play:not(.hit) .lyr .box{text-shadow:0 0 calc(10px + 40px * var(--lit,.5)) rgba(200,160,255,.9)}
+.vdeco .crowd{left:-10px;right:-10px;bottom:0;height:130px;background:radial-gradient(26px 32px at 20px 100%,#05010f 98%,transparent) 0 100%/42px 110px repeat-x,radial-gradient(30px 38px at 20px 100%,#05010f 98%,transparent) 18px 100%/48px 140px repeat-x}
+.vdeco .ph{width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 7px #fff;animation:glowSway var(--w,2.4s) ease-in-out var(--d,0s) infinite alternate}
+#phone[data-v="arena"] .play.hit .vdeco .ph{animation:glowHop var(--beat,.5s) cubic-bezier(.2,.7,.3,1) infinite}
+#phone[data-v] .play.turn .lyr .box{box-shadow:none!important}
+#phone:is([data-v="bar"],[data-v="club"],[data-v="arena"]) .play:not(.hit) :is(.lyr .box,.lyr .w,.status,.verdict){color:#fff!important}
+#phone:is([data-v="bar"],[data-v="club"],[data-v="theater"],[data-v="arena"]) .play.turn .status{color:#fff!important}
+#phone[data-v="club"] .play.turn .status{color:#3dff8b!important}
+#phone[data-v="theater"] .play.turn .status{color:#ffdcb4!important}
+/* the dark rooms: buttons and small text read light on dark */
+#phone:is([data-v="bar"],[data-v="club"],[data-v="theater"],[data-v="arena"]) .play:not(.hit) .pill{background:#f7f7f5!important;color:#111!important}
+#phone:is([data-v="bar"],[data-v="club"],[data-v="theater"],[data-v="arena"]) .play:not(.hit) .link{color:inherit}
+#phone:is([data-v="bar"],[data-v="club"],[data-v="theater"],[data-v="arena"]) .play.turn .status{animation:singnow 1s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.burst *,.play .fanpop.on,.rare::before,.rare.on .rt,.rare.on .rcard,.vdeco .laser,.vdeco .ph{animation:none!important}.play .fanpop.on{opacity:1}}
+/* home: your fans and your wall of posters (for anyone who has landed a line) */
+.home{flex:1;display:flex;flex-direction:column;padding:18px 0 10px}
+.home .fansn{font-family:var(--display);font-variation-settings:"wght" 1000,"wdth" 60,"opsz" 144;font-size:clamp(84px,30vw,128px);line-height:.82;letter-spacing:-.02em;margin-top:6px}
+.home .fsub{font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-top:8px;opacity:.85}
+.home .wlabel{margin-top:22px}
+.wall{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.wall i{display:flex;flex-direction:column;aspect-ratio:3/4;padding:7px;font-style:normal;font-family:var(--display);text-transform:uppercase;font-variation-settings:"wght" 1000,"wdth" 50,"opsz" 144;font-size:clamp(13px,4vw,16px);line-height:.9;color:var(--pc,#fff);background:var(--pb,#111);overflow:hidden;overflow-wrap:anywhere;transform:rotate(var(--rot,0deg));box-shadow:0 0 0 2px var(--on)}
+.wall i small{margin-top:auto;font-family:var(--mono);font-variation-settings:normal;font-size:8px;line-height:1.2;letter-spacing:.04em;opacity:.85}
+.wall i.gold{background:linear-gradient(135deg,#ffe600,#ff9a00);color:#111;box-shadow:inset 0 0 0 2px #111}
+.wall i.rp{background:#ffe600;color:#111;box-shadow:4px 4px 0 #111}
+.wall i.empty{background:none;border:2px dashed currentColor;opacity:.35}
+.wall i.new{animation:wallIn .6s cubic-bezier(.2,1.5,.4,1)}
+@keyframes wallIn{from{transform:scale(1.6) rotate(-12deg);opacity:0}}
+.tmrw{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;margin-top:18px;text-align:left}
+.tmrw>button{width:44px;height:44px;border-radius:50%;background:var(--on);color:var(--g);display:grid;place-items:center}
+.tmrw>button svg{width:16px;height:16px}
+.tmrw b{display:block;font-size:15px;font-variation-settings:"wght" 750,"wdth" 100,"opsz" 14}
+.tmrw small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;opacity:.8;margin-top:2px}
+.tmrw .rem{width:auto;height:auto;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;font-size:13px;padding:0;margin-top:4px;font-weight:600;display:inline}
+.tmrw.playing>button{animation:pulse .8s infinite}
+#s-sum .sumfans{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin:8px 0 0;opacity:.9}
+.cover{position:absolute;inset:0;z-index:25;background:#16161a;color:#f7f7f5;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 60px) 22px calc(env(safe-area-inset-bottom,0px) + 22px)}
+.cover .c1,.cover .c2{font-family:var(--display);text-transform:uppercase;font-variation-settings:"wght" 1000,"wdth" 60,"opsz" 144;line-height:.88;font-size:clamp(52px,17vw,70px)}
+.cover .c2{color:#3dff8b;margin-top:14px}
+.cover .pill{background:#3dff8b!important;color:#111!important}
+.cover .link{color:#f7f7f5}
+.daily .tmrw{margin-top:16px}
+.play.miss #vlyr .box.fill,.play.close #vlyr .box.fill{--tilt:var(--mt,0deg)}
 </style>
 </head>
 <body>
@@ -456,16 +562,34 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 
   <!-- LANDING (one tap on Play starts the music) -->
   <section class="scr field" id="s-land">
-    <div class="brand"><span>Sing It Home</span><span>Free · 2 min</span></div>
+    <div class="brand"><span>Sing It Home</span><span id="brandR">Free · 2 min</span></div>
     <div class="hero">
       <div class="label" style="margin-bottom:14px">For people who think they can't sing</div>
       <h1 class="disp hd">The singer stops. You sing it home.</h1>
       <p class="lead">A track plays, the singer stops before the last word, and you sing it. Land it and the band comes back with your voice.</p>
     </div>
+    <div class="home" id="home" hidden>
+      <div class="label">Your fans</div>
+      <div class="fansn" id="homeFans">0</div>
+      <div class="fsub" id="homeSub"></div>
+      <div class="label wlabel" id="wallL">Your wall</div>
+      <div class="wall" id="wall"></div>
+      <div class="tmrw" id="homeTmrw" hidden></div>
+    </div>
     <button class="pill ink" id="btnPlay"><span id="playTxt">Play</span> <svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px"><path d="M7 4l13 8-13 8z"/></svg></button>
     <button class="pill line" id="btnDaily">Today's Drop</button>
     <p class="fine">Sound on. The mic listens only on your turn. Nothing is recorded or uploaded. Humming counts.</p>
   </section>
+
+  <div class="cover" id="cover" hidden>
+    <div class="label" style="color:#f7f7f5" id="coverL"></div>
+    <div class="c1">You missed yesterday.</div>
+    <div class="c2">The band covered for you.</div>
+    <p class="lead" style="color:#bbb" id="coverP"></p>
+    <div class="grow"></div>
+    <button class="pill" id="btnCoverGo">Sing today's Drop</button>
+    <button class="link" id="btnCoverX">Later</button>
+  </div>
 
   <!-- HUM -->
   <section class="scr silent" id="s-hum" hidden>
@@ -480,6 +604,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 
   <!-- PLAY -->
   <section class="scr play" id="s-play" hidden>
+    <div class="vdeco" id="vdeco" aria-hidden="true"></div>
     <div class="flood" aria-hidden="true"></div>
     <div class="glow" id="glow" aria-hidden="true"></div>
     <div class="slv" id="slv" aria-hidden="true"></div>
@@ -498,6 +623,9 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
       </svg>
     </div>
     <div class="wecho" id="wecho" aria-hidden="true"></div>
+    <div class="burst" id="burst" aria-hidden="true"></div>
+    <div class="fanpop" id="fanpop" aria-live="polite"></div>
+    <div class="rare" id="rare"><div class="label" id="rareL">Rare · 1 in 12 nights</div><div class="rt" id="rareT">Crowd surf!</div><p class="rs" id="rareS"></p><div class="rcard" id="rareC"></div></div>
     <div class="stamp" id="stamp">ENCORE</div>
     <div class="headliner" id="headliner"><div><div class="label">Last line of the night</div><div class="disp">Headliner</div></div></div>
     <div class="controls" id="pnow"><div class="meter" aria-hidden="true"><span id="vmeter"></span></div><div class="status" id="pstatus">Don't sing yet</div><button class="link" id="btnSkip" style="padding:8px" hidden>Skip this line</button></div>
@@ -516,6 +644,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="venue" id="sumVenue">Garage</div>
     <div class="biglights" id="biglights"></div>
     <h2 class="disp d1" id="sumH">4 of 5 home</h2>
+    <p class="sumfans" id="sumFans" hidden></p>
     <p class="lead" id="sumP">You sang it with no singer to lean on.</p>
     <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small><div class="opts"><div class="seg" id="bestMode" role="group" aria-label="Play version"><button data-m="band" class="on">With band</button><button data-m="solo">Just me</button></div></div></div></div>
     <div class="tourline" id="sumTour" aria-label="The tour"></div>
@@ -573,6 +702,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="tries" id="dTries" aria-label="Your tries"></div>
     <p class="lead" id="dP"></p>
     <p class="dstat" id="dStat"></p>
+    <div class="tmrw" id="dTmrw" hidden></div>
     <div class="grow" style="min-height:24px"></div>
     <div class="stack">
       <button class="pill" id="btnDShare">Share today's card</button>
@@ -1363,7 +1493,7 @@ const EARLY = 0.15; // the singer stops this much before your beat, so the speak
 let roundDropT = 0, closeRetry = false, encoreCount = 0, goldsEver = 0, best = null, track = [], provisional = false;
 try { encoreCount = +(SIH.ls("sih-encores") || 0); goldsEver = +(SIH.ls("sih-golds") || 0); } catch (e) {}
 function startSet() { mode = "tour"; setNo = Math.min(setNo, FLAT.length - 1); if (!unlocked(spot().vi)) setNo = 0; // a locked venue sends you back to the Garage
-  setList = pickSet(); setI = 0; res = []; streak = 0; missRow = 0; best = null; chClip = null; loadRoom(); setHall(); glow(false); SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
+  setList = pickSet(); setI = 0; res = []; streak = 0; missRow = 0; best = null; chClip = null; loadRoom(); setHall(); glow(false); setVenue(venueOf().id); nightsMark(); tonightFans = 0; rareThisSet = false; wallTok++; SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
   if (setNo === 0) return startRound(false);
   const p = spot(), V = venueOf(); setG(P[setList[0]] ? P[setList[0]].g : "pop", P[setList[0]] ? P[setList[0]].t : null); setStage(""); $("cue").hidden = true; $("verdict").hidden = true; $("pafter").hidden = true; $("pnow").hidden = true; lights(false);
   $("band").hidden = true; $("ptitle").textContent = P[setList[0]] ? P[setList[0]].t : ""; $("psub").textContent = V.n; // the first song's name, not a leftover
@@ -1453,7 +1583,7 @@ function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one wor
 function lightWord(i) { [...$("lyric").querySelectorAll(".w")].forEach((el, k) => el.classList.toggle("on", k <= i)); }
 function beatVars() { const st = $("s-play").style, T = phrase && phrase.audio && AUD[phrase.audio.id] ? grooveFor(phrase.audio).T : BEAT; // after a hit the word rocks on the beat, a little harder with every hit in a row
   st.setProperty("--beat", T.toFixed(3) + "s"); st.setProperty("--bk", (1.018 + 0.008 * Math.min(4, streak)).toFixed(3)); }
-function fillBoxes(on) { vType = 0; if ($("vmeter")) $("vmeter").style.transform = "scaleX(0)"; $("lyric").querySelectorAll(".box").forEach(b => { if (!b.classList.contains("multi")) b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
+function fillBoxes(on) { vType = 0; unlean(); $("s-play").style.setProperty("--lit", on ? 1 : 0.5); if ($("vmeter")) $("vmeter").style.transform = "scaleX(0)"; $("lyric").querySelectorAll(".box").forEach(b => { if (!b.classList.contains("multi")) b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
 function slotKind() { if (mode === "daily") return "Daily Drop"; if (isHeadliner()) return "Headliner"; const S = spot().S, id = curId(); return id === S.line ? "Line" : "Quick drop"; }
 function startRound(again) {
   const cid = curId();
@@ -1534,12 +1664,13 @@ function startListen() {
 // Elastic: the word you sing gets heavier and wider as your voice settles on the note (presentation only; judging is untouched)
 let vType = 0;
 function voiceType(fr, tgs) {
-  let v = 0; tgs = tgs || target;
-  if (fr && fr.voiced && tgs && tgs.length) { const tg = tgs[Math.min(tgs.length - 1, seg.notes.length)], d = ((((fr.cents - tg) % 1200) + 1800) % 1200) - 600; v = 0.35 + 0.65 * Math.max(0, 1 - Math.abs(d) / 300); }
+  let v = 0, dd = null; tgs = tgs || target;
+  if (fr && fr.voiced && tgs && tgs.length) { const tg = tgs[Math.min(tgs.length - 1, seg.notes.length)], d = ((((fr.cents - tg) % 1200) + 1800) % 1200) - 600; dd = d; v = 0.35 + 0.65 * Math.max(0, 1 - Math.abs(d) / 300); }
+  leanWord(dd);
   vType += (v - vType) * (v > vType ? 0.22 : 0.06);
   const w = Math.round(220 + 780 * vType), wd = Math.round(30 + 121 * vType);
   $("lyric").querySelectorAll(".box").forEach(b => { b.style.fontVariationSettings = '"wght" ' + w + ', "wdth" ' + wd + ', "opsz" 144'; });
-  const vm = $("vmeter"); if (vm) vm.style.transform = "scaleX(" + vType.toFixed(3) + ")";
+  const vm = $("vmeter"); if (vm) vm.style.transform = "scaleX(" + vType.toFixed(3) + ")"; $("s-play").style.setProperty("--lit", vType.toFixed(3));
 }
 function onListenFrame(t, fr) {
   const n = target.length, closed = seg.notes, live = seg.live(), el = t - listenT0;
@@ -1596,6 +1727,7 @@ function finishRound(j, cand) {
     const encore = isHeadliner() && (j.gold || curSet().every((_, k) => k === setI || (res[k] && res[k] !== "m"))); // earned: a gold Headliner or a perfect set
     const info = { gold: j.gold, streak, level: bandLevel(), phrase, judge: j, t: tHit, encore, onBeat: !!phrase.audio, sungMidi: target[target.length - 1] / 100 + j.shift / 100 };
     FX.hit(api(), info);
+    const fg = addFans(fansFor(j.gold, streak, isHeadliner())), rr = rollRare(info), rareMs = rr ? showRare(rr, tHit) : 0;
     const score = (j.gold ? 3 : 2) + streak + (isHeadliner() ? 2 : 0);
     if (!best || score >= best.score) best = { score, id: curId(), voice: lastVoice, gold: j.gold, level: bandLevel(), streak, per: j.per.map(p => p.off), shift: j.shift };
     atAudio(tHit, () => {
@@ -1611,8 +1743,9 @@ function finishRound(j, cand) {
       else if (streak >= 2) { $("vstreak").hidden = false; $("vstreak").textContent = streak + " in a row"; }
       showBand(joined);
       $("btnHear").textContent = "Hear my take"; $("pafter").hidden = false;
-      if (mode !== "daily" && $("vs").hidden) { const h = phrase.audio, tail = h ? (h.dur - h.tg[0][2]) * 1000 : 2600; autoNext(encore ? 5600 : Math.min(4800, Math.max(2600, tail + 400))); }
+      if (mode !== "daily" && $("vs").hidden) { const h = phrase.audio, tail = h ? (h.dur - h.tg[0][2]) * 1000 : 2600; autoNext((encore ? 5600 : Math.min(4800, Math.max(2600, tail + 400))) + rareMs); }
       wordEcho();
+      requestAnimationFrame(() => requestAnimationFrame(() => shatter([...$("vlyr").querySelectorAll(".box")].pop()))); later(() => fanPop(fg), 420);
     });
     if (encore) { encoreCount++; SIH.ls("sih-encores", encoreCount); SIH.track("encore", "shown"); atAudio(tHit + 2.6, () => { $("stamp").className = "stamp on"; $("vp").textContent = j.gold ? "Gold on the headliner. The room wants more." : "Five for five. One more, just for you."; }); }
     if (streak >= 2) FX.streak(api(), { n: streak });
@@ -1626,7 +1759,7 @@ function finishRound(j, cand) {
   if (close) {
     setStage("close"); showBand(-1);
     const off = j.worst.off;
-    $("vt").textContent = "So close"; $("vp").textContent = "Just a hair " + (off > 0 ? "high" : "low") + ". One more go, right now." + (keep ? " Your streak waits." : "");
+    $("vlyr").style.setProperty("--mt", (off > 0 ? -3 : 3) + "deg"); $("vt").textContent = "So close"; $("vp").textContent = "Just a hair " + (off > 0 ? "high" : "low") + ". One more go, right now." + (keep ? " Your streak waits." : "");
     $("btnHear").hidden = true; $("btnMoveOn").hidden = false; $("btnNext").textContent = "Try again now"; $("btnNext").dataset.mode = "close";
     SIH.track("round", "close");
     room("ooh", ctx.currentTime + 0.25, 0.4 * (0.7 + 0.3 * crowdK())); // so close: the room feels it with you
@@ -1647,6 +1780,8 @@ function finishRound(j, cand) {
   let txt = target.length > 1 ? ["The first", "The second", "The third"][w.i] + " note was " + amt + dir + ". " + fix : (amt ? amt[0].toUpperCase() + amt.slice(1) + dir : dir[0].toUpperCase() + dir.slice(1)) + ". " + fix;
   if (target.length > 1 && w.i > 0) { const need = target[w.i] - target[w.i - 1], got = notes[w.i].cents - notes[w.i - 1].cents; if (Math.sign(need) !== Math.sign(got) && Math.abs(got) > 50) txt = "That step goes " + (need > 0 ? "up" : "down") + ", you went " + (got > 0 ? "up" : "down") + "."; }
   $("vt").textContent = "Not quite"; $("vp").textContent = txt;
+  $("vlyr").style.setProperty("--mt", ((off > 0 ? -1 : 1) * Math.min(10, 3 + a / 60)).toFixed(1) + "deg"); // the word shows where you were: tipped up when high, sagging when low
+  $("vt").textContent = (off > 0 ? "↓ " : "↑ ") + (target.length > 1 ? "Not quite" : (a < 150 ? "A bit " : a < 350 ? "" : "Way ") + (a >= 150 && a < 350 ? (off > 0 ? "Lower" : "Higher") : (off > 0 ? "lower" : "higher")));
   $("btnNext").textContent = "Try again"; $("btnNext").dataset.mode = "again"; $("btnAgain").hidden = true; $("btnMoveOn").hidden = false; // the retry comes first, no shame
   hands();
   if (!phrase.audio) later(hearDiff, 700); // AI songs: the beat keeps going instead; "Hear the difference" is one tap away
@@ -1727,6 +1862,7 @@ function summary() {
   SIH.track("set", "done-" + home + "of" + n, { venue: V.id, set: p.si + 1 });
   $("sumLbl").textContent = (V.sets.length > 1 ? V.n + " · Set " + (p.si + 1) + " of " + V.sets.length : V.n) + " · " + posterDate(); $("bandName").value = bandName(); fitBand();
   $("sumH").textContent = home + " of " + n + " home";
+  wallFromSet(); $("sumFans").hidden = mode !== "tour" || !tonightFans; $("sumFans").textContent = "+" + fmt(tonightFans) + " fans this set · " + fmt(fansAll()) + " total";
   $("sumP").textContent = home === n ? "Every line. With no singer to lean on." : home >= 3 ? (gold ? gold + " of them gold. Your ear is better than you think." : "Your ear is better than you think.") : "The first set is the hardest. Your ear warms up fast.";
   $("sumLive").textContent = mode === "tour" ? "Live at the" : "Live"; $("sumVenue").textContent = mode === "tour" ? V.n : "Tonight"; // the venue is the hero: you played a gig there
   $("biglights").className = "biglights marks"; $("biglights").setAttribute("aria-label", home + " of " + n + " home"); $("biglights").innerHTML = res.map(r => '<i class="' + r + '" title="' + { g: "Gold", s: "Home", m: "Miss" }[r] + '"></i>').join(""); // one stroke per line: fat = gold, thin = miss
@@ -1967,7 +2103,7 @@ function chorusJudge(timeUp) {
   ch.bus.gain.setTargetAtTime(1, ctx.currentTime, 0.08); chorusLights(ch.k); fillBoxes(j.ok);
   $("tallytxt").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Missed it"; $("pstatus").classList.remove("cdn"); $("pstatus").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Keep going";
   $("syll").textContent = j.ok ? (ch.k === ch.d.length - 1 ? (ch.d[ch.k][1].includes(" ") ? "You finished the song." : "Now the singer brings it home with you.") : "The singer takes it back. Get ready.") : "Shake it off. The next one is coming.";
-  if (j.ok) { setStage("hit"); crash(ctx.currentTime + 0.02, master, 0.08); const nh = ch.res.filter(r => r !== "m").length; if (!room(nh >= 3 ? "whistle" : "cheer", ctx.currentTime + 0.05, roomVol(nh + 1), { max: 1.8 })) crowd(ctx.currentTime + 0.05, 1.6, (0.03 + 0.01 * nh) * crowdK()); if (navigator.vibrate) try { navigator.vibrate([18, 40, 120]); } catch (e) {} }
+  if (j.ok) { setStage("hit"); crash(ctx.currentTime + 0.02, master, 0.08); const nh = ch.res.filter(r => r !== "m").length; if (!room(nh >= 3 ? "whistle" : "cheer", ctx.currentTime + 0.05, roomVol(nh + 1), { max: 1.8 })) crowd(ctx.currentTime + 0.05, 1.6, (0.03 + 0.01 * nh) * crowdK()); if (navigator.vibrate) try { navigator.vibrate([18, 40, 120]); } catch (e) {} const fg = addFans(fansFor(j.gold, nh, false)); requestAnimationFrame(() => shatter([...$("lyric").querySelectorAll(".box")].pop(), true)); fanPop(fg); }
   else setStage("miss");
   later(() => { if (state === "chorus" && ch.k < ch.d.length - 1) { setStage(""); chorusLyric(ch.k + 1); fillBoxes(false); lightWord(-1); $("tallytxt").textContent = "Finale"; $("pstatus").textContent = "Don't sing yet"; } }, 1300);
 }
@@ -2116,7 +2252,7 @@ function dailyRun(mark) { // days in a row you played the Daily Drop (playing co
   let r = null; try { r = JSON.parse(SIH.ls("sih-drun") || "null"); } catch (e) {} r = r && r.n ? r : { last: 0, n: 0 }; const day = dayNo();
   if (mark && r.last !== day) { r = { last: day, n: r.last === day - 1 ? r.n + 1 : 1 }; SIH.ls("sih-drun", JSON.stringify(r)); if (r.n >= 2) SIH.track("daily", "run-" + Math.min(r.n, 7)); }
   return r.last === day || r.last === day - 1 ? r.n : 0; }
-function landing() { const d = dailyState(), p = spot(); $("playTxt").textContent = setNo > 0 || SIH.ls("sih-landed") ? "Play · " + TOUR[p.vi].n + (TOUR[p.vi].sets.length > 1 ? " " + (p.si + 1) : "") : "Play"; $("btnDaily").textContent = d.done ? "Today's Drop #" + d.day + " · " + d.tries.map(k => SQ[k]).join("") : "Today's Drop #" + d.day; setG("pop"); show("s-land"); }
+function landing() { const d = dailyState(), p = spot(); $("playTxt").textContent = setNo > 0 || SIH.ls("sih-landed") ? "Play · " + TOUR[p.vi].n + (TOUR[p.vi].sets.length > 1 ? " " + (p.si + 1) : "") : "Play"; $("btnDaily").textContent = d.done ? "Today's Drop #" + d.day + " · " + d.tries.map(k => SQ[k]).join("") : "Today's Drop #" + d.day; setG("pop"); show("s-land"); homeView(); }
 async function loadOne(id) { const h = AH.find(x => x.id === id); if (!h || AUD[id]) return !!AUD[id];
   try { const dec = b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no));
     const [bk, vo] = await Promise.all(["backing", "vocal"].map(k => fetch(AUDIO_BASE + h.f + "-" + k + ".mp3").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(dec)));
@@ -2130,12 +2266,12 @@ async function startDaily() {
   $("syll").textContent = "Sound on. Today's line is loading…"; $("tallytxt").textContent = "Daily Drop #" + d.day; $("lights").innerHTML = ""; $("roundno").textContent = "";
   measureRoom(async () => { const ok = await loadOne(dailyId()); state = "ready";
     if (!ok) { $("syll").textContent = "Couldn't load today's line. Check your connection and try again."; return later(landing, 2500); }
-    mode = "daily"; setList = [dailyId()]; setI = 0; res = []; streak = 0; missRow = 0; best = null; loadRoom(); setHall(); glow(false); SIH.track("daily", "start", { day: d.day }); startRound(false); }, 500);
+    mode = "daily"; setVenue(""); nightsMark(); tonightFans = 0; setList = [dailyId()]; setI = 0; res = []; streak = 0; missRow = 0; best = null; loadRoom(); setHall(); glow(false); SIH.track("daily", "start", { day: d.day }); startRound(false); }, 500);
 }
 function dailyAfter(kind, heard) { // called after every try in daily mode
   const d = dailyState(); if (d.done) return; if (heard) d.tries.push(kind === "c" ? "m" : kind);
   const won = kind === "g" || kind === "s", over = won || d.tries.length >= 3; d.done = over; saveDaily(d);
-  if (over) { dailyRun(true); SIH.track("daily", won ? "got" : "miss", { day: d.day, tries: d.tries.length, gold: kind === "g" });
+  if (over) { dailyRun(true); if (won) { const dp = P[dailyId()]; wallAdd({ t: dp.t, v: "Daily #" + d.day, c: colOf(dp.g, dp.t).c, g: kind === "g" ? 1 : 0 }); } SIH.track("daily", won ? "got" : "miss", { day: d.day, tries: d.tries.length, gold: kind === "g" });
     $("btnNext").textContent = "See today's result"; $("btnNext").dataset.mode = "daily"; $("btnMoveOn").hidden = true; $("btnAgain").hidden = true; return; }
   const left = 3 - d.tries.length; if (heard) $("vp").textContent += " " + left + (left === 1 ? " try" : " tries") + " left today.";
   $("btnMoveOn").hidden = false;
@@ -2153,7 +2289,7 @@ async function showDaily() {
   $("dTries").innerHTML = [0, 1, 2].map(i => '<i class="' + (d.tries[i] || "") + '"></i>').join("");
   $("dP").textContent = won ? (d.tries.length === 1 ? "First try." : "On try " + d.tries.length + " of 3.") : (d.tries.length >= 3 ? "Three tries, no luck. " : "") + "Tomorrow's line is a new one.";
   if (run >= 2) $("dP").textContent += " " + run + " days in a row.";
-  $("dStat").textContent = "Counting today's players…"; d.stat = null;
+  $("dStat").textContent = "Counting today's players…"; d.stat = null; tmrwCard($("dTmrw"));
   const st = await SIH.rpc("daily_stats", { p_day: d.day }); dailyStat = st;
   $("dStat").textContent = !st ? "" : !st.players ? "You're the first to finish today's line." : st.players < 10 ? st.got + " of " + st.players + " players got it so far today." : Math.round(100 * st.got / st.players) + "% got it today.";
 }
@@ -2166,10 +2302,128 @@ $("btnDShare").onclick = () => { const d = dailyState(), last = d.tries[d.tries.
 $("btnDTour").onclick = () => { mode = "tour"; if (ctx) { SIH.track("play", "from-daily"); return startSet(); } $("btnPlay").click(); };
 $("lnkDBack").onclick = e => { e.preventDefault(); landing(); };
 if (TQ.has("daily")) { const l = document.querySelector("#s-land .lead"); if (l) l.textContent = "Today's line is the same for everyone. Three tries to sing the last word home. Free, every day."; }
+// ---------- 30.11: every venue its own world, the hit bursts, the word leans with your voice ----------
+const REDUCED = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
+function setVenue(v) { // garage | bar | club | theater | arena, or "" for the Daily Drop (the plain look)
+  const ph = $("phone"); if (ph.dataset.v === v) return; ph.dataset.v = v; const d = $("vdeco"); d.textContent = ""; if (!v) return;
+  const add = (cls, css) => { const e = document.createElement("i"); e.className = cls; e.style.cssText = css; d.appendChild(e); return e; };
+  if (v === "garage") { add("tape", "top:22%;left:-14px;transform:rotate(-14deg)"); add("tape", "top:58%;right:-10px;transform:rotate(9deg)"); add("ht", "right:-90px;bottom:16%"); }
+  if (v === "club") [["-26deg", "-8deg", "#3dff8b"], ["14deg", "30deg", "var(--g)"], ["-4deg", "12deg", "#ff0060"]].forEach(([a0, a1, c], i) => add("laser", "--a0:" + a0 + ";--a1:" + a1 + ";--lc:" + c + ";animation-delay:" + (-i * 0.4) + "s"));
+  if (v === "arena") { for (let i = 0; i < 46; i++) add("ph", "left:" + (Math.random() * 100).toFixed(1) + "%;bottom:" + (30 + Math.random() * 120).toFixed(0) + "px;opacity:" + (0.35 + Math.random() * 0.65).toFixed(2) + ";--d:" + (Math.random() * 2).toFixed(2) + "s;--w:" + (1.8 + Math.random() * 1.6).toFixed(2) + "s"); add("crowd", ""); }
+}
+function venueKey() { return mode === "tour" ? TOUR[spot().vi].id : ""; }
+// the hit: a white flash on the downbeat, the word breaks into letters that fly out with a shock ring and land back in place
+function shatter(box, light) {
+  if (!box || !box.offsetWidth || REDUCED()) return; const S = $("s-play"), layer = $("burst"); layer.textContent = "";
+  const anim = box.style.animation; box.style.animation = "none"; const r = box.getBoundingClientRect(), sr = S.getBoundingClientRect(), cs = getComputedStyle(box), sy = parseFloat(box.style.getPropertyValue("--sy")) || 1; box.style.animation = anim;
+  if (!light) { const f = document.createElement("i"); f.className = "bflash"; layer.appendChild(f); }
+  const cx = r.left - sr.left + r.width / 2, cy = r.top - sr.top + r.height / 2;
+  [0, 0.14].forEach((d, i) => { const g = document.createElement("b"); g.className = "bring"; g.style.left = cx + "px"; g.style.top = cy + "px"; g.style.setProperty("--d", d + "s"); g.style.setProperty("--k", light ? 9 : i ? 11 : 18); layer.appendChild(g); });
+  const w = document.createElement("div"); w.className = "bletters";
+  w.style.cssText = "left:" + (r.left - sr.left) + "px;top:" + (r.top - sr.top) + "px;width:" + Math.ceil(r.width + 4) + "px;font-size:" + cs.fontSize + ";font-family:" + cs.fontFamily + ";font-variation-settings:" + cs.fontVariationSettings + ";line-height:" + cs.lineHeight + ";letter-spacing:" + cs.letterSpacing + ";color:" + cs.color + ";text-shadow:" + cs.textShadow + ";transform:scaleY(" + sy + ")";
+  const txt = box.textContent, n = txt.replace(/\s/g, "").length, pick = Math.floor(Math.random() * n); let k = 0;
+  [...txt].forEach(ch => { if (/\s/.test(ch)) { w.appendChild(document.createTextNode(ch)); return; } const s = document.createElement("span"); s.textContent = ch;
+    const a = (k / Math.max(1, n - 1) - 0.5) * 2, F = light ? 0.45 : 1; // letters on the left fly left, on the right fly right, all a little up
+    s.style.setProperty("--tx", Math.round((a * 120 + (Math.random() - 0.5) * 80) * F) + "px"); s.style.setProperty("--ty", Math.round((-60 - Math.random() * 160 + Math.abs(a) * 40) * F / sy) + "px");
+    s.style.setProperty("--r", Math.round((Math.random() - 0.5) * 70 * F) + "deg"); s.style.setProperty("--s", (0.8 + Math.random() * 0.5).toFixed(2));
+    if (k === pick && !light) s.style.color = "#ffe600"; k++; w.appendChild(s); });
+  layer.appendChild(w); const host = box.closest(".lyr"); host && host.classList.add("bhide");
+  later(() => { host && host.classList.remove("bhide"); w.remove(); }, 740); later(() => { if (layer.contains(w) || !layer.querySelector(".bletters")) layer.textContent = ""; }, 1000);
+}
+// the word leans with your voice while you sing: sharp tips it up, flat lets it sag. You see where to go without a word of theory
+let tiltNow = 0;
+function leanWord(d) { const L = $("lyric"); if (!L) return; const want = d === null ? 0 : Math.max(-1, Math.min(1, d / 260)) * -8; tiltNow += (want - tiltNow) * (d === null ? 0.08 : 0.25);
+  L.style.setProperty("--tilt", tiltNow.toFixed(2) + "deg"); L.style.setProperty("--lift", (tiltNow * 1.5).toFixed(1) + "px"); }
+function unlean() { tiltNow = 0; ["lyric", "vlyr"].forEach(id => { const e = $(id); if (e) { e.style.removeProperty("--tilt"); e.style.removeProperty("--lift"); e.style.removeProperty("--mt"); } }); }
+
+// ---------- fans: every hit brings people. The number only grows ----------
+let tonightFans = 0;
+function fansAll() { return +(SIH.ls("sih-fans") || 0) || 0; }
+function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
+function addFans(n) { n = Math.max(0, Math.round(n)); SIH.ls("sih-fans", fansAll() + n); tonightFans += n; return n; }
+function fansFor(gold, st, head) { const vi = mode === "tour" ? spot().vi : 0, K = [1, 2, 4, 7, 12][vi] || 1; return (gold ? 32 : 20) * K * (1 + 0.25 * Math.min(6, Math.max(0, st - 1))) * (head ? 2 : 1) * (mode === "daily" ? 3 : 1); }
+function fanPop(n, extra) { const el = $("fanpop"); if (!el || !n) return; el.innerHTML = "+" + fmt(n) + " fans<small>" + (extra || fmt(fansAll()) + " total") + "</small>"; el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); }
+
+// ---------- rare surprises: now and then a hit turns into a moment you didn't see coming ----------
+const RARE = [
+  { k: "surf", t: "Crowd surf!", s: "They carried you to the back of the room and back." },
+  { k: "mic", t: "Golden mic", s: "The sound guy kept this take. It's yours." },
+  { k: "lighters", t: "Lighters up", s: "The whole room held a light up for that one." },
+  { k: "name", t: "They know your name", s: "The front row is shouting it." }];
+let rareThisSet = false;
+function rollRare(info) { if (mode !== "tour" || rareThisSet) return null;
+  const ever = +(SIH.ls("sih-rares") || 0), p = spot(); if (p.vi === 0 && p.si === 0 && setI < 3) return null; // never in the first minutes: the first set teaches the game
+  const force = !ever && setNo >= 1 && isHeadliner(); if (!force && Math.random() > 1 / 11) return null;
+  const pool = RARE.filter(r => r.k !== "name" || bandName()); return pool[Math.floor(Math.random() * pool.length)]; }
+function showRare(rr, t) { rareThisSet = true; SIH.ls("sih-rares", (+(SIH.ls("sih-rares") || 0) || 0) + 1); SIH.track("rare", rr.k);
+  const bonus = addFans(fansFor(true, 3, true) * 2), title = P[curId()] ? P[curId()].t : "Tonight";
+  wallAdd({ t: rr.t, v: TOUR[spot().vi].n, c: "#ffe600", r: 1 });
+  atAudio(t + 0.9, () => { const R = $("rare"); $("rareT").textContent = rr.t; $("rareS").textContent = rr.k === "name" ? "The front row is shouting “" + bandName() + "”." : rr.s;
+    $("rareC").innerHTML = ""; const b = document.createElement("span"); b.textContent = title; const sm = document.createElement("small"); sm.innerHTML = "Rare poster<br>" + TOUR[spot().vi].n + " · " + posterDate() + "<br>+" + fmt(bonus) + " fans"; $("rareC").append(b, sm);
+    R.classList.add("on"); if (!room("roar", ctx.currentTime + 0.05, 0.75, { max: 2.6 })) crowd(ctx.currentTime + 0.05, 2.4, 0.08); if (navigator.vibrate) try { navigator.vibrate([30, 60, 30, 60, 200]); } catch (e) {}
+    later(() => R.classList.remove("on"), 2300); });
+  return 2400; }
+$("rare").onclick = () => $("rare").classList.remove("on");
+
+// ---------- the wall: one poster for every set you play, gold ones are earned, rare ones are luck ----------
+function wall() { try { return JSON.parse(SIH.ls("sih-wall") || "[]") || []; } catch (e) { return []; } }
+let wallNew = 0;
+function wallAdd(o) { const L = wall(); L.push(Object.assign({ d: posterDate() }, o)); SIH.ls("sih-wall", JSON.stringify(L.slice(-80))); wallNew++; }
+let wallTok = 0, wallDone = -1;
+function wallFromSet() { if (wallDone === wallTok || mode !== "tour") return; wallDone = wallTok;
+  const n = res.length, home = res.filter(r => r !== "m").length, gold = home === n || res[n - 1] === "g", id = best ? best.id : curSet()[0], ph = P[id];
+  wallAdd({ t: ph ? ph.t : "Finale", v: TOUR[spot().vi].n, c: ph ? colOf(ph.g, ph.t).c : "#7b2cff", g: gold ? 1 : 0, h: home + "/" + n }); }
+function wallHtml(max = 8) { const L = wall().slice().reverse(), out = [], fresh = wallNew; wallNew = 0;
+  for (let i = 0; i < max; i++) { const e = L[i]; if (!e) { out.push('<i class="empty"></i>'); continue; }
+    const cls = (e.r ? "rp" : e.g ? "gold" : "") + (i < fresh ? " new" : ""), on = e.c ? contrastOn(e.c) : "#fff";
+    out.push('<i class="' + cls + '" style="--pb:' + (e.c || "#111") + ";--pc:" + on + ";--rot:" + (((i * 37) % 7) - 3) * 0.6 + 'deg">' + esc(e.r ? e.t : e.t) + "<small>" + esc(e.v) + "<br>" + esc(e.d) + (e.g && !e.r ? " ★" : "") + "</small></i>"); }
+  return out.join(""); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function contrastOn(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "#fff"; const v = parseInt(m[1], 16), r = v >> 16, g = (v >> 8) & 255, b = v & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "#141414" : "#f7f7f5"; }
+
+// ---------- nights in a row, and the band covers one missed night a week ----------
+function nights() { try { const r = JSON.parse(SIH.ls("sih-nights") || "null"); if (r && r.n) return Object.assign({ cov: [] }, r); } catch (e) {} return { last: 0, n: 0, cov: [] }; }
+function nightsMark() { const r = nights(), d = dayNo(); if (r.last === d) return r; r.n = r.last === d - 1 ? r.n + 1 : 1; r.last = d; SIH.ls("sih-nights", JSON.stringify(r)); if (r.n >= 2) SIH.track("nights", "run-" + Math.min(r.n, 30)); return r; }
+function nightsNow() { const r = nights(), d = dayNo(); return r.last === d || r.last === d - 1 ? r.n : 0; }
+function nightsCover() { const r = nights(), d = dayNo(); if (r.n < 2 || r.last !== d - 2 || r.cov.some(c => d - c < 7)) return 0;
+  r.last = d - 1; r.cov = r.cov.concat([d - 1]).slice(-6); SIH.ls("sih-nights", JSON.stringify(r)); SIH.track("nights", "covered"); return r.n; }
+
+// ---------- tomorrow: four seconds of tomorrow's Drop that stop right where you'd sing ----------
+function tomorrowId() { const n = dayNo(); return DAILY_POOL[((n) * 7 % DAILY_POOL.length + DAILY_POOL.length) % DAILY_POOL.length]; }
+let tctx = null, tBuf = {}, tSrc = [];
+async function teaser(el) { const id = tomorrowId(), h = AH.find(x => x.id === id); if (!h) return; SIH.track("tomorrow", "play");
+  try { tctx = tctx || (ctx && ctx.state !== "closed" ? ctx : new (window.AudioContext || window.webkitAudioContext)()); await tctx.resume();
+    tSrc.forEach(s => { try { s.stop(); } catch (e) {} }); tSrc = []; el && el.classList.add("playing");
+    if (!tBuf[id]) tBuf[id] = await Promise.all(["backing", "vocal"].map(k => fetch(AUDIO_BASE + h.f + "-" + k + ".mp3").then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => tctx.decodeAudioData(b, ok, no)))));
+    const from = Math.max(0, h.cut - 4), t0 = tctx.currentTime + 0.05, out = tctx.createGain(); out.connect(tctx.destination); out.gain.setValueAtTime(0.9, t0); out.gain.setValueAtTime(0.9, t0 + h.cut - from - 0.03); out.gain.linearRampToValueAtTime(0, t0 + h.cut - from);
+    tBuf[id].forEach(b => { const s = tctx.createBufferSource(); s.buffer = b; s.connect(out); s.start(t0, from, h.cut - from + 0.05); tSrc.push(s); });
+    setTimeout(() => el && el.classList.remove("playing"), (h.cut - from) * 1000 + 200);
+  } catch (e) { el && el.classList.remove("playing"); } }
+function untilMidnight() { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), s = Math.max(0, (m - n) / 1000), hh = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60); return hh ? hh + "h " + mm + "m" : mm + "m"; }
+function remindMe() { const n = new Date(), d = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 19, 0), p = x => String(x).padStart(2, "0"), f = x => x.getFullYear() + p(x.getMonth() + 1) + p(x.getDate()) + "T" + p(x.getHours()) + p(x.getMinutes()) + "00";
+  const e = new Date(d.getTime() + 10 * 60000), url = SIH.home() + "?daily&src=remind";
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sing It Home//EN", "BEGIN:VEVENT", "UID:sih-" + (dayNo() + 1) + "-" + SIH.device.slice(0, 8), "DTSTAMP:" + f(n), "DTSTART:" + f(d), "DTEND:" + f(e), "SUMMARY:Sing It Home · Daily Drop #" + (dayNo() + 1), "DESCRIPTION:The singer stops. You sing it home. " + url, "URL:" + url, "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:Today's Drop is waiting", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = "sing-it-home-drop-" + (dayNo() + 1) + ".ics"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  SIH.track("tomorrow", "remind"); SIH.toast("Added for 7 PM tomorrow."); }
+function tmrwCard(el) { const h = AH.find(x => x.id === tomorrowId()); if (!el || !h) return; el.hidden = false;
+  el.innerHTML = '<button aria-label="Hear 4 seconds of tomorrow\'s Drop"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Tomorrow: ' + esc(h.t) + '</b><small>Drop #' + (dayNo() + 1) + " · opens in " + untilMidnight() + '</small><button class="rem">Remind me at 7 PM</button></div>';
+  el.querySelector("button").onclick = () => teaser(el); el.querySelector(".rem").onclick = remindMe; }
+
+// ---------- home: for anyone who has played, the landing shows their fans and their wall ----------
+function homeView() { const L = wall(), f = fansAll(), played = L.length || f || SIH.ls("sih-landed"); $("home").hidden = !played; document.querySelector("#s-land .hero").hidden = !!played;
+  const cov = played ? nightsCover() : 0, nn = nightsNow(); $("brandR").textContent = played ? (nn >= 2 ? nn + " nights in a row" : "Free · 2 min") : "Free · 2 min";
+  if (!played) return; $("homeFans").textContent = fmt(f); const last = L[L.length - 1];
+  $("homeSub").textContent = last ? "Last gig: " + last.v + " · " + last.d : "Land a line to win your first fans";
+  $("wallL").textContent = "Your wall · " + L.length + (L.length === 1 ? " poster" : " posters"); $("wall").innerHTML = wallHtml(8);
+  const d = dailyState(); if (d.done) tmrwCard($("homeTmrw")); else $("homeTmrw").hidden = true;
+  if (cov) { $("coverL").textContent = cov + " nights in a row"; $("coverP").textContent = "Your " + cov + " nights are safe. The band can cover for you once a week."; $("cover").hidden = false; SIH.track("nights", "cover-shown"); } }
+$("btnCoverGo").onclick = () => { $("cover").hidden = true; $("btnDaily").click(); };
+$("btnCoverX").onclick = () => { $("cover").hidden = true; };
+
 landing();
 
 // test hook
-window.__sih = { hearArena, openEnd, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
+window.__sih = { hearArena, openEnd, venue: setVenue, home: homeView, wallAdd, rare: rr => { const R = RARE.find(x => x.k === rr) || RARE[0]; $("rareT").textContent = R.t; $("rareS").textContent = R.s; $("rareC").innerHTML = "<span>Neon Mile</span><small>Rare poster<br>Garage · " + posterDate() + "</small>"; $("rare").classList.add("on"); }, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();
 </script>
 </body></html>
