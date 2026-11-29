@@ -308,6 +308,22 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 .play .meter span{position:absolute;inset:0;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .08s linear}
 .play:not(.turn) .meter span{transform:scaleX(0)!important}
 
+/* 29.11 less on screen, more wow */
+.play .tallyrow,.play .meter{display:none}
+.play.hit{background:var(--white)!important}
+.play .flood{display:block}
+.lyr .box.fill{animation:slamE .38s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slamE{0%{transform:scale(1.55);transform-origin:left bottom;opacity:.6}60%{transform:scale(.97);transform-origin:left bottom;opacity:1}100%{transform:none}}
+.pill.auto{position:relative;overflow:hidden}
+.pill.auto::after{content:"";position:absolute;left:0;top:0;bottom:0;width:100%;background:currentColor;opacity:.16;transform:scaleX(0);transform-origin:left;animation:autofill var(--auto,2600ms) linear forwards;pointer-events:none}
+@keyframes autofill{to{transform:none}}
+.venues.row{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:18px}
+.venues.row li{display:block;padding:0;border:0!important}
+.venues.row b{font-size:16px}
+.venues.row li+li::before{content:"→";margin-right:8px;opacity:.6;font-weight:700}
+.venues.row li{display:flex;align-items:baseline}
+@media (prefers-reduced-motion:reduce){.pill.auto::after{animation:none;transform:none}}
+
 /* 29.11 tour, tour pass, Daily Drop */
 .pill.line{background:transparent!important;color:var(--on)!important;border:2px solid var(--on)!important;margin-top:10px}
 .tourline{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:22px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
@@ -409,10 +425,10 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="grow" style="min-height:24px"></div>
     <div class="stack">
       <button class="pill" id="btnFinale" hidden>Sing the finale: a whole chorus</button>
-      <button class="pill" id="btnShare">Challenge a friend</button>
-      <button class="pill ink" id="btnMore" style="border:2px solid var(--chalk)">One more set</button>
+      <button class="pill" id="btnMore">One more set</button>
+      <button class="pill ink" id="btnShare">Challenge a friend</button>
       <button class="link" id="lnkReplay" hidden>Play the Garage again</button>
-      <a class="link" href="#" id="lnkDone">Done for tonight</a>
+      <a class="link" href="#" id="lnkDone" hidden>Done for tonight</a>
     </div>
   </section>
 
@@ -420,7 +436,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
   <section class="scr pay" id="s-pay" hidden>
     <div class="top"><button class="x big" id="btnPayX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="label">Tour pass</span><span style="width:44px"></span></div>
     <h2 class="disp d1">The Garage is yours.</h2>
-    <p class="lead">Take it on tour: four more stages, longer lines, whole choruses and a bigger crowd.</p>
+    <p class="lead">Four more stages, whole choruses, a bigger crowd.</p>
     <ol class="venues" id="payVenues"></ol>
     <div class="plans" id="payPlans" role="radiogroup" aria-label="Plans"></div>
     <div class="grow" style="min-height:16px"></div>

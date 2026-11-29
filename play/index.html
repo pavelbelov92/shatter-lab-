@@ -308,6 +308,22 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 .play .meter span{position:absolute;inset:0;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .08s linear}
 .play:not(.turn) .meter span{transform:scaleX(0)!important}
 
+/* 29.11 less on screen, more wow */
+.play .tallyrow,.play .meter{display:none}
+.play.hit{background:var(--white)!important}
+.play .flood{display:block}
+.lyr .box.fill{animation:slamE .38s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slamE{0%{transform:scale(1.55);transform-origin:left bottom;opacity:.6}60%{transform:scale(.97);transform-origin:left bottom;opacity:1}100%{transform:none}}
+.pill.auto{position:relative;overflow:hidden}
+.pill.auto::after{content:"";position:absolute;left:0;top:0;bottom:0;width:100%;background:currentColor;opacity:.16;transform:scaleX(0);transform-origin:left;animation:autofill var(--auto,2600ms) linear forwards;pointer-events:none}
+@keyframes autofill{to{transform:none}}
+.venues.row{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:18px}
+.venues.row li{display:block;padding:0;border:0!important}
+.venues.row b{font-size:16px}
+.venues.row li+li::before{content:"→";margin-right:8px;opacity:.6;font-weight:700}
+.venues.row li{display:flex;align-items:baseline}
+@media (prefers-reduced-motion:reduce){.pill.auto::after{animation:none;transform:none}}
+
 /* 29.11 tour, tour pass, Daily Drop */
 .pill.line{background:transparent!important;color:var(--on)!important;border:2px solid var(--on)!important;margin-top:10px}
 .tourline{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:22px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
@@ -409,10 +425,10 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="grow" style="min-height:24px"></div>
     <div class="stack">
       <button class="pill" id="btnFinale" hidden>Sing the finale: a whole chorus</button>
-      <button class="pill" id="btnShare">Challenge a friend</button>
-      <button class="pill ink" id="btnMore" style="border:2px solid var(--chalk)">One more set</button>
+      <button class="pill" id="btnMore">One more set</button>
+      <button class="pill ink" id="btnShare">Challenge a friend</button>
       <button class="link" id="lnkReplay" hidden>Play the Garage again</button>
-      <a class="link" href="#" id="lnkDone">Done for tonight</a>
+      <a class="link" href="#" id="lnkDone" hidden>Done for tonight</a>
     </div>
   </section>
 
@@ -420,7 +436,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
   <section class="scr pay" id="s-pay" hidden>
     <div class="top"><button class="x big" id="btnPayX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="label">Tour pass</span><span style="width:44px"></span></div>
     <h2 class="disp d1">The Garage is yours.</h2>
-    <p class="lead">Take it on tour: four more stages, longer lines, whole choruses and a bigger crowd.</p>
+    <p class="lead">Four more stages, whole choruses, a bigger crowd.</p>
     <ol class="venues" id="payVenues"></ol>
     <div class="plans" id="payPlans" role="radiogroup" aria-label="Plans"></div>
     <div class="grow" style="min-height:16px"></div>
@@ -805,10 +821,10 @@ function stemFrom(buf, t, from, to, vol, out = master) { const s = ctx.createBuf
 function payoffAudio(info) {
   const h = (info.phrase || phrase).audio, A = AUD[h.id], t = info.t || ctx.currentTime + 0.03, tail = h.dur - h.cut, on = info.onBeat ? h.tg[0][2] : h.cut;
   grooveStop(t); stemFrom(A.backing, t, on, h.dur, 1.0); // the band comes back on the beat, full: everything at once
-  crash(t, master, 0.13); kick(t, master); snare(t, master, 0.12); crowd(t + 0.05, tail + 1, Math.min(0.08, 0.012 * (info.streak + (isHeadliner() ? 3 : 0))));
+  crash(t, master, 0.13); kick(t, master); snare(t, master, 0.12); crowd(t + 0.05, tail + 1, Math.min(0.15, (0.008 + 0.012 * (info.streak + (isHeadliner() ? 3 : 0))) * crowdK()));
   playVoice(lastVoice, t, 0.95);
   if (info.gold) { const g = stemFrom(A.vocal, t + 0.02, on, h.dur, 0.28); const s = ctx.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(revSend); } // gold: the singer joins you
-  if (info.streak >= 3 || isHeadliner()) crowdSings(info.sungMidi, t + Math.min(1.3, tail), 1);
+  if (info.streak >= 3 || isHeadliner() || bigRoom()) crowdSings(info.sungMidi, t + Math.min(1.3, tail), 1);
   if (info.encore) { stemFrom(A.backing, t + tail + 0.2, Math.max(0, h.cut - 2), h.dur, 0.9); crowdSings(info.sungMidi, t + tail + 0.4, 3); }
 }
 function closeAudio() { // so close: the band slips back in quietly under a soft hint, then waits for the second go
@@ -1120,6 +1136,9 @@ function finishCal(c) {
 
 // ---------- band layers (grow with the streak) ----------
 const LAYERS = ["Keys", "Bass", "Drums", "Choir", "Crowd"];
+// the crowd grows with the venue: a few friends in the Garage, a stadium in the Arena
+function crowdK() { return mode === "tour" ? [0.45, 0.75, 1, 1.35, 1.8][spot().vi] || 1 : 1; }
+function bigRoom() { return mode === "tour" && spot().vi >= 3; }
 function bandLevel() { return isHeadliner() ? 5 : Math.min(5, 1 + streak); } // Keys always; each hit in a row adds one
 function showBand(popIdx) { [...$("band").children].forEach((el, i) => { el.classList.toggle("on", i < bandLevel()); el.classList.remove("pop"); if (i === popIdx) { void el.offsetWidth; el.classList.add("pop"); } }); }
 function hat(t, out, vol = 0.05) { const s = ctx.createBufferSource(); s.buffer = noiseBuf(0.06); const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 7000; const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); s.connect(hp); hp.connect(g); g.connect(out); s.start(t); }
@@ -1142,7 +1161,12 @@ const EARLY = 0.15; // the singer stops this much before your beat, so the speak
 let roundDropT = 0, closeRetry = false, encoreCount = 0, goldsEver = 0, best = null, track = [], provisional = false;
 try { encoreCount = +(SIH.ls("sih-encores") || 0); goldsEver = +(SIH.ls("sih-golds") || 0); } catch (e) {}
 function startSet() { mode = "tour"; setNo = Math.min(setNo, FLAT.length - 1); if (!unlocked(spot().vi)) setNo = 0; // a locked venue sends you back to the Garage
-  setList = pickSet(); setI = 0; res = []; streak = 0; best = null; SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); startRound(false); }
+  setList = pickSet(); setI = 0; res = []; streak = 0; best = null; SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
+  if (setNo === 0) return startRound(false);
+  const p = spot(), V = venueOf(); setG(P[setList[0]] ? P[setList[0]].g : "pop", P[setList[0]] ? P[setList[0]].t : null); setStage(""); $("cue").hidden = true; $("verdict").hidden = true; $("pafter").hidden = true; $("pnow").hidden = true; lights(false);
+  titleCard(p.si === 0 ? "Next stop" : "Set " + (p.si + 1), "The " + V.n, 1800); crowd(ctx.currentTime + 0.05, 2.2, 0.05 * crowdK()); // a new venue gets its own entrance
+  later(() => { $("cue").hidden = false; $("pnow").hidden = false; startRound(false); }, 2000); }
+function titleCard(label, big, ms = 1700) { const h = $("headliner"); h.querySelector(".label").textContent = label; h.querySelector(".disp").textContent = big; h.classList.add("on"); later(() => h.classList.remove("on"), ms); }
 // ?song=neon-mile (or h1, or a title like paper-lanterns): a TikTok link opens that same song as the first line
 const slug = t => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const SONGQ = slug(new URLSearchParams(location.search).get("song"));
@@ -1164,7 +1188,7 @@ function gc(k) { const ph = P[curSet()[k]] || (String(curSet()[k]).startsWith("c
 // one color strip per finished line at the left edge (visual v2); a miss stays grey
 function strips() { const el = $("slv"); if (!el) return; const want = res.filter(Boolean).length; if (el.children.length === want) return; el.innerHTML = res.map((r, k) => '<i class="' + r + '" style="background:' + gc(k) + '"></i>').join(""); }
 function setStage(cls) { const p = $("s-play");
-  if (cls === "hit") { try { const d = $("homedot").getBoundingClientRect(), b = p.getBoundingClientRect(); if (d.width) { p.style.setProperty("--fx", (d.left + d.width / 2 - b.left) + "px"); p.style.setProperty("--fy", (d.top + d.height / 2 - b.top) + "px"); } } catch (e) {} } // color floods out from the end of your line
+  if (cls === "hit") { try { const bx = [...p.querySelectorAll("#vlyr .box, #lyric .box")].find(x => x.offsetWidth), d = bx ? bx.getBoundingClientRect() : { width: 0 }, b = p.getBoundingClientRect(); if (d.width) { p.style.setProperty("--fx", (d.left + d.width / 2 - b.left) + "px"); p.style.setProperty("--fy", (d.top + d.height / 2 - b.top) + "px"); } } catch (e) {} } // color floods out from the end of your line
   p.classList.remove("turn", "hit", "miss", "close"); if (cls) p.classList.add(cls); strips(); }
 // lyric: one span per sung syllable; the player's syllables are empty boxes until they land
 function fitWords(root) { requestAnimationFrame(() => { const avail = root.clientWidth; if (!avail) return; root.querySelectorAll(".box").forEach(b => { b.style.fontSize = ""; const fv = b.style.fontVariationSettings; b.style.display = "inline-block"; b.style.whiteSpace = "nowrap"; b.style.fontVariationSettings = '"wght" 1000, "wdth" 151, "opsz" 144'; const w = b.offsetWidth; if (w > avail) b.style.fontSize = Math.floor(parseFloat(getComputedStyle(b).fontSize) * avail / w * 0.97) + "px"; b.style.fontVariationSettings = fv; b.style.display = ""; }); }); }
@@ -1185,17 +1209,17 @@ function startRound(again) {
   const cid = curId();
   if (String(cid).startsWith("c:")) { // the Headliner is a chorus: you and the singer take turns
     clearTimers(); grooveStop(); state = "play"; const [, c, n] = cid.split(":"); lights(true); setG("pop", "Finale");
-    $("headliner").classList.add("on"); drumRoll(ctx.currentTime + 0.1, 1.6); later(() => $("headliner").classList.remove("on"), 1700);
+    titleCard("Last line of the night", "Headliner"); drumRoll(ctx.currentTime + 0.1, 1.6);
     const ready = chReady ? Promise.resolve(true) : Promise.race([decodeChoruses(), new Promise(r => setTimeout(() => r(false), 4000))]);
     return later(async () => { if (await ready) return startChorus(CH.find(x => x.id === c), { drops: +n, inSet: true });
       setList[setI] = spot().S.head.alt; startRound(false); }, 1900);
   }
-  clearTimers(); if (!again || !phrase || !phrase.audio) grooveStop(); state = "play"; phrase = P[cid]; G = phrase.audio ? geomAudio(phrase) : geom(phrase); $("band").hidden = !!phrase.audio;
+  clearTimers(); stopAuto(); if (!again || !phrase || !phrase.audio) grooveStop(); state = "play"; phrase = P[cid]; G = phrase.audio ? geomAudio(phrase) : geom(phrase); $("band").hidden = !!phrase.audio;
   setG(phrase.g, phrase.t);
   setStage(""); lights(true); showBand(-1); $("stamp").className = "stamp";
   $("pcover").innerHTML = coverSvg(phrase.g); $("pcover").style.background = GENRES[phrase.g].c;
   $("ptitle").textContent = phrase.t;
-  $("psub").textContent = phrase.guide === false ? "Blind" : phrase.audio ? (mode === "daily" ? "Daily Drop #" + dayNo() : venueOf().n + " · " + slotKind()) : GENRES[phrase.g].n + " · " + (phrase.user === 1 ? "1 note" : phrase.user + " notes");
+  $("psub").textContent = phrase.guide === false ? "Blind" : phrase.audio ? (mode === "daily" ? "Daily Drop #" + dayNo() : venueOf().n) : GENRES[phrase.g].n + " · " + (phrase.user === 1 ? "1 note" : phrase.user + " notes");
   $("btnMoveOn").textContent = mode === "daily" ? "Show today's result" : "Next line";
   $("homedot").style.visibility = "hidden";
   ["gpath", "ypath", "tpath"].forEach(i => setPath(i, ""));
@@ -1203,12 +1227,12 @@ function startRound(again) {
   $("tallytxt").textContent = "Listen"; $("pstatus").textContent = "Don't sing yet"; renderLyric(); lightWord(-1);
   SIH.track("round", again ? (closeRetry ? "comeback" : "retry") : "start");
   let lead = 0;
-  if (isHeadliner() && !again) { lead = 1900; $("headliner").classList.add("on"); drumRoll(ctx.currentTime + 0.1, 1.6); later(() => $("headliner").classList.remove("on"), 1700); }
+  if (isHeadliner() && !again) { lead = 1900; titleCard("Last line of the night", "Headliner"); drumRoll(ctx.currentTime + 0.1, 1.6); }
   later(() => {
     const heardKey = "sih-heard-" + (phrase.audio ? phrase.audio.f : ""), heard = phrase.audio && SIH.ls(heardKey) === "1" && !phrase.line && mode !== "daily";
     if (phrase.audio && !again && !heard) { // first time: the singer sings the whole line once, then drops out on the next pass
       SIH.ls(heardKey, "1");
-      $("syll").textContent = "Hear the whole line first. Next time the singer stops early.";
+      $("syll").textContent = "Hear it once first.";
       const ms = scheduleAudio(false); drawGuide(ms - (phrase.audio.dur - phrase.audio.cut) * 1000, G.total); later(() => { setPath("gpath", ""); lightWord(-1); go(); }, ms + 700);
     } else if (phrase.hook && !again && !phrase.audio) {
       $("syll").textContent = "Hear the whole hook first. Next time the singer stops early.";
@@ -1216,8 +1240,8 @@ function startRound(again) {
     } else go();
   }, lead);
   function go() {
-    if (phrase.audio) { $("syll").textContent = "Listen. Don't sing yet."; const from = again ? Math.max(0, phrase.audio.cut - 2.5) : 0; const ms = scheduleAudio(true, from); drawGuide(ms, G.dropBeat, from / BEAT); later(cut, ms); later(startListen, ms + 60); return; }
-    $("syll").textContent = phrase.guide === false ? "No singer this time. Feel where it wants to land." : "Listen. Don't sing yet.";
+    if (phrase.audio) { $("syll").textContent = ""; const from = again ? Math.max(0, phrase.audio.cut - 2.5) : 0; const ms = scheduleAudio(true, from); drawGuide(ms, G.dropBeat, from / BEAT); later(cut, ms); later(startListen, ms + 60); return; }
+    $("syll").textContent = phrase.guide === false ? "No singer this time." : "";
     const ms = schedule(true); drawGuide(ms, G.dropBeat - EARLY / BEAT);
     later(cut, ms - EARLY * 1000); later(startListen, ms);
   }
@@ -1296,7 +1320,7 @@ function finishRound(j, cand) {
   SIH.track("result", { g: "gold", s: "landed", m: !heard ? "unheard" : close ? "close" : "miss" }[kind] + (closeRetry ? "-comeback" : ""));
   if (provisional && heard) retune(j, notes);
   lights(false);
-  $("cue").hidden = true; $("pnow").hidden = true; $("where").hidden = true; $("vstreak").hidden = true;
+  if (!j.ok) $("cue").hidden = true; $("pnow").hidden = true; $("where").hidden = true; $("vstreak").hidden = true; // a hit keeps your word on screen until the band lands
   $("btnHear").hidden = false; $("btnMoveOn").hidden = true; $("btnAgain").hidden = true;
   $("btnNext").textContent = isHeadliner() ? "See the set" : "Next line";
   const wasRetry = closeRetry; closeRetry = false; $("btnNext").dataset.mode = "";
@@ -1313,17 +1337,19 @@ function finishRound(j, cand) {
     const score = (j.gold ? 3 : 2) + streak + (isHeadliner() ? 2 : 0);
     if (!best || score >= best.score) best = { score, id: curId(), voice: lastVoice, gold: j.gold, level: bandLevel(), streak, per: j.per.map(p => p.off), shift: j.shift };
     atAudio(tHit, () => {
-      setStage("hit"); fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML; fitWords($("vlyr"));
+      fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML; $("cue").hidden = true; fitWords($("vlyr"));
       $("phone").classList.remove("shake"); void $("phone").offsetWidth; $("phone").classList.add("shake");
       if (navigator.vibrate) try { navigator.vibrate([18, 40, 260]); } catch (e) {}
       $("verdict").hidden = false; $("verdict").className = "verdict fly";
+      setStage("hit"); // the song's color floods out from your word
       $("vt").textContent = wasRetry ? "Comeback" : j.gold ? "Gold" : "Landed";
-      $("vp").textContent = wasRetry ? "Second try, dead on. Streak saved." : j.gold ? "First sound, dead on. No sliding." : "You found it after a little slide. Next time aim straight for it.";
+      $("vp").textContent = wasRetry ? "Streak saved." : ""; // a hit needs no sentence: the word and the band say it
       const joined = bandLevel() - 1;
       if (streak <= 4 && !isHeadliner() && !phrase.audio) { $("vstreak").hidden = false; $("vstreak").textContent = (streak >= 2 ? streak + " in a row · " : "") + LAYERS[joined] + " joined the band"; }
       else if (streak >= 2) { $("vstreak").hidden = false; $("vstreak").textContent = streak + " in a row"; }
       showBand(joined);
       $("btnHear").textContent = "Hear my take"; $("pafter").hidden = false;
+      if (mode !== "daily" && $("vs").hidden) { const h = phrase.audio, tail = h ? (h.dur - h.tg[0][2]) * 1000 : 2600; autoNext(encore ? 5600 : Math.min(4800, Math.max(2600, tail + 400))); }
     });
     if (encore) { encoreCount++; SIH.ls("sih-encores", encoreCount); SIH.track("encore", "shown"); atAudio(tHit + 2.6, () => { $("stamp").className = "stamp on"; $("vp").textContent = j.gold ? "Gold on the headliner. The room wants more." : "Five for five. One more, just for you."; }); }
     if (streak >= 2) FX.streak(api(), { n: streak });
@@ -1353,6 +1379,11 @@ function finishRound(j, cand) {
   $("btnNext").textContent = "Try again"; $("btnNext").dataset.mode = "again"; $("btnAgain").hidden = true; $("btnMoveOn").hidden = false; // the retry comes first, no shame
   if (!phrase.audio) later(hearDiff, 700); // AI songs: the beat keeps going instead; "Hear the difference" is one tap away
 }
+// after a hit the game moves on by itself once the band has played it out; any other tap on the screen stops that
+function autoNext(ms) { const b = $("btnNext"); b.classList.remove("auto"); void b.offsetWidth; b.style.setProperty("--auto", ms + "ms"); b.classList.add("auto");
+  later(() => { if (state === "done" && b.classList.contains("auto") && !$("s-play").hidden) { b.classList.remove("auto"); nextLine(); } }, ms); }
+function stopAuto() { $("btnNext").classList.remove("auto"); }
+$("pafter").addEventListener("click", e => { if (!e.target.closest("#btnNext")) stopAuto(); }, true);
 function retune(j, notes) { // first round with a guessed key: move every song to where this voice actually sits
   provisional = false; const last = notes[notes.length - 1].cents / 100, step = phrase.audio ? null : phrase.notes[phrase.notes.length - 1][0];
   let t = j.ok && step !== null ? Math.round(last) - step : Math.round(last) - 2; while (t < 45) t += 12; while (t > 72) t -= 12;
@@ -1407,11 +1438,11 @@ function payoff(info) {
   kick(t, bus); crash(t, bus, 0.14); pad(ch.concat([ch[0] + 12]), t, 3.2, 0.09, bus); bass(tonic - 24 + lc[0], t, 3.2, 0.22, bus);
   if (lvl >= 3) drums(t, 6, bus, 0.9);
   if (lvl >= 4) choir(ch, t + 0.1, 2.6, bus, 0.04);
-  crowd(t + 0.05, 2.6, Math.min(0.08, 0.012 * (info.streak + (isHeadliner() ? 3 : 0))));
+  crowd(t + 0.05, 2.6, Math.min(0.15, (0.008 + 0.012 * (info.streak + (isHeadliner() ? 3 : 0))) * crowdK()));
   bell(info.sungMidi + 12, t, 0.07);
   playVoice(lastVoice, t, 0.9);
   if (info.gold) backing(info.sungMidi, t, ch);
-  if (info.streak >= 3 || isHeadliner()) crowdSings(info.sungMidi, t + 1.3, 1);
+  if (info.streak >= 3 || isHeadliner() || bigRoom()) crowdSings(info.sungMidi, t + 1.3, 1);
   if (info.encore) { bandBed(5, t + 2.6, [[5, "M", 2], [7, "M", 2], [0, "M", 4]], bus); crowdSings(info.sungMidi, t + 2.6 + 4 * BEAT, 3); }
 }
 function api() { return { ctx, master, revSend, tonic, BEAT, pad, bass, bell, kick, crash, drums, choir, guide, scratch, crowd, crowdSings, backing, payoff, playVoice, voice: () => lastVoice, chordMidis }; }
@@ -1428,13 +1459,13 @@ function summary() {
   $("best").hidden = !best; if (best) $("bestSub").textContent = P[best.id].t + " · " + (best.gold ? "gold" : "landed") + (best.streak >= 2 ? " · " + best.streak + " in a row" : "");
   setG(best ? P[best.id].g : "pop", best ? P[best.id].t : null);
   show("s-sum"); finaleBtn(); $("btnClip").hidden = !(best && P[best.id].audio && clipSupported());
-  if (best) { setBestMode(true); later(() => playBest(true), 600); }
+  if (best && !replayed) { setBestMode(true); later(() => playBest(true), 600); }
   // what's next: the next set, the next venue, or (after the Garage) the tour pass
   const more = $("btnMore"), locked = venueDone && nextV && !unlocked(p.vi + 1);
   more.textContent = !venueDone ? "Next set" : nextV ? "On to the " + nextV.n : "Play the Arena again"; more.dataset.pay = locked ? "1" : "";
-  $("lnkReplay").hidden = !locked; tourStrip($("sumTour"));
+  $("lnkReplay").hidden = !locked; tourStrip($("sumTour")); $("sumTour").hidden = !venueDone; // the tour map only when a venue is done
   if (venueDone && p.vi === 0) { $("sumH").textContent = "Garage done."; $("sumP").textContent = home + " of " + n + " home in the last set, and you traded lines with the singer. The rest of the tour is next.";
-    if (!SIH.ls("sih-gdone")) { SIH.ls("sih-gdone", "1"); SIH.track("funnel", "garage-done"); if (locked) payTimer = setTimeout(() => { if (!$("s-sum").hidden) openPay("garage-done"); }, best ? 7000 : 1800); } } // first time: the tour pass comes up after your best moment plays
+    if (!SIH.ls("sih-gdone")) { SIH.ls("sih-gdone", "1"); SIH.track("funnel", "garage-done"); if (locked) payTimer = setTimeout(() => { if (!$("s-sum").hidden) openPay("garage-done"); }, best && !replayed ? 7000 : 2200); } } // first time: the tour pass comes up after your best moment plays
 }
 let payTimer = 0; $("s-sum").addEventListener("click", () => clearTimeout(payTimer), true); // any tap on the summary cancels the automatic tour pass
 function tourStrip(el) { if (!el) return; const p = spot(); el.innerHTML = TOUR.map((v, i) => '<span class="' + (i < p.vi || (i === p.vi && mode === "tour" && lastOfVenue() && state === "done") ? "done" : i === p.vi ? "now" : unlocked(i) ? "" : "lock") + '">' + v.n + "</span>").join(""); }
@@ -1473,7 +1504,7 @@ $("lnkDone").onclick = e => { e.preventDefault(); clearTimeout(payTimer); SIH.tr
 // ---------- buttons ----------
 function nextLine() { grooveStop(); againFlag = false; closeRetry = false; if (mode === "daily") return showDaily(); if (isHeadliner()) return summary(); setI++; startRound(false); }
 $("btnNext").onclick = () => {
-  if (state !== "done") return;
+  if (state !== "done") return; stopAuto();
   if ($("btnNext").dataset.mode === "daily") return showDaily();
   if ($("btnNext").dataset.mode === "again") { $("btnNext").dataset.mode = ""; againFlag = true; closeRetry = false; return startRound(true); }
   if ($("btnNext").dataset.mode === "close") { $("btnNext").dataset.mode = ""; againFlag = true; closeRetry = true; return startRound(true); }
@@ -1482,7 +1513,7 @@ $("btnNext").onclick = () => {
 $("btnMoveOn").onclick = () => { if (state !== "done") return; streak = 0; SIH.track("round", mode === "daily" ? "daily-giveup" : "close-skip"); nextLine(); };
 $("btnAgain").onclick = () => { if (state !== "done") return; againFlag = true; closeRetry = false; startRound(true); };
 $("btnHear").onclick = () => { if (state !== "done") return; grooveStop(); if (lastJudge && lastJudge.ok) { if (lastVoice) playVoice(lastVoice, ctx.currentTime + 0.05, 0.9); } else hearDiff(); };
-$("btnSkip").onclick = () => { if (state !== "listen") return; SIH.track("round", "skip"); finish({ ok: false, per: null }); };
+$("btnSkip").onclick = () => { if (state === "replay") { SIH.track("replay", "skip"); return endReplay(); } if (state !== "listen") return; SIH.track("round", "skip"); finish({ ok: false, per: null }); };
 
 // ---------- start: one tap on Play, music in about a second ----------
 $("btnPlay").onclick = async () => {
@@ -1538,10 +1569,10 @@ function startChorus(c, opt = {}) {
   clearTimers(); ch = Object.assign({}, c, { res: [], k: -1, d, inSet: !!opt.inSet }); state = "chorus"; const A = CAUD[c.id]; SIH.track("finale", "start-" + c.id + "-" + n);
   phrase = { t: c.t, g: c.g, w: null, user: 1, notes: [[0, 1]] }; // so shared helpers stay quiet
   show("s-play"); setStage(""); setG(c.g, "Finale");
-  $("pcover").innerHTML = coverSvg(c.g); $("pcover").style.background = GENRES[c.g].c; $("ptitle").textContent = c.t; $("psub").textContent = ch.inSet ? venueOf().n + " · Headliner · you and the singer trade lines" : "Finale · you and the singer take turns";
+  $("pcover").innerHTML = coverSvg(c.g); $("pcover").style.background = GENRES[c.g].c; $("ptitle").textContent = c.t; $("psub").textContent = ch.inSet ? venueOf().n + " · Headliner" : "Finale";
   ["gpath", "ypath", "tpath"].forEach(i => setPath(i, "")); $("homedot").style.visibility = "hidden"; $("band").hidden = true;
   $("cue").hidden = false; $("verdict").hidden = true; $("pnow").hidden = false; $("pafter").hidden = true; $("btnSkip").hidden = true; $("stamp").className = "stamp";
-  $("tallytxt").textContent = "Finale"; $("pstatus").textContent = "Don't sing yet"; $("syll").textContent = "One chorus, " + ["", "one turn", "two turns", "three turns", "four turns"][d.length] + ". The band never stops."; chorusLyric(0); chorusLights(0);
+  $("tallytxt").textContent = "Finale"; $("pstatus").textContent = "Don't sing yet"; $("syll").textContent = ["", "One turn", "Two turns", "Three turns", "Four turns"][d.length] + ". The band never stops."; chorusLyric(0); chorusLights(0);
   const t0 = ctx.currentTime + 0.25; ch.t0 = t0;
   const bus = ctx.createGain(); bus.connect(master); ch.bus = bus;
   const bk = ctx.createBufferSource(); bk.buffer = A.backing; bk.connect(bus); bk.start(t0);
@@ -1565,6 +1596,9 @@ function chorusDrop(k) {
   ch.target = (last ? tg.slice(-1) : tg).map(x => x[0] * 100 + x[1]); ch.waitAll = last;
   const next = ch.d[k + 1], endT = Math.min(tg[tg.length - 1][3] + 0.9, next ? next[2] - 0.25 : ch.dur, resume !== null ? resume : 1e9);
   ch.judged = false; atAudio(ch.t0 + endT, () => chorusJudge(true));
+  // keep your take for "Your chorus": from the hand-off to the end of your turn (late: how late this timer fired against the audio clock)
+  const tk = (ch.takes = ch.takes || [])[k] = { idx0: total, late: Math.max(0, Math.min(0.2, ctx.currentTime - (ch.t0 + cut))) };
+  atAudio(ch.t0 + endT, () => { if (!tk.buf && total > tk.idx0) tk.buf = grabVoice(tk.idx0, (total - tk.idx0) / ctx.sampleRate); });
 }
 function onChorusFrame() {
   if (ch.judged || ch.waitAll) return; const live = seg.live(), cand = seg.notes.concat(live ? [live] : []);
@@ -1577,9 +1611,9 @@ function chorusJudge(timeUp) {
   logRows.push([ch.id + "." + (ch.k + 1), { g: "gold", s: "landed", m: "miss" }[kind], "sang " + cand.slice(-ch.target.length).map(x => E.nameOf(x.cents / 100)).join(" "), "need " + ch.target.map(c => E.nameOf(c / 100)).join(" "), "off " + (j.per ? j.per.map(p => Math.round(p.off)).join(",") : "-")].join(" | "));
   if (DEBUG) dbg(logRows[logRows.length - 1]);
   ch.bus.gain.setTargetAtTime(1, ctx.currentTime, 0.08); chorusLights(ch.k); fillBoxes(j.ok);
-  $("tallytxt").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Missed it"; $("pstatus").textContent = "Keep going";
+  $("tallytxt").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Missed it"; $("pstatus").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Keep going";
   $("syll").textContent = j.ok ? (ch.k === ch.d.length - 1 ? (ch.d[ch.k][1].includes(" ") ? "You finished the song." : "Now the singer brings it home with you.") : "The singer takes it back. Get ready.") : "Shake it off. The next one is coming.";
-  if (j.ok) { setStage("hit"); crash(ctx.currentTime + 0.02, master, 0.08); crowd(ctx.currentTime + 0.05, 1.6, 0.03 + 0.01 * ch.res.filter(r => r !== "m").length); if (navigator.vibrate) try { navigator.vibrate([18, 40, 120]); } catch (e) {} }
+  if (j.ok) { setStage("hit"); crash(ctx.currentTime + 0.02, master, 0.08); crowd(ctx.currentTime + 0.05, 1.6, (0.03 + 0.01 * ch.res.filter(r => r !== "m").length) * crowdK()); if (navigator.vibrate) try { navigator.vibrate([18, 40, 120]); } catch (e) {} }
   else setStage("miss");
   later(() => { if (state === "chorus" && ch.k < ch.d.length - 1) { setStage(""); chorusLyric(ch.k + 1); fillBoxes(false); lightWord(-1); $("tallytxt").textContent = "Finale"; $("pstatus").textContent = "Don't sing yet"; } }, 1300);
 }
@@ -1604,9 +1638,38 @@ function chorusInSetEnd(r, n, home) { // the Headliner chorus counts as one line
   if (encore) { encoreCount++; SIH.ls("sih-encores", encoreCount); SIH.track("encore", "shown");
     const t = ctx.currentTime + 0.05, m = ch.d[n - 1][4].slice(-1)[0][0]; crowdSings(m, t, 3); crash(t, master, 0.12); crowd(t, 3, 0.06);
     setStage("hit"); $("tallytxt").textContent = "Encore"; $("syll").textContent = kind === "g" ? "Every turn landed. The room wants more." : "Five for five. The room sings it back.";
-    $("stamp").className = "stamp on"; return later(summary, 3400); }
-  later(summary, 700);
+    $("stamp").className = "stamp on"; return later(afterChorus, 3400); }
+  later(afterChorus, 700);
 }
+function afterChorus() { const c = ch; if (c && c.takes && c.takes.some((tk, k) => tk && tk.buf && c.res[k] !== "m")) return yourChorus(summary); summary(); }
+// ---------- "Your chorus": the whole song once more, and every line you landed is sung by you ----------
+let replayed = false, rp = null;
+function yourChorus(done) {
+  const c = ch, A = CAUD[c.id]; clearTimers(); grooveStop(); state = "replay"; replayed = true; SIH.track("replay", "chorus-" + c.id);
+  const lat = Math.max(0, Math.min(0.25, (ctx.baseLatency || 0) + (ctx.outputLatency || 0))); // your take reached the mic this much after the band left the speaker
+  setStage(""); $("stamp").className = "stamp"; $("cue").hidden = false; $("verdict").hidden = true; $("pafter").hidden = true; $("pnow").hidden = false;
+  $("psub").textContent = "Your chorus"; $("pstatus").textContent = "Listen back"; $("syll").textContent = ""; chorusLyric(-1); $("lights").innerHTML = ""; $("roundno").textContent = "";
+  titleCard("Listen back", "Your chorus", 1800); crowd(ctx.currentTime + 0.1, 2, 0.04 * crowdK());
+  const t0 = ctx.currentTime + 2.0, bus = ctx.createGain(); bus.connect(master);
+  const bk = ctx.createBufferSource(); bk.buffer = A.backing; bk.connect(bus); bk.start(t0);
+  const vg = ctx.createGain(); vg.connect(bus); const vo = ctx.createBufferSource(); vo.buffer = A.vocal; vo.connect(vg); vo.start(t0); vg.gain.setValueAtTime(1, t0);
+  rp = { srcs: [bk, vo], bus, done };
+  later(() => { chorusLyric(0); fillBoxes(false); }, 2000);
+  c.d.forEach(([li, dw, cut, resume], k) => { const tk = c.takes[k], mine = !!(tk && tk.buf && c.res[k] !== "m");
+    if (mine) { vg.gain.setValueAtTime(1, t0 + cut - 0.05); vg.gain.linearRampToValueAtTime(0, t0 + cut + 0.03);
+      if (resume !== null) { vg.gain.setValueAtTime(0, t0 + resume - 0.03); vg.gain.linearRampToValueAtTime(1, t0 + resume); }
+      playVoice(tk.buf, t0 + cut + tk.late - lat, 0.95); } // a line you missed is sung by the singer
+    atAudio(t0 + cut, () => { chorusLyric(k); fillBoxes(true); setStage(mine ? "hit" : ""); $("pstatus").textContent = mine ? "That's you" : "The singer"; if (mine) crowd(ctx.currentTime + 0.3, 1.6, 0.035 * crowdK()); });
+    if (c.d[k + 1]) atAudio(t0 + c.d[k + 1][2] - 1.6, () => { setStage(""); chorusLyric(k + 1); fillBoxes(false); $("pstatus").textContent = "Listen back"; });
+    else if (resume !== null) { const full = CH.find(x => x.id === c.id), rest = full.lines.slice(li + 1); // the singer finishes the song: show the lines they sing
+      atAudio(t0 + resume - 0.2, () => { setStage(""); $("pstatus").textContent = "The singer"; const L = $("lyric"); L.innerHTML = rest.map(x => '<span class="w on">' + x + "</span>").join("<br>"); }); } });
+  atAudio(t0 + c.dur - 0.4, () => crash(ctx.currentTime + 0.05, master, 0.1));
+  atAudio(t0 + c.dur + 0.3, endReplay);
+  later(() => { if (state === "replay") { $("btnSkip").textContent = "Skip"; $("btnSkip").hidden = false; } }, 3000);
+}
+function endReplay() { if (state !== "replay" || !rp) return; const r = rp; rp = null; state = "done"; clearTimers();
+  const t = ctx.currentTime; r.bus.gain.setValueAtTime(r.bus.gain.value, t); r.bus.gain.linearRampToValueAtTime(0, t + 0.3); r.srcs.forEach(x => { try { x.stop(t + 0.35); } catch (e) {} });
+  $("btnSkip").hidden = true; $("btnSkip").textContent = "Skip this line"; r.done(); }
 $("btnClip").onclick = () => makeClip();
 $("btnFinale").onclick = () => { $("btnFinale").hidden = true; startChorus(finaleFor()); };
 // ---------- tour pass (fake door): the paywall right after the Garage, A/B on price, no real payment yet ----------
@@ -1623,7 +1686,7 @@ function openPay(from) {
   const ab = SIH.ab, plans = PLANS[ab]; payPlan = "yearly";
   $("payPlans").innerHTML = plans.map(pl => '<button class="plan" data-p="' + pl.id + '" role="radio"><span class="pn">' + pl.n + '</span><span class="pp">' + pl.p + ' <small>' + pl.per + '</small></span><span class="ps">' + pl.s + "</span></button>").join("");
   $("payPlans").querySelectorAll(".plan").forEach(b => b.onclick = () => { payPlan = b.dataset.p; SIH.track("pay", "plan-" + ab + "-" + payPlan); payPick(); });
-  $("payVenues").innerHTML = TOUR.slice(1).map(v => "<li><b>" + v.n + "</b><span>" + v.d + "</span></li>").join("");
+  $("payVenues").className = "venues row"; $("payVenues").innerHTML = "<li><b>" + TOUR.slice(1).map(v => v.n).join(" → ") + "</b></li>"; // one line, so the pass fits one screen
   $("payDoor").hidden = true; payPick(); setG("pop", "Finale"); show("s-pay"); $("s-pay").scrollTop = 0;
   SIH.track("pay", "view-" + ab, { from }); SIH.track("funnel", "paywall-view");
 }
@@ -1693,7 +1756,7 @@ if (TQ.has("daily")) { const l = document.querySelector("#s-land .lead"); if (l)
 landing();
 
 // test hook
-window.__sih = { mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
+window.__sih = { go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();
 </script>
 </body></html>
