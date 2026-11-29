@@ -388,7 +388,7 @@ let mode = "tour"; // "tour" or "daily"
 const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); };
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-const show = id => ["s-land", "s-hum", "s-play", "s-sum", "s-pay", "s-daily"].forEach(s => $(s).hidden = s !== id);
+const show = id => ["s-land", "s-hum", "s-play", "s-sum", "s-pay", "s-daily", "s-end"].forEach(s => $(s).hidden = s !== id);
 const dbg = t => { if (DEBUG) { $("dbg").hidden = false; $("dbgT").textContent = t; } };
 if (DEBUG) { $("dbg").innerHTML = '<div id="dbgT">debug</div><button id="dbgCopy">Copy log</button>'; $("dbg").hidden = false;
   $("dbgCopy").onclick = () => SIH.copy("Sing It Home debug · " + new Date().toLocaleString() + " · " + navigator.userAgent + "\n" + logRows.join("\n"), "Log copied"); }
@@ -955,7 +955,8 @@ function summary() {
   if (best && !replayed) { setBestMode(true); later(() => playBest(true), 600); }
   // what's next: the next set, the next venue, or (after the Garage) the tour pass
   const more = $("btnMore"), locked = venueDone && nextV && !unlocked(p.vi + 1);
-  more.textContent = !venueDone ? "Next set" : nextV ? "On to the " + nextV.n : "Play the Arena again"; more.dataset.pay = locked ? "1" : "";
+  more.textContent = !venueDone ? "Next set" : nextV ? "On to the " + nextV.n : "See the whole tour"; more.dataset.pay = locked ? "1" : ""; more.dataset.end = venueDone && !nextV ? "1" : "";
+  if (venueDone) tourNote(V.id, res.map(r => r || "m").join(""));
   $("lnkReplay").hidden = !locked; tourStrip($("sumTour")); $("sumTour").hidden = !venueDone; // the tour map only when a venue is done
   if (venueDone && p.vi === 0) {
     if (!SIH.ls("sih-gdone")) { SIH.ls("sih-gdone", "1"); SIH.track("funnel", "garage-done"); if (locked) payTimer = setTimeout(() => { if (!$("s-sum").hidden) openPay("garage-done"); }, best && !replayed ? 7000 : 2200); } } // first time: the tour pass comes up after your best moment plays
@@ -1030,7 +1031,42 @@ $("btnShare").onclick = async () => {
   const text = "I sang " + home + "/" + res.length + " lines home " + sq + (best ? "\nBeat me on " + P[best.id].t + ": same line, same song." : "\nThe singer stops, you finish the line. Bet you can't beat me.");
   shareLink(url, text);
 };
-$("btnMore").onclick = () => { clearTimeout(payTimer); if ($("btnMore").dataset.pay) return openPay("next-venue");
+// ---------- the end of the tour: every venue you played, with its date and its lines, like the back of a tour shirt ----------
+function tourLog() { try { return JSON.parse(SIH.ls("sih-tourlog") || "{}") || {}; } catch (e) { return {}; } }
+function tourNote(id, r) { const L = tourLog(), sc = x => x.split("").reduce((q, c) => q + (c === "g" ? 101 : c === "s" ? 100 : 0), 0); // each venue keeps its best night
+  if (!L[id] || sc(r) >= sc(L[id].r)) { L[id] = { d: posterDate(), r }; SIH.ls("sih-tourlog", JSON.stringify(L)); } }
+function tourTotals() { const L = tourLog(); let lines = 0, home = 0, gold = 0; TOUR.forEach(v => { const e = L[v.id]; if (e) { lines += e.r.length; home += e.r.replace(/m/g, "").length; gold += e.r.replace(/[^g]/g, "").length; } }); return { L, lines, home, gold }; }
+function openEnd() { clearTimers(); grooveStop(); const T = tourTotals();
+  $("endRows").innerHTML = TOUR.map(v => { const e = T.L[v.id]; return "<li><b>" + v.n + '</b><span class="em">' + (e ? e.r.split("").map(c => '<i class="' + c + '"></i>').join("") : "") + "</span><small>" + (e ? e.d : "not played") + "</small></li>"; }).join("");
+  $("endH").textContent = TOUR.every(v => T.L[v.id]) ? "You played them all." : "The tour so far.";
+  $("endBand").textContent = (bandName() || "Your band") + " · The first tour"; $("endP").textContent = T.lines + " lines. " + T.home + " home. " + T.gold + " gold.";
+  setG("pop", "Finale"); show("s-end"); $("s-end").scrollTop = 0; SIH.track("tour", "end-view"); if (!SIH.ls("sih-tourend")) { SIH.ls("sih-tourend", "1"); SIH.track("funnel", "tour-end"); }
+  if (ctx) loadRoom("l").then(() => { if (!$("s-end").hidden && !room("roar", ctx.currentTime + 0.1, 0.9, { size: "l" })) crowd(ctx.currentTime + 0.1, 3, 0.06); }); } // the biggest room, one last time
+async function makeTourPoster() { // the whole tour as a 9:16 poster: band, five venues, their dates and lines
+  SIH.track("poster", "tour-click"); const W = 1080, H = 1920, M = 84, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), T = tourTotals();
+  const K = colOf("pop", "Finale"), disp = '"Roboto Flex", system-ui, sans-serif', mono = getComputedStyle($("endBand")).fontFamily || "monospace";
+  try { await Promise.all(["1000", "900"].map(w => document.fonts.load(w + ' 100px "Roboto Flex"'))); } catch (e) {}
+  const setF = (weight, stretch, px) => { g.font = weight + " " + px + "px " + disp; g.font = weight + " " + stretch + " " + px + "px " + disp; };
+  const fit = (text, weight, stretch, maxW, maxPx) => { setF(weight, stretch, maxPx); const w = g.measureText(text).width, px = w > maxW ? Math.floor(maxPx * maxW / w) : maxPx; setF(weight, stretch, px); return px; };
+  const small = (text, x, y, align = "left", px = 30) => { g.font = "500 " + px + "px " + mono; g.textAlign = align; g.fillText(text.toUpperCase(), x, y); g.textAlign = "left"; };
+  g.fillStyle = K.c; g.fillRect(0, 0, W, H); g.fillStyle = K.on; g.textBaseline = "alphabetic";
+  small("Sing It Home", M, M + 36); small(String(new Date().getFullYear()), W - M, M + 36, "right");
+  let y = 200; const name = bandName().toUpperCase(); if (name) { const px = fit(name, 900, "expanded", W - 2 * M, 110); y += px * 0.86; g.fillText(name, M, y); y += 40; }
+  const hp = fit("THE FIRST TOUR", 1000, "extra-expanded", W - 2 * M, 190); y += hp * 0.8; g.fillText("THE FIRST TOUR", M, y); y += 70;
+  const rowH = Math.min(232, (H - 330 - y) / TOUR.length);
+  TOUR.forEach(v => { const e = T.L[v.id]; g.fillRect(M, y, W - 2 * M, 4); setF(1000, "expanded", Math.round(rowH * 0.42)); g.fillText(v.n.toUpperCase(), M, y + rowH * 0.5); small(e ? e.d : "—", W - M, y + rowH * 0.5, "right", 34);
+    if (e) { let x = M; const my = y + rowH * 0.62, mh = rowH * 0.22; e.r.split("").forEach(c => { const w = c === "g" ? 64 : c === "s" ? 24 : 5; g.globalAlpha = c === "m" ? 0.6 : 1; g.fillRect(x, my, w, mh); x += w + 22; }); g.globalAlpha = 1; } y += rowH; });
+  g.fillRect(M, y, W - 2 * M, 4);
+  const tot = T.home + " OF " + T.lines + " HOME · " + T.gold + " GOLD"; fit(tot, 950, "expanded", W - 2 * M, 72); g.fillText(tot, M, y + 110);
+  small("The singer stops. I sing it home.", M, H - 170); small(SIH.home().replace(/^https?:\/\//, "").replace(/\/$/, ""), M, H - 118, "left", 26);
+  const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) return; window.__tourposter = blob; SIH.track("poster", "tour-made");
+  const file = new File([blob], "sing-it-home-tour.png", { type: "image/png" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); SIH.track("poster", "tour-shared"); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); SIH.track("poster", "tour-saved"); SIH.toast("Poster saved.");
+}
+$("btnEndPoster").onclick = makeTourPoster; $("lnkEndX").onclick = e => { e.preventDefault(); landing(); };
+$("btnEndAgain").onclick = () => { SIH.track("set", "replay-arena"); mode = "tour"; startSet(); }; $("btnEndDaily").onclick = () => $("btnDaily").click();
+$("btnMore").onclick = () => { clearTimeout(payTimer); if ($("btnMore").dataset.pay) return openPay("next-venue"); if ($("btnMore").dataset.end) return openEnd();
   if (setNo < FLAT.length - 1) setNo++; SIH.ls("sih-set", setNo); startSet(); };
 $("lnkReplay").onclick = () => { clearTimeout(payTimer); SIH.track("set", "replay-garage"); setNo = 0; SIH.ls("sih-set", 0); startSet(); };
 $("lnkDone").onclick = e => { e.preventDefault(); clearTimeout(payTimer); SIH.track("set", "done-tonight"); landing(); };
@@ -1350,5 +1386,5 @@ if (TQ.has("daily")) { const l = document.querySelector("#s-land .lead"); if (l)
 landing();
 
 // test hook
-window.__sih = { hearArena, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
+window.__sih = { hearArena, openEnd, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();
