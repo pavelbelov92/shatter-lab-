@@ -1,0 +1,33 @@
+Hi! I'm building a singing game app and I need a clean guide vocal for 5 very short original hooks. Each hook is one line, about 5 seconds long. The melodies and lyrics are our own originals, so there are no covers and no rights issues.
+
+The attached zip has three files for each hook:
+- a guide mp3 with the melody on piano, the chords and a click
+- a backing mp3 with only the chords and the click, which is what you sing on
+- a MIDI file with the melody, the chords and the lyrics
+
+WHAT TO RECORD (each hook):
+- 2 full takes of the line, sung on the backing track. After a 4-click count-in, the backing plays the 2 bars twice, so sing the line twice in each take.
+- 1 extra take of only the last word, held for about 2 seconds. The words are "mile", "light", "home", "slow" and "night".
+That makes 15 files in total.
+
+STYLE:
+- Sing the written notes exactly, like a demo singer teaching someone the tune: clear, warm and natural.
+- No runs, riffs, slides or ad-libs.
+- Start each note on pitch. Please don't scoop up into a note.
+- Light vibrato only at the very end of long notes.
+- Keep the timing straight, on the click.
+
+KEYS: The hooks are written for a female range, about C4 to E5. If a hook isn't comfortable, move the whole hook up or down and tell me the new key. A male voice one octave lower is also perfect.
+
+FILES:
+- Dry vocal only: no reverb, no delay, no autotune, and no compression (or very light compression).
+- WAV, 48 kHz, 24-bit, mono, one file per take.
+- Each file starts exactly on the first count-in click of the backing track, so it lines up.
+- Recorded in a quiet room, with no noise and no clipping.
+- File names: 01-neon-mile-take1.wav, 01-neon-mile-take2.wav, 01-neon-mile-lastword.wav, and the same pattern for the other hooks.
+
+RIGHTS: Full commercial buyout. We can use, edit, cut, pitch-shift and publish these recordings in our app, our ads and on social media, worldwide and forever, with no royalties or credit. We will not use your voice to train AI or to clone your voice. Please confirm that this is included in your price.
+
+BUDGET AND TIMING: About $50-150 for all 5 hooks, ideally delivered within 3-5 days. What would your price and timing be?
+
+Thank you!

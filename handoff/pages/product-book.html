@@ -1,0 +1,642 @@
+<title>Sing It Home: продукт под ключ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400..900&family=Golos+Text:wght@400..700&family=JetBrains+Mono:wght@500&family=Archivo+Black&family=DM+Sans:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column on the product's own dark "stage"; section numbers are real chapters of the product book. Single dark world on purpose (it shows the brand). */
+:root{
+  --stage:#0d0c0b; --rig:#171513; --rig2:#211e1b; --line:#34302b;
+  --chalk:#f3eee6; --dim:#a39a90;
+  --tally:#ff4130;   /* mic live / your turn */
+  --spot:#ffc24a;    /* you landed it */
+  --spot-soft:rgba(255,194,74,.12);
+  --display:"Geologica", "Arial Narrow", system-ui, sans-serif;
+  --body:"Golos Text", "Geologica", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--stage);color:var(--chalk);font-family:var(--body);font-size:17px;line-height:1.62;-webkit-font-smoothing:antialiased}
+a{color:var(--chalk);text-decoration-color:var(--dim);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--chalk)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--chalk);outline-offset:3px;border-radius:6px}
+.wrap{max-width:860px;margin:0 auto;padding-block:48px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-weight:800;text-transform:uppercase;letter-spacing:-.03em;line-height:.86;font-size:clamp(44px,9vw,84px)}
+h2{font-weight:800;text-transform:uppercase;letter-spacing:-.025em;line-height:.9;font-size:clamp(30px,5.4vw,46px);margin-bottom:22px}
+h3{font-weight:700;font-size:20px;line-height:1.25;margin:30px 0 10px}
+p{margin:0 0 14px;max-width:68ch}
+ul,ol{margin:0 0 14px;padding-left:22px;max-width:68ch}
+li{margin-bottom:7px}
+strong{font-weight:650}
+.eyebrow{font-family:var(--display);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.lede{font-size:20px;line-height:1.5;color:var(--dim);max-width:44ch;margin-top:22px}
+.mono{font-family:var(--mono);font-size:.86em;font-variant-numeric:tabular-nums}
+.muted{color:var(--dim)}
+.small{font-size:14.5px;color:var(--dim)}
+section{padding-top:72px;scroll-margin-top:16px}
+.chap{display:flex;gap:14px;align-items:baseline;margin-bottom:14px}
+.chap .eyebrow{color:var(--dim)}
+.hero{padding-top:20px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.btn{display:inline-flex;align-items:center;height:46px;padding:0 22px;border-radius:999px;background:var(--chalk);color:var(--stage);font-weight:650;text-decoration:none;font-size:16px}
+.btn.ghost{background:transparent;color:var(--chalk);border:1px solid var(--line)}
+.toc{margin-top:44px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 24px;padding:0;list-style:none;max-width:none;counter-reset:t}
+.toc li{margin:0}
+.toc a{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--dim);font-size:15.5px}
+.toc a:hover{color:var(--chalk)}
+.toc a span{font-family:var(--mono);font-size:12px;padding-top:3px;opacity:.7}
+.verdict{margin-top:40px;background:var(--rig);border:1px solid var(--line);border-radius:22px;padding:26px 26px 14px}
+.verdict ol{padding-left:20px}
+.verdict li{margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:8px 0 18px}
+@media (max-width:700px){.grid2,.grid3{grid-template-columns:1fr}}
+.box{background:var(--rig);border:1px solid var(--line);border-radius:18px;padding:18px 20px;min-width:0}
+.box h4{font-family:var(--display);margin:0 0 6px;font-size:17px;font-weight:700}
+.box p,.box ul{font-size:15.5px;margin-bottom:6px}
+.box ul{padding-left:18px}
+.box.spot{border-color:rgba(255,194,74,.45);background:linear-gradient(var(--spot-soft),transparent)}
+.tag{display:inline-block;font-size:11.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim);vertical-align:2px;white-space:nowrap}
+.tag.y{border-color:rgba(255,194,74,.5);color:var(--spot)}
+.tag.r{border-color:rgba(255,65,48,.5);color:#ff7a6e}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:16px;margin:10px 0 20px}
+table{border-collapse:collapse;width:100%;font-size:15px;min-width:600px}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}
+th{font-family:var(--display);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600;background:var(--rig)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600}
+.quote{border-left:2px solid var(--spot);padding:4px 0 4px 18px;margin:18px 0;font-size:19px;line-height:1.5;max-width:60ch}
+.ui{font-family:var(--display);font-weight:600;font-size:.92em;background:var(--rig2);border:1px solid var(--line);border-radius:6px;padding:0 6px;white-space:nowrap}
+/* loop diagram */
+.loop{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:16px 0 22px;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.loop div{padding:16px;border-right:1px solid var(--line);min-width:0}
+.loop div:last-child{border-right:0}
+.loop b{display:block;font-family:var(--display);text-transform:uppercase;font-weight:800;font-size:18px;letter-spacing:-.01em;margin:6px 0 6px}
+.loop p{font-size:14.5px;color:var(--dim);margin:0}
+.loop .k{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.loop div.hot{background:var(--spot-soft)}
+.loop div.hot b{color:var(--spot)}
+@media (max-width:700px){.loop{grid-template-columns:1fr 1fr}.loop div:nth-child(2){border-right:0}.loop div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+/* drop timeline */
+.tl{margin:18px 0 24px;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.tl .bar{display:grid;grid-template-columns:20% 18% 28% 34%;height:54px;font-family:var(--mono);font-size:11px}
+.tl .bar div{padding:8px 10px;display:flex;align-items:flex-end;color:var(--dim);border-right:1px solid var(--line)}
+.tl .bar div:last-child{border-right:0}
+.tl .b1{background:repeating-linear-gradient(90deg,var(--chalk) 0 2px,transparent 2px 5px);background-size:100% 40%;background-repeat:no-repeat;background-position:0 30%;color:var(--chalk)!important}
+.tl .b2{background:#070606}
+.tl .b3{background:#070606;box-shadow:inset 0 2px 0 var(--tally)}
+.tl .b4{background:linear-gradient(90deg,var(--spot-soft),rgba(255,194,74,.25))}
+.tl .rows{display:grid;grid-template-columns:20% 18% 28% 34%;font-size:14px}
+.tl .rows>div{padding:12px 10px;border-right:1px solid var(--line);border-top:1px solid var(--line);min-width:0}
+.tl .rows>div:nth-child(4n){border-right:0}
+.tl .lab{grid-column:1/-1;padding:8px 10px!important;font-family:var(--display);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);background:var(--rig);border-right:0!important}
+@media (max-width:700px){.tl .bar,.tl .rows{grid-template-columns:1fr}.tl .bar{height:auto}.tl .bar div{border-right:0;border-bottom:1px solid var(--line);min-height:34px}.tl .rows>div{border-right:0}}
+/* swatches */
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0 20px}
+.sw div{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--rig)}
+.sw i{display:block;height:64px}
+.sw p{padding:10px 12px;margin:0;font-size:13.5px;line-height:1.4}
+.sw p b{display:block;font-size:14px}
+.sw .mono{color:var(--dim)}
+.spec{border:1px solid var(--line);border-radius:18px;padding:22px;margin:12px 0 20px}
+.spec .d{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:52px;line-height:.86;letter-spacing:-.03em}
+.spec .row{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.spec .row:last-child{border-bottom:0}
+.spec .row .mono{color:var(--dim);min-width:170px}
+.covers{display:flex;gap:10px;margin:10px 0 18px;flex-wrap:wrap}
+.covers div{width:84px;height:84px;border-radius:14px;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:8px;font-family:var(--display);font-weight:800;font-size:13px;text-transform:uppercase}
+.covers div::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1px);background-size:3px 3px}
+.g-pop{background:radial-gradient(circle at 30% 30%,#ff7aa8,#7a1d4a 55%,#2a0a1c)}
+.g-rnb{background:radial-gradient(circle at 70% 30%,#49d6c2,#145a52 55%,#061c19)}
+.g-rock{background:radial-gradient(circle at 40% 70%,#ff7a3d,#7a2a0c 55%,#200b03)}
+.g-cty{background:radial-gradient(circle at 60% 40%,#d3dc8f,#5d6524 55%,#1a1c08)}
+.screens{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:12px 0 20px}
+.screens .box b{font-family:var(--display)}
+.screens .box p{color:var(--dim);font-size:14.5px;margin:4px 0 0}
+.notif{background:var(--rig2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+.notif i{width:34px;height:34px;border-radius:9px;background:var(--chalk);display:grid;place-items:center;color:var(--stage);font-style:normal;font-weight:800;font-family:var(--display);font-size:12px}
+.notif b{font-size:15px}
+.notif span{display:block;font-size:14.5px}
+.notif small{display:block;color:var(--dim);font-size:13px;margin-top:4px}
+.ask{background:var(--chalk);color:var(--stage);border-radius:22px;padding:26px}
+.ask h2{color:var(--stage)}
+.ask li{margin-bottom:10px}
+.ask a{color:var(--stage)}
+footer{margin-top:72px;padding-top:20px;border-top:1px solid var(--line);font-size:13.5px;color:var(--dim)}
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">Книга продукта · версия 1 · 28 ноября 2026</div>
+  <h1 style="margin-top:18px">Sing It Home</h1>
+  <p class="lede">Певец замолкает, и строчку допеваешь ты. Здесь всё, что нужно, чтобы это стало приложением, к которому возвращаются: механика, награды, экраны, деньги, контент и дизайн.</p>
+  <div class="btns">
+    <a class="btn" href="https://claude.ai/artifact/MnYSvSM4T1KRMLN4ibuERU" target="_blank" rel="noopener">Открыть кликабельный прототип</a>
+    <a class="btn ghost" href="https://pavelbelov92.github.io/shatter-lab-/drop/" target="_blank" rel="noopener">Прототип с микрофоном</a>
+  </div>
+
+  <div class="verdict">
+    <div class="eyebrow" style="margin-bottom:12px">Главное за минуту</div>
+    <ol>
+      <li><strong>Одна игра, а не двадцать.</strong> Всё приложение держится на одном 10-секундном моменте: тишина после обрыва, твой голос, и группа возвращается вместе с тобой. Всё остальное только поводы сыграть этот момент ещё раз.</li>
+      <li><strong>Главный дофамин даёт звук, а не очки.</strong> Награда в том, что ты слышишь свой голос внутри трека. Поэтому на качество этого звука тратим больше, чем на графику.</li>
+      <li><strong>Каждый день один повод вернуться:</strong> Daily Drop, одна строчка для всех игроков мира, с процентом попавших и карточкой для друзей, как в Wordle.</li>
+      <li><strong>Прогресс показан как тур:</strong> гараж, бар, клуб, театр, арена. На каждой площадке допеваешь всё больше сам, а на арене берёшь четыре обрыва подряд внутри одного припева.</li>
+      <li><strong>Никаких сердечек, монет и маскота.</strong> Это взрослый продукт для людей, которые стесняются петь. Наказаний нет, есть только «ещё раз».</li>
+      <li><strong>Рост через дуэт и ролики:</strong> «Допой мою строчку» по ссылке без установки (App Clip) и формат «вокал обрывается, допой» для TikTok.</li>
+      <li><strong>Деньги:</strong> бесплатно навсегда Daily Drop, дуэты и весь Garage. Платно All Access: тест: A — одна покупка навсегда за $9.99–12.99; B — на одном экране выбор «$14.99 в год» или «$24.99 навсегда».</li>
+    </ol>
+  </div>
+
+  <ol class="toc">
+    <li><a href="#who"><span>01</span>Для кого и что обещаем</a></li>
+    <li><a href="#dopamine"><span>02</span>Откуда дофамин</a></li>
+    <li><a href="#juice"><span>03</span>Кайф: момент попадания</a></li>
+    <li><a href="#session"><span>04</span>Одна сессия</a></li>
+    <li><a href="#mechanics"><span>05</span>Игровые механики</a></li>
+    <li><a href="#retention"><span>06</span>Удержание: день 1, 7, 30</a></li>
+    <li><a href="#features"><span>07</span>Весь функционал</a></li>
+    <li><a href="#content"><span>08</span>Контент-план</a></li>
+    <li><a href="#money"><span>09</span>Экономика и деньги</a></li>
+    <li><a href="#design"><span>10</span>Дизайн</a></li>
+    <li><a href="#changes"><span>11</span>Что я поменял в плане</a></li>
+    <li><a href="#risks"><span>12</span>Риски</a></li>
+    <li><a href="#plan"><span>13</span>Метрики и план запуска</a></li>
+  </ol>
+</header>
+
+<!-- 01 -->
+<section id="who">
+  <div class="chap"><span class="eyebrow">01</span></div>
+  <h2>Для кого и что обещаем</h2>
+  <p><strong>Покупатель:</strong> взрослый 25–45 лет в США, который любит петь в машине, в душе или на караоке, но только вместе с записью. Как только певец замолкает, он теряет мелодию и решает, что у него «нет слуха». Музыкального образования нет, нот не знает и знать не хочет.</p>
+  <p><strong>Его боль одной фразой:</strong> «Пока поёт певец, я пою. Когда он замолкает, я не могу».</p>
+  <p><strong>Наше обещание:</strong> ты научишься допевать песню сам, и уже через 20 секунд услышишь свой голос в красивом треке.</p>
+  <div class="quote">For people who think they can't sing. The singer stops. You sing it home.</div>
+  <div class="grid2">
+    <div class="box"><h4>Чем мы НЕ являемся</h4><ul><li>Не школа музыки: ни одной ноты, буквы или слова «интервал» на экране.</li><li>Не караоке: тут нет текста на экране и подпевания под готовую запись.</li><li>Не тюнер: высоту голоса во время пения не показываем никогда.</li></ul></div>
+    <div class="box"><h4>Против Sine в одной строке</h4><p>Sine учит подростков-музыкантов слышать ноты. Sing It Home даёт взрослому спеть песню и услышать себя на записи.</p><p class="small">Подробнее в <a href="https://claude.ai/artifact/Woujpo6Bh6UrG6t13NEju3" target="_blank" rel="noopener">разборе Sine</a>.</p></div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section id="dopamine">
+  <div class="chap"><span class="eyebrow">02</span></div>
+  <h2>Откуда дофамин</h2>
+  <p>Дофамин выделяется не в момент награды, а в момент ожидания награды, особенно когда награда не гарантирована. У нас для этого есть идеальная вещь: <strong>тишина после обрыва</strong>. Человек не знает, попадёт или нет. Секунда напряжения, потом облегчение и звук. Вся игра строится вокруг того, чтобы эта секунда была острой, а облегчение было громким.</p>
+
+  <h3>Петля привычки</h3>
+  <p>Классическая схема из четырёх шагов: повод, действие, награда, вложение. Вот как она выглядит у нас.</p>
+  <div class="loop">
+    <div><span class="k">повод</span><b>Daily Drop</b><p>Уведомление в выбранное время: «Сегодняшняя строчка готова, 41% уже попали». Или друг прислал дуэт.</p></div>
+    <div><span class="k">действие</span><b>Допеть</b><p>Одно касание до пения. Раунд 10 секунд, сет из 5 строчек около 2 минут.</p></div>
+    <div class="hot"><span class="k">награда</span><b>Твой голос</b><p>Группа возвращается, твой голос звучит в аккорде с эхом. Каждый раз немного по-разному.</p></div>
+    <div><span class="k">вложение</span><b>Твои дубли</b><p>Лучшие строчки копятся в библиотеке, тур продвигается, ролик недели становится всё лучше. Это жалко бросать.</p></div>
+  </div>
+
+  <h3>Шесть источников награды</h3>
+  <p>Хорошая награда бывает трёх видов: «я молодец», «меня видят другие» и «я что-то нашёл». У нас есть все три, и почти все через звук.</p>
+  <div class="tbl"><table>
+    <tr><th>Награда</th><th>Что происходит</th><th>Почему цепляет</th></tr>
+    <tr><td>Голос в треке</td><td>После попадания группа вступает, твой дубль звучит в аккорде с эхом и вторым слоем голоса.</td><td>Самая сильная. Человек впервые слышит себя «как на записи».</td></tr>
+    <tr><td>Подпевка</td><td>На «золоте» сверху добавляется ещё один голос в гармонию. Иногда октава, иногда хор из трёх.</td><td>Непредсказуемо, какая будет. Хочется поймать «хор».</td></tr>
+    <tr><td>Толпа</td><td>Чем длиннее серия попаданий, тем громче зал на фоне: сначала тишина, потом аплодисменты, потом крики.</td><td>Серию слышно, а не только видно. Жалко её прервать.</td></tr>
+    <tr><td>Encore</td><td>Только когда заслужил: весь сет 5 из 5 или «золото» на хедлайнере. Тогда трек не заканчивается, зал требует ещё, и группа играет бонусную строчку для тебя.</td><td>Это не лотерея, а честный трофей. Его хочется добыть, и он ничего не стоит, кроме хорошего пения.</td></tr>
+    <tr><td>Процент мира</td><td>После Daily Drop видно: «попали 41% игроков». Если ты попал, а большинство нет, это гордость.</td><td>Сравнение без унижения: никто не видит именно тебя.</td></tr>
+    <tr><td>Ролик недели</td><td>В воскресенье приложение склеивает твои лучшие строчки за неделю в ролик на 20–30 секунд.</td><td>Видно прогресс ушами. Им хочется поделиться.</td></tr>
+  </table></div>
+
+  <h3>Чего сознательно не делаем</h3>
+  <ul>
+    <li><strong>Сердечки и жизни.</strong> Взрослого, который и так стесняется, наказание за промах выгонит из приложения. Промах только переносит строчку в «Строчки, которые ты пропустил».</li>
+    <li><strong>Монеты, магазин, сундуки.</strong> Это сложность ради сложности. У Sine есть всё это, и нам не нужно с ним соревноваться в количестве систем.</li>
+    <li><strong>Маскот.</strong> Он делает продукт детским. Наш «персонаж» это голос-гид, живой певец, который поёт до обрыва.</li>
+    <li><strong>Публичный рейтинг всех игроков.</strong> Он мотивирует 1% лучших и пугает остальных. Сравниваемся только с друзьями и с процентом мира.</li>
+  </ul>
+</section>
+
+<!-- 03 -->
+<section id="juice">
+  <div class="chap"><span class="eyebrow">03</span></div>
+  <h2>Кайф: момент попадания и сессия</h2>
+  <p><strong>Главная мысль.</strong> Люди запоминают из любого опыта две вещи: самый сильный момент и конец. Это называется <a href="https://en.wikipedia.org/wiki/Peak%E2%80%93end_rule" target="_blank" rel="noopener">правило «пика и конца»</a> (Даниэль Канеман). Поэтому почти весь «кайф» мы вкладываем в две точки: в те 2 секунды после попадания и в последний раунд вечера. Второй принцип взят из игрового дизайна, из доклада <a href="https://gdcvault.com/play/1016487" target="_blank" rel="noopener">«Juice it or lose it»</a> (GDC 2012): маленькое действие игрока должно получать огромный, сочный ответ. Ты спел одну ноту, а в ответ вступила вся группа, весь экран и весь зал.</p>
+  <p>Всё ниже уже работает в <a href="https://claude.ai/artifact/MnYSvSM4T1KRMLN4ibuERU" target="_blank" rel="noopener">прототипе</a> со звуком: сыграй сет из Tour и попробуй кнопки Gold, Landed, Close и Miss.</p>
+
+  <h3>Топ-10 приёмов</h3>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Приём</th><th>Что человек видит и слышит</th><th>Откуда идея</th><th>Важность</th><th>Сложность</th></tr>
+    <tr><td>1</td><td><b>Группа вступает в долю</b></td><td>Не сразу, а на ближайшую сильную долю (до 250 мс): бочка, тарелка, аккорд, бас. Твой голос внутри с эхом (3–4 повтора) и вторым слоем. На золоте сверху вступают бэк-вокалы: терция и квинта к твоей ноте.</td><td>Rock Band и Guitar Hero: попал, и твоя партия звучит в песне</td><td>Обязательно</td><td>Средняя: точный тайминг звука</td></tr>
+    <tr><td>2</td><td><b>Удар по всем чувствам сразу</b></td><td>Цвет заливает экран снизу за 0,5 с, от кружка «дом» расходятся кольца, экран чуть вздрагивает, GOLD влетает крупно, линия становится толще. Тройная вибрация iPhone в долю с бочкой.</td><td>«Juice it or lose it», вибрация в Beat Saber, <a href="https://developer.apple.com/design/human-interface-guidelines/playing-haptics" target="_blank" rel="noopener">Apple Haptics</a></td><td>Обязательно</td><td>Низкая</td></tr>
+    <tr><td>3</td><td><b>Группа растёт с серией</b></td><td>Сверху ряд: Keys · Bass · Drums · Choir · Crowd. Каждое попадание подряд добавляет инструмент, и следующий раунд уже звучит богаче. «Bass joined the band». Промах убирает слои, но не стыдит.</td><td>Шкала зала в Rock Band, Star Power в Guitar Hero</td><td>Обязательно</td><td>Средняя: стемы по слоям</td></tr>
+    <tr><td>4</td><td><b>Зал поёт твою ноту обратно</b></td><td>С трёх попаданий подряд после твоей ноты толпа из 6–8 голосов повторяет её. Ты слышишь, что тебя подхватили.</td><td>Публика как награда в Rhythm Heaven</td><td>Высокая</td><td>Средняя: записать хор</td></tr>
+    <tr><td>5</td><td><b>Честное «почти попал»</b></td><td>Если ты был близко (25–60 центов от зоны), экран не «провальный», а «So close» цветом жанра, линия не дотянула совсем чуть-чуть. Одна мгновенная попытка той же строчки, и если берёшь, серия сохраняется («Comeback»).</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2658737/" target="_blank" rel="noopener">Clark и др., 2009</a>: почти-выигрыш сильно мотивирует, когда человек сам управляет результатом</td><td>Обязательно</td><td>Низкая</td></tr>
+    <tr><td>6</td><td><b>Encore, только заслуженный</b></td><td>Только за сет 5 из 5 или «золото» на хедлайнере: зал требует ещё, группа играет лишние такты, хор трижды поёт твою ноту, на экране печать ENCORE. Никакой случайности.</td><td>Разбор Gemini: случайная награда в честной игре похожа на казино. Заслуженный трофей ценнее</td><td>Высокая</td><td>Низкая</td></tr>
+    <tr><td>7</td><td><b>Хедлайнер в конце</b></td><td>Последний раунд сета: заставка «Headliner line», барабанная дробь и нарастающий шум, полный состав. Строчку подбираем так, чтобы человек скорее всего её взял: конец вечера должен быть пиком.</td><td>Правило «пика и конца», последняя песня концерта</td><td>Обязательно</td><td>Низкая</td></tr>
+    <tr><td>8</td><td><b>«Твой лучший момент»</b></td><td>В итогах сета карточка с 6-секундным клипом: последние ноты певца и твой финал с группой и залом. Кнопка Play сразу.</td><td>Правило «пика и конца», итоги матча в играх</td><td>Обязательно</td><td>Средняя</td></tr>
+    <tr><td>9</td><td><b>Мгновенный шеринг</b></td><td>После золота «Clip this line for TikTok»: вертикальное видео 9:16, линия, серая вспышка, заливка цветом, только голос, без лица. И карточка Daily Drop без спойлера, как в Wordle.</td><td><a href="https://www.smithsonianmag.com/smart-news/heres-why-the-word-game-wordle-went-viral-180979439/" target="_blank" rel="noopener">Wordle</a>: шеринг без спойлера</td><td>Высокая</td><td>Средняя: видео на устройстве</td></tr>
+    <tr><td>10</td><td><b>Тишина перед твоим ходом</b></td><td>Обрыв резкий, как выдернутый шнур, экран мгновенно серый, один щелчок вибрации. На хедлайнере тишина на долю секунды дольше. Чем сильнее напряжение, тем сильнее разрядка.</td><td>Приём «drop» в танцевальной музыке</td><td>Обязательно</td><td>Низкая</td></tr>
+  </table></div>
+
+  <h3>Попадание по миллисекундам</h3>
+  <div class="tbl"><table>
+    <tr><th>Время</th><th>Звук</th><th>Экран</th><th>Вибрация iPhone</th></tr>
+    <tr><td>0 мс</td><td>Решение «попал» по первым ~170 мс твоего голоса</td><td>Линия дотягивается до кружка</td><td>Ничего</td></tr>
+    <tr><td>до 250 мс</td><td>На ближайшую долю: бочка, тарелка, аккорд, бас, твой голос с эхом</td><td>Заливка цветом снизу 0,5 с, кольца, толчок экрана, GOLD</td><td>Резкий удар + мягкий гул 300 мс</td></tr>
+    <tr><td>+150–220 мс</td><td>Бэк-вокалы: терция, потом квинта (только на золоте)</td><td>Новый инструмент в ряду «подпрыгивает»</td><td>Два лёгких удара</td></tr>
+    <tr><td>+50–300 мс</td><td>Зал нарастает, громче с каждой серией</td><td>Текст «Drums joined the band»</td><td>—</td></tr>
+    <tr><td>+1 с</td><td>При серии 3+ зал поёт твою ноту</td><td>—</td><td>—</td></tr>
+    <tr><td>+2,5 с</td><td>Если Encore: ещё такты группы, хор трижды</td><td>Печать ENCORE</td><td>Длинная серия ударов</td></tr>
+  </table></div>
+  <p class="small">Промах: короткий скретч пластинки, без вибрации, экран серый, подсказка «где была нота». Почти-попадание: тихий аккорд и мягкий намёк на правильную ноту, одна лёгкая вибрация.</p>
+
+  <h3>Чего не делаем (этика)</h3>
+  <div class="box"><ul>
+    <li><strong>Никогда не подделываем «почти попал».</strong> Экран «So close» появляется, только если голос и правда был рядом. Иначе это приём казино.</li>
+    <li><strong>Никаких платных повторов</strong>, «продолжить за деньги», лутбоксов. Encore нельзя купить, его нельзя «докрутить».</li>
+    <li><strong>Сет заканчивается.</strong> 5 раундов, потом итоги и «Done for tonight». Нет бесконечной ленты раундов.</li>
+    <li><strong>Серию не превращаем в страх.</strong> Пропуск вечера можно сохранить, уведомление одно в день и никогда не пугает потерей.</li>
+    <li><strong>Награда не врёт.</strong> Решение «попал» по сырому голосу, украшения звука только после решения.</li>
+  </ul></div>
+
+  <h3>Как проверим, что кайф работает</h3>
+  <ul>
+    <li>Доля сетов, дошедших до 5-го раунда: цель от 80%.</li>
+    <li>После «So close»: сколько жмут «Try again now» (цель от 70%) и сколько из них берут ноту.</li>
+    <li>Доля золотых, после которых нажали «Clip this line» (цель 5–8%).</li>
+    <li>Доля сетов, закончившихся Encore (цель 10–20%: редко, но достижимо).</li>
+    <li>Сколько раз слушают «Твой лучший момент» после сета.</li>
+  </ul>
+</section>
+
+
+<section id="session">
+  <div class="chap"><span class="eyebrow">04</span></div>
+  <h2>Одна сессия</h2>
+  <p>Три размера времени, вложенные друг в друга. Человек всегда может остановиться после любого, и каждый заканчивается маленькой победой.</p>
+  <div class="grid3">
+    <div class="box"><h4>Раунд · 10 секунд</h4><p>Слушаешь 3–6 секунд трека, певец обрывается, допеваешь 1–3 ноты или строчку, слышишь результат.</p></div>
+    <div class="box"><h4>Сет · 2 минуты</h4><p>5 раундов подряд. В конце: огни сета, толпа, прогресс тура, предложение поделиться.</p></div>
+    <div class="box"><h4>Вечер · 4–6 минут</h4><p>Daily Drop, один сет тура и, если есть, «пропущенные строчки» или дуэт от друга.</p></div>
+  </div>
+  <h3>Как выглядит вечер на главном экране</h3>
+  <ol>
+    <li><strong>Daily Drop</strong> большой карточкой сверху. Это всегда первое действие.</li>
+    <li><strong>Ночи подряд</strong>: неделя из 7 клеток. Один выходной в неделю прощается автоматически, чтобы серия не превращалась в обязанность.</li>
+    <li><strong>Продолжить тур</strong>, <strong>Строчки, которые ты пропустил</strong>, <strong>дуэты от друзей</strong>: короткий список, максимум три строки.</li>
+    <li><strong>Ролик недели</strong> внизу: твои лучшие строчки, без оценок и чисел.</li>
+  </ol>
+  <p class="small">Как это выглядит, можно потрогать в <a href="https://claude.ai/artifact/MnYSvSM4T1KRMLN4ibuERU" target="_blank" rel="noopener">прототипе</a>, экран «Tonight».</p>
+</section>
+
+<!-- 04 -->
+<section id="mechanics">
+  <div class="chap"><span class="eyebrow">05</span></div>
+  <h2>Игровые механики</h2>
+
+  <h3>Как засчитывается попадание</h3>
+  <div class="tbl"><table>
+    <tr><th>Результат</th><th>Условие</th><th>Что слышит игрок</th></tr>
+    <tr><td><span class="tag y">Gold</span></td><td>Первые ~170 мс звука уже в нужной ноте, без подъезда снизу или сверху.</td><td>Группа, твой голос, подпевка, толпа громче.</td></tr>
+    <tr><td><span class="tag">Landed</span></td><td>Нашёл ноту после небольшого подъезда и удержал её устойчиво.</td><td>Группа и твой голос. Это тоже полноценная победа.</td></tr>
+    <tr><td><span class="tag r">Miss</span></td><td>Не попал, нота «плавала» или пел вниз вместо вверх.</td><td>Скретч пластинки, затем «вот где была нота»: сначала твоя, потом правильная.</td></tr>
+  </table></div>
+
+  <h3>Правила честности (из технических ограничений)</h3>
+  <ul>
+    <li><strong>По очереди, без наушников.</strong> Пока играет трек, микрофон закрыт. Он открывается через 150 мс после обрыва, когда динамик затих. Иначе телефон услышит сам себя.</li>
+    <li><strong>Допуск сужается.</strong> На первых площадках ±75 центов (это примерно полтора полутона, очень щедро). К театру и арене ±50.</li>
+    <li><strong>Защита от «сирены».</strong> Если человек тянет голос снизу вверх, пока не попадёт, это не золото. Если скольжение длинное и непрерывное, это промах. Высоту во время пения мы не показываем, поэтому «подбирать глазами» нечего.</li>
+    <li><strong>Направление важно.</strong> Для 2+ нот можно петь в любой октаве, но каждый шаг должен идти в ту же сторону и на то же расстояние, что в песне.</li>
+    <li><strong>Мычание засчитывается.</strong> «Ммм» с закрытым ртом даёт такой же счёт. Это главный вход для стеснительных.</li>
+    <li><strong>Твоя тональность.</strong> В начале человек мычит удобную ноту, и все треки переносятся в его диапазон. Мужчине не придётся пищать.</li>
+  </ul>
+
+  <h3>Тур: путь от гаража до арены</h3>
+  <p>Четыре жанра (поп, R&amp;B, рок, кантри), в каждом пять площадок по четыре остановки. Итого 20 шагов на жанр. Чем дальше, тем больше поёшь сам и тем меньше помогает певец.</p>
+  <div class="tbl"><table>
+    <tr><th>Площадка</th><th>Что допеваешь</th><th>Как помогает певец</th><th>Доступ</th></tr>
+    <tr><td>Garage</td><td>Последнюю ноту (обычно главную ноту песни, «дом»). Отрезок 3–5 с</td><td>Поёт всю фразу дважды до обрыва</td><td>Бесплатно</td></tr>
+    <tr><td>The Bar</td><td>Две последние ноты, вверх или вниз. Отрезок 3–5 с</td><td>Поёт фразу один раз</td><td>All Access</td></tr>
+    <tr><td>The Club</td><td>Целую строчку, 3–5 нот: певец 4–6 с, ты 2–4 с</td><td>Поёт только начало фразы</td><td>All Access</td></tr>
+    <tr><td>Theater</td><td>Припев 20–30 с без остановки, перекличка</td><td>Певец 4 с, ты 2 с, певец 3 с, ты 3 с; последняя строчка 4–6 с твоя</td><td>All Access</td></tr>
+    <tr><td>Arena</td><td>Четыре обрыва подряд внутри одного припева 20–30 с, финал 4–6 с соло</td><td>Поёт начало каждой строчки, концовки твои</td><td>All Access</td></tr>
+  </table></div>
+  <p>Последняя остановка каждой площадки это <strong>«хедлайнер»</strong>: сет из пяти строчек, где нужно попасть хотя бы в четыре, а пятый раунд это длинный припев. Пройдя его, получаешь бонусный трек площадки и короткую заставку «следующий город».</p>
+  <p><strong>Невидимая сложность.</strong> Внутри площадки игра сама подстраивается: если человек попадает легко, голос певца перед обрывом звучит тише; если промахивается, громче и медленнее. Он этого не замечает, но всегда играет «на грани», а это и есть самое приятное состояние в игре.</p>
+
+
+  <h3>Ритм: сколько длится каждый кусок (решено 28.11)</h3>
+  <p>Правило простое: короткие обрывы дают драйв, длинные дают чувство «я пою по-настоящему». Длинные куски появляются постепенно, когда человек уже поверил в себя.</p>
+  <div class="tbl"><table>
+    <tr><th>Где</th><th>Длина</th><th>Как устроено</th></tr>
+    <tr><td>Daily Drop, Garage, Bar</td><td class="mono">3–5 с</td><td>Два такта: певец, обрыв, ты допеваешь 1–2 ноты.</td></tr>
+    <tr><td>Club</td><td class="mono">6–10 с</td><td>Певец 4–6 с, ты 2–4 с: целая строчка из 3–5 нот.</td></tr>
+    <tr><td>Theater, Arena</td><td class="mono">20–30 с</td><td>Припев без остановки, перекличка: певец 4 с → ты 2 с → певец 3 с → ты 3 с → последняя строчка 4–6 с целиком твоя.</td></tr>
+  </table></div>
+  <h4>Ритм сета, всегда одинаковый</h4>
+  <ol>
+    <li><strong>Раунды 1–3:</strong> быстрые обрывы по 4–5 с. Разогрев.</li>
+    <li><strong>Раунд 4:</strong> одна целая строчка, 3–4 с соло.</li>
+    <li><strong>Раунд 5, Headliner:</strong> кульминация. В первом сете 4–5 с и 2–3 ноты, дальше длинный припев 20–30 с.</li>
+  </ol>
+  <h4>Когда появляются длинные куски</h4>
+  <div class="tbl"><table>
+    <tr><th>Когда</th><th>Что поёт человек</th></tr>
+    <tr><td>Минуты 1–3</td><td>Короткие обрывы 3–4 с, одна нота.</td></tr>
+    <tr><td>Минута 4</td><td>Первый Headliner: 4–5 с, 2–3 ноты.</td></tr>
+    <tr><td>Минуты 7–10</td><td>Финал бесплатного Garage: первая перекличка 15–20 с, 2–3 обрыва подряд в одной знакомой песне. Сразу после него экран оплаты.</td></tr>
+    <tr><td>Дни 2–5 (Bar → Club)</td><td>Целые строчки, 3–4 с соло. Каждый Headliner уже припев на 20 с.</td></tr>
+    <tr><td>Неделя 2+ (Theater → Arena)</td><td>Припевы 20–30 с, 3–4 обрыва, финальная строчка 4–6 с соло.</td></tr>
+  </table></div>
+  <p><strong>«Try again» мотает назад всего на 2–3 секунды</strong> до обрыва, а не на начало трека. Повтор занимает пару секунд, поэтому хочется пробовать ещё.</p>
+  <p class="small">Для финала Garage лучше Happy Birthday или наш хук: Singin' in the Rain можно только в США, в ЕС права до 2044 года. Длинные припевы с перекличкой ещё нужно сделать, тем же способом, что и первые 5 хуков.</p>
+
+  <h3>Режимы</h3>
+  <div class="grid2">
+    <div class="box"><h4>Daily Drop</h4><p>Одна строчка в день, одинаковая для всех. Можно спеть один раз «на счёт», потом сколько угодно для себя. Результат: огни и процент мира. Карточка для друзей без звука, как в Wordle.</p></div>
+    <div class="box"><h4>Строчки, которые ты пропустил</h4><p>Каждая промахнутая строчка возвращается через 1, 3 и 7 дней. Сначала медленнее и с подсказкой, потом как в оригинале. Это реальная тренировка слуха, без неё прогресс был бы случайным.</p></div>
+    <div class="box"><h4>Arena run</h4><p>Один непрерывный припев, внутри четыре обрыва подряд. Музыка не останавливается между ними: допел, группа подхватила, следующий обрыв. Не вся песня без певца (это слишком тяжело для новичка), а ощущение, что ты ведёшь весь припев.</p></div>
+    <div class="box"><h4>Дуэт «Допой мою строчку»</h4><p>Ты поёшь начало, друг по ссылке допевает конец. Получается общий клип на 6 секунд. Голоса слышны, поэтому сжульничать нельзя.</p></div>
+  </div>
+
+  <h3>Защита от жульничества</h3>
+  <ul>
+    <li>Тон из генератора и свист почти не имеют обертонов, а у живого голоса они всегда есть. Такие звуки в счёт не идут.</li>
+    <li>Живой голос всегда слегка дрожит. Идеально ровная нота дольше полсекунды значит электронный звук.</li>
+    <li>Сравнение только с друзьями и с процентом мира, публичного топа нет. Жульничать просто незачем.</li>
+  </ul>
+</section>
+
+<!-- 05 -->
+<section id="retention">
+  <div class="chap"><span class="eyebrow">06</span></div>
+  <h2>Удержание: день 1, 7, 30</h2>
+  <p>Для каждого горизонта своя причина вернуться. Цифры ниже это наши цели, а не проверенные данные по рынку. У типичного обучающего приложения на 30-й день остаётся около 3–5% (ориентир по отрасли).</p>
+  <div class="tbl"><table>
+    <tr><th>Когда</th><th>Цель</th><th>Почему человек вернётся</th><th>Где он может бросить и что делаем</th></tr>
+    <tr><td>День 1</td><td class="mono">35–40%</td><td>Первая победа за 20 секунд, «That was you». Вечером уведомление про Daily Drop.</td><td>Не попал в первую строчку. Поэтому первый раунд почти гарантирован: допуск шире, певец поёт дважды.</td></tr>
+    <tr><td>День 7</td><td class="mono">15–20%</td><td>Серия ночей, первые «хедлайнеры», дуэт с другом, первый ролик недели в воскресенье.</td><td>Скучно, однообразно. Поэтому новая площадка открывается уже на 2–3 день, а не через неделю на одной ноте.</td></tr>
+    <tr><td>День 30</td><td class="mono">7–10%</td><td>Arena run, дуэты с друзьями, Daily Drop, новые жанровые паки каждую неделю, библиотека своих дублей.</td><td>«А я правда стал лучше?» Поэтому сравнение ролика первой и четвёртой недели: прогресс слышно ушами, без цифр.</td></tr>
+  </table></div>
+  <h3>Если человек пропал</h3>
+  <ul>
+    <li><strong>3 дня тишины:</strong> одно уведомление о новом паке в его жанре. Без давления, без «мы скучаем».</li>
+    <li><strong>7 дней:</strong> одно уведомление «Твоя тональность сохранена. Одна строчка, 10 секунд».</li>
+    <li><strong>Дальше:</strong> молчим. Пишем только если пришёл дуэт от друга.</li>
+  </ul>
+</section>
+
+<!-- 06 -->
+<section id="features">
+  <div class="chap"><span class="eyebrow">07</span></div>
+  <h2>Весь функционал</h2>
+
+  <h3>Онбординг: первая победа за 30 секунд</h3>
+  <p>Никакой регистрации, анкет и обучения до первого пения. Сначала человек поёт, потом мы что-то спрашиваем.</p>
+  <ol>
+    <li><strong>Welcome.</strong> «The singer stops. You sing it home.» Одна кнопка <span class="ui">Try one line</span>.</li>
+    <li><strong>Микрофон.</strong> Объясняем до системного окна: красная точка значит микрофон включён; голос не покидает телефон; мычание засчитывается. Только потом iOS спрашивает разрешение.</li>
+    <li><strong>Найти тональность.</strong> «Hum any note that feels easy», держишь 2 секунды. Заодно проверяем шум в комнате.</li>
+    <li><strong>Первая строчка.</strong> Одна нота, самая простая, певец поёт фразу дважды, допуск шире обычного. Почти все попадают.</li>
+    <li><strong>That was you.</strong> Проигрываем дубль ещё раз. Это главный экран онбординга.</li>
+    <li><strong>Жанры.</strong> Выбор 1–4 карточек с коротким звуковым примером.</li>
+    <li><strong>Первый сет</strong> на главном экране. После него мягкое предложение пробного периода с большой кнопкой «Not now».</li>
+    <li><strong>Уведомления</strong> спрашиваем только после первого сета: «Напомнить про завтрашнюю строчку в 7 вечера?»</li>
+  </ol>
+  <p class="small">Вход через Apple нужен только для дуэтов и переноса на новый телефон, и спрашиваем его, когда человек впервые отправляет дуэт.</p>
+
+  <h3>Карта экранов</h3>
+  <p>Три вкладки внизу: <span class="ui">Tonight</span>, <span class="ui">Tour</span>, <span class="ui">Takes</span>. Настройки за аватаркой. Всё остальное открывается поверх.</p>
+  <div class="screens">
+    <div class="box"><b>Tonight</b><p>Daily Drop, ночи подряд, продолжить тур, пропущенные строчки, дуэты, ролик недели.</p></div>
+    <div class="box"><b>The Drop (раунд)</b><p>Обложка, линия голоса певца, обрыв, красная точка, «Hold and sing» в прототипе (в приложении просто поёшь), вердикт.</p></div>
+    <div class="box"><b>Set summary</b><p>Пять огней сета, шкала толпы, ночь серии, прогресс тура, «поделиться».</p></div>
+    <div class="box"><b>Tour</b><p>Жанры сверху, путь из пяти площадок с остановками, замки на платных.</p></div>
+    <div class="box"><b>Takes</b><p>Лучшие дубли (только на телефоне), ролик недели, отправить дуэт.</p></div>
+    <div class="box"><b>Duet</b><p>Послушать половину друга, допеть, отправить обратно. У друга без приложения открывается App Clip.</p></div>
+    <div class="box"><b>Share card</b><p>Карточка Daily Drop: номер дня, огни, процент мира. Без звука и без имени.</p></div>
+    <div class="box"><b>All Access</b><p>Четыре пользы, два плана, понятный пробный период, «бесплатное остаётся бесплатным».</p></div>
+    <div class="box"><b>Settings</b><p>Голос-гид, тональность, Quiet mode, режим наушников, хранение дублей, удаление записей, напоминания.</p></div>
+  </div>
+
+  <h3>Дуэт и App Clip</h3>
+  <p>App Clip это маленькая часть приложения, которая открывается по ссылке без установки. Это решает проблему, которую показал тест бокала: в браузере внутри TikTok и Instagram микрофон на iPhone работает плохо.</p>
+  <ol>
+    <li>Ты выбираешь трек и поёшь первую половину строчки.</li>
+    <li>Отправляешь ссылку в любой мессенджер.</li>
+    <li>Друг открывает её, слышит тебя, трек обрывается, он допевает конец.</li>
+    <li>Оба получают общий клип на 6 секунд. Внизу клипа кнопка «Сыграть ещё» ведёт в App Store.</li>
+  </ol>
+  <p>Дуэт бесплатный навсегда: это наш главный бесплатный канал роста.</p>
+
+  <h3>Уведомления</h3>
+  <p>Максимум одно в день, в выбранное время. Если человек трижды подряд не открыл уведомление, присылаем реже.</p>
+  <div class="notif"><i>SIH</i><div><b>Tonight's line is ready.</b><span>41% have landed it so far.</span><small>Каждый день в выбранное время. Главный повод вернуться.</small></div></div>
+  <div class="notif"><i>SIH</i><div><b>Sam sang the start.</b><span>Finish the line?</span><small>Сразу, когда пришёл дуэт. Не считается в лимит одного в день.</small></div></div>
+  <div class="notif"><i>SIH</i><div><b>5 nights in a row.</b><span>One line keeps it going.</span><small>Только если серия 3+ ночи и сегодня ещё не пел. В 20:00 по его времени.</small></div></div>
+  <div class="notif"><i>SIH</i><div><b>Your week in 24 seconds.</b><span>7 gold lines. Have a listen.</span><small>Воскресенье, ролик недели.</small></div></div>
+
+  <h3>Приватность и режим «стесняюсь»</h3>
+  <ul>
+    <li><strong>Голос разбирается на телефоне.</strong> На сервер ничего не уходит, кроме дуэта, который человек отправил сам.</li>
+    <li><strong>Красная точка</strong> горит всегда, когда микрофон включён. Без исключений.</li>
+    <li><strong>Quiet mode:</strong> тише звук, на экране подсказка «можно мычать», дубли не сохраняются. Для поездки в транспорте или когда дома не одни.</li>
+    <li><strong>Режим наушников:</strong> с наушниками можно петь, пока играет группа. Это позже, после MVP.</li>
+    <li><strong>Удалить все записи</strong> одной кнопкой в настройках.</li>
+    <li>Возраст в App Store 13+. Продукт для взрослых, детские правила (COPPA) не задеваем.</li>
+  </ul>
+
+  <h3>Доступность</h3>
+  <ul>
+    <li>Результат всегда передаётся тремя способами: звук, текст, вибрация. Цвет никогда не единственный сигнал.</li>
+    <li>Поддержка крупного шрифта iOS и «уменьшить движение»: вспышки света заменяются плавным появлением.</li>
+  </ul>
+</section>
+
+<!-- 07 -->
+<section id="content">
+  <div class="chap"><span class="eyebrow">08</span></div>
+  <h2>Контент-план</h2>
+  <p>Известные песни брать нельзя, поэтому весь каталог наш: короткие хуки, которые мы сочиняем, плюс песни из общественного достояния.</p>
+  <div class="tbl"><table>
+    <tr><th>Что</th><th>На запуск</th><th>Дальше</th></tr>
+    <tr><td>Свои хуки (ядро)</td><td>30–50 штук в 3–4 жанрах, у каждого настоящие слова из 3–5 английских слов («take me all the way home»).</td><td>Пак из 6–8 хуков каждый четверг, по очереди жанры.</td></tr>
+    <tr><td>Раунды</td><td> Каждый хук даёт 3–5 раундов (1 нота, 2, концовка, строчка, кусок Arena run). Итого около 150 раундов, этого хватает на первые 2–3 месяца.</td><td>Растёт с каждым паком.</td></tr>
+    <tr><td>Общественное достояние</td><td>Не больше 2–3 «полезных» песен: Happy Birthday, Take Me Out to the Ball Game, Ode to Joy. Запись наша. Oh! Susanna и Swing Low убраны (тяжёлая история текстов). Twinkle, Jingle Bells и Amazing Grace отложены: детские или слишком сезонные. Singin' in the Rain можно только в США: в ЕС права действуют до 2044 года.</td><td>Сезонные песни по поводу, не в основе.</td></tr>
+    <tr><td>Голос-гид</td><td>Мужской и женский. Поют настоящие слова. Решено 28.11: первые 5 хуков спеты ИИ (ElevenLabs Music), ноты концовок измерены прямо по голосу. Живых певцов не заказываем.</td><td>Третий голос (например, с хрипотцой для рока) по результатам.</td></tr>
+    <tr><td>Daily Drop</td><td>Берём из каталога по расписанию, на 60 дней вперёд хватает.</td><td>Раз в неделю эксклюзивная строчка, которой нет в турах.</td></tr>
+  </table></div>
+  <h3>Сколько стоит</h3>
+  <p>Это моя оценка, а не цены от исполнителей. Мелодия и аккомпанемент одного хука у композитора-фрилансера: примерно $40–100. Запись голоса-гида: $100–300 за пачку записей на певца. На 30–50 хуков и 2–3 песни выходит около $3–6 тысяч. Обновлено 28.11: хуки делаем ИИ-пением, это несколько долларов за хук вместо сотен. Первые 5 уже готовы и стоят в веб-версии.</p>
+  <h3>Решено: слова с первого дня</h3>
+  <p>Вместо «oo / ah / na» у каждого хука настоящая короткая строчка на английском из 3–5 слов. Допевать слово «home» намного приятнее, чем слог «na», и ролики в TikTok понятнее. Текст наш, прав никто не предъявит. Важно: обрыв приходится на последнее слово строчки, и это слово должно быть открытым и певучим («home», «night», «go»).</p>
+  <h3>Когда запускаться</h3>
+  <p>Если приложение успеет к декабрю, можно сделать один праздничный хук своими словами как повод для роликов. Если нет, следующее окно: День святого Валентина (дуэты).</p>
+</section>
+
+<!-- 08 -->
+<section id="money">
+  <div class="chap"><span class="eyebrow">09</span></div>
+  <h2>Экономика и деньги</h2>
+  <div class="grid2">
+    <div class="box"><h4>Бесплатно навсегда</h4><ul><li>Daily Drop каждый день</li><li>Дуэты «Допой мою строчку»</li><li>Весь Garage во всех турах</li><li>Ролик недели с маленьким логотипом</li></ul></div>
+    <div class="box spot"><h4>All Access</h4><ul><li>Все площадки от бара до арены во всех турах</li><li>Arena run</li><li>Безлимит пропущенных строчек</li><li>Все новые паки каждую неделю</li><li>Ролик недели без логотипа, выбор голоса-гида</li></ul></div>
+  </div>
+  <h3>Цены и тест</h3>
+  <div class="tbl"><table>
+    <tr><th>Вариант</th><th>Что видит человек</th><th>Зачем</th></tr>
+    <tr><td>A</td><td>Одна покупка навсегда, $9.99 (потом пробуем $12.99)</td><td>Низкий порог для человека, который ещё не верит, что умеет петь. Проверяем, сколько людей купят «просто попробовать».</td></tr>
+    <tr><td>B</td><td>Один экран, два варианта: $14.99 в год (7 дней бесплатно, напоминание за 2 дня до списания) или $24.99 навсегда</td><td>Рядом с годом за $14.99 «навсегда за $24.99» выглядит очевидной выгодой. Смотрим, сколько людей берут навсегда и сколько всего платят.</td></tr>
+  </table></div>
+  <p><strong>Где показываем предложение:</strong> после первого полного сета, когда человек на подъёме; при касании закрытой площадки; в настройках. Никогда посреди раунда и никогда сразу после промаха.</p>
+  <p><strong>Почему без внутренней валюты:</strong> она нужна, когда продаёшь мелочи (жизни, ускорения). Мы продаём одну понятную вещь: весь доступ. Меньше систем, меньше подозрений, честнее для взрослого.</p>
+  <h3>Пример расчёта</h3>
+  <p class="small">Это иллюстрация для понимания порядка цифр, а не прогноз.</p>
+  <div class="tbl"><table>
+    <tr><th>Шаг</th><th>Допущение</th><th>Результат</th></tr>
+    <tr><td>Установки</td><td>1 000 в день из бесплатных роликов</td><td class="mono">30 000 в месяц</td></tr>
+    <tr><td>Начали пробный период</td><td>12% установок</td><td class="mono">3 600</td></tr>
+    <tr><td>Стали платить</td><td>45% пробных</td><td class="mono">1 620 × $14.99 (если все выберут год)</td></tr>
+    <tr><td>Выручка</td><td>минус 15% Apple (программа для малого бизнеса)</td><td class="mono">≈ $20 600 в месяц</td></tr>
+  </table></div>
+  <p>Главный рычаг здесь не цена, а установки и доля дошедших до первого сета. Поэтому все силы в первые 30 секунд и в ролики.</p>
+</section>
+
+<!-- 09 -->
+<section id="design">
+  <div class="chap"><span class="eyebrow">10</span></div>
+  <h2>Дизайн</h2>
+  <p><strong>Направление F1 «Линия + цвет»</strong> (выбрано Павлом 28 ноября после трёх раундов вариантов, <a href="https://claude.ai/artifact/KCrLfG2zhizdEqFsFpn324" target="_blank" rel="noopener">страница сравнения</a>). Одна фраза: <strong>тишина серая, твой голос цветной.</strong></p>
+  <p><strong>Фирменный ход: петляющая линия.</strong> Песня рисуется одной свободной линией с петлями, как росчерк. Пока поёт певец, экран залит цветом жанра, а линия бежит слева направо. В момент обрыва линия повисает в воздухе, а экран мгновенно становится серым. Ты поёшь, и линия продолжается уже твоим голосом до кружка «дом». Попал: кружок закрашивается, и цвет жанра заливает экран снизу вверх. Промах: экран остаётся серым, а пунктир показывает, куда линия должна была прийти. Линия показывает только то, что ты поёшь, а не высоту ноты, поэтому подсказки нет.</p>
+  <p>Почему это работает в TikTok: серая вспышка и заливка цветом видны даже на беззвучном автоплее, а «мой голос дорисовал линию» понятно за секунду.</p>
+
+  <h3>Цвета и их роли</h3>
+  <div class="sw">
+    <div><i style="background:#ff5c93"></i><p><b>Pop</b><span class="mono">#FF5C93</span><br>Цвет жанра. Заливает весь экран.</p></div>
+    <div><i style="background:#1fa88f"></i><p><b>R&amp;B</b><span class="mono">#1FA88F</span><br>Цвет жанра.</p></div>
+    <div><i style="background:#f7b32b"></i><p><b>Country</b><span class="mono">#F7B32B</span><br>Цвет жанра.</p></div>
+    <div><i style="background:#e8412c"></i><p><b>Rock</b><span class="mono">#E8412C</span><br>Цвет жанра.</p></div>
+    <div><i style="background:#262626;border:1px solid #444"></i><p><b>Silence</b><span class="mono">#262626</span><br>Только обрыв и твой ход. Серый значит «тишина, твоя очередь».</p></div>
+    <div><i style="background:#141414;border:1px solid #444"></i><p><b>Ink</b><span class="mono">#141414</span><br>Фон приложения, линия и текст на цветном поле.</p></div>
+    <div><i style="background:#fff"></i><p><b>White</b><span class="mono">#FFFFFF</span><br>Текст на тёмном и твоя линия на сером.</p></div>
+  </div>
+  <p>Правила: цвет жанра появляется во весь экран (раунд, онбординг, «это был ты») или сплошной плашкой (обложки, лампочки попаданий, тень кнопок). Градиентов, свечения и фото нет. Обложки это сплошной цвет жанра с петлёй этого жанра: поп мягкие петли, рок острые зигзаги, кантри широкие волны, R&amp;B округлые петли.</p>
+
+  <h3>Шрифт</h3>
+  <div class="spec">
+    <div class="row"><span class="mono">Заголовки · Archivo Black</span><span class="d" style="font-family:'Archivo Black',sans-serif;font-weight:400">Sing it home</span></div>
+    <div class="row"><span class="mono">Текст · DM Sans 400–700</span><span style="font-family:'DM Sans',sans-serif;font-size:17px">Hold and sing. Humming counts.</span></div>
+    <div class="row"><span class="mono">Подписи и цифры · IBM Plex Mono</span><span style="font-family:'IBM Plex Mono',monospace;font-size:15px;color:var(--chalk)">DAILY DROP #142 · 41%</span></div>
+  </div>
+  <p>Заголовки огромные, заглавными, как буквы на плакате. Мелкие подписи моноширинным шрифтом, как на этикетке пластинки. Кнопки прямоугольные с жёсткой тенью цвета жанра. У Archivo Black нет кириллицы: для будущей русской версии нужен другой заголовочный шрифт.</p>
+
+  <h3>Момент Drop покадрово</h3>
+  <p>Это самые важные 4 секунды продукта. Звук, цвет и вибрация работают вместе.</p>
+  <div class="tl">
+    <div class="bar"><div class="b1">певец поёт</div><div class="b2">0</div><div class="b3">твой ход</div><div class="b4">попал</div></div>
+    <div class="rows">
+      <div class="lab">Звук</div>
+      <div>Трек и голос-гид, 3–6 с.</div><div>Всё обрывается. Хвост эха глушится за 80 мс.</div><div>Тишина. Микрофон открывается через 150 мс. Окно до 4 с.</div><div>Группа вступает на ближайшую долю, твой дубль в аккорде 1,6–2 с, на золоте подпевка.</div>
+      <div class="lab">Цвет и линия</div>
+      <div>Экран цвета жанра, чёрная петляющая линия бежит слева направо.</div><div>Мгновенно серый экран, линия белая и висит в воздухе.</div><div>Точка «mic on» мигает цветом жанра. Твоя линия петляет к кружку «дом».</div><div>Кружок закрашивается, цвет заливает экран снизу за 0,5 с. Огромное GOLD.</div>
+      <div class="lab">Вибрация и текст</div>
+      <div>Ничего.</div><div>Один короткий щелчок.</div><div>«Your turn · mic on». «Humming counts».</div><div>Мягкая тройная. GOLD или LANDED одной строкой.</div>
+    </div>
+  </div>
+  <p><strong>При промахе:</strong> скретч пластинки 250 мс, экран остаётся серым, текст «Not quite», а пунктир показывает, куда линия должна была прийти. Тут, и только тут, показываем высоту: две короткие полоски, твоя и правильная, и кнопка «послушать песню, потом себя». Это единственное место в продукте, где голос сравнивается с нотой.</p>
+  <p><strong>Честность звука.</strong> Твой голос проигрываем с эхом и вторым слоем, на попадании можно слегка подтянуть ноту (не больше чем на 20–30%). Но решение «попал или нет» всегда принимается по сырому голосу, без украшений. Иначе награда будет врать.</p>
+
+  <h3>Звуковой дизайн</h3>
+  <ul>
+    <li><strong>Обрыв</strong> должен быть резким, как выдернутый шнур, а не затухание. Тишина должна ощущаться, как и серый экран.</li>
+    <li><strong>Попадание</strong>: возвращение группы с ударом бочки на сильную долю в ту же долю секунды, когда начинается заливка цветом.</li>
+    <li><strong>Промах</strong>: короткий скретч, без «буу» и грустных звуков.</li>
+    <li><strong>Толпа</strong>: три уровня зала, плавно нарастают с серией.</li>
+    <li>Никаких кликов на каждую кнопку. Звук только там, где он что-то значит.</li>
+  </ul>
+
+  <h3>На что опирался</h3>
+  <div class="tbl"><table>
+    <tr><th>Референс</th><th>Что взял</th><th>Что не взял</th></tr>
+    <tr><td>Пауль Клее, «прогулка линии» (Pedagogical Sketchbook, Баухаус, 1925)</td><td>Свободная петляющая линия как образ мелодии.</td><td>Рисунки и текстуры самого Клее.</td></tr>
+    <tr><td>Flying Papers, Linktree (Refero)</td><td>Цвет как архитектура: сплошные поля на весь экран, буквы-плакаты, кнопки с жёсткой тенью.</td><td>Мультяшные иллюстрации, много цветов на одном экране.</td></tr>
+    <tr><td>Duolingo (экраны)</td><td>Одно главное действие на экране, празднование после урока.</td><td>Маскот, сердечки, детский тон.</td></tr>
+    <tr><td>Drops, Clearful, Loóna (пейволлы)</td><td>Понятная линия пробного периода «сегодня, день 5 напоминание, день 7 оплата».</td><td>Фиолетовые градиенты, скидки «−80%».</td></tr>
+    <tr><td>CocoonWeaver, Willow (сценарии)</td><td>Объяснение микрофона до системного окна, сразу первое действие голосом.</td><td>Длинные карусели перед стартом.</td></tr>
+  </table></div>
+  <p class="small">Что сознательно отверг: маскота (делает продукт детским, лемур уже есть у Sine), тёмную «сцену со свечением» (теряется в ленте), неон, градиенты, конфетти.</p>
+</section>
+
+
+<!-- 10 -->
+<section id="changes">
+  <div class="chap"><span class="eyebrow">11</span></div>
+  <h2>Что я поменял в плане</h2>
+  <p>Критично прошёлся по прежней <a href="https://claude.ai/artifact/A6wSWCaTpFzoBSQ83FssBJ" target="_blank" rel="noopener">спеке MVP</a>. Вот что изменил и почему.</p>
+  <ol>
+    <li><strong>«Серебро» стало Landed и полной победой.</strong> Если новичок попал после подъезда и получил «серебро», он чувствует, что проиграл. Теперь любое попадание даёт группу и голос, а золото это бонус сверху.</li>
+    <li><strong>«Пути по жанрам» стали туром по площадкам.</strong> Механика та же, но у прогресса появилась история: из гаража на арену.</li>
+    <li><strong>Добавлен Daily Drop.</strong> В спеке не было ежедневного повода вернуться и не было бесплатного вирусного механизма кроме дуэта.</li>
+    <li><strong>Добавлены «Строчки, которые ты пропустил».</strong> Без повторения ошибок слух не тренируется, а обещание продукта в том, чтобы он тренировался.</li>
+    <li><strong>Соло-счёт 0–100 убран</strong> (после разбора Gemini). Число давило и пугало новичка. Прогресс теперь слышно: ролик недели и сравнение первой и четвёртой недели.</li>
+    <li><strong>Голос «садится в аккорд» после пения, а не во время.</strong> Без наушников иначе нельзя: телефон услышит сам себя. Так и честно объясняем в дизайне: группа возвращается сразу за тобой.</li>
+    <li><strong>Слова в хуках с первого дня</strong>, а не «на-на». Ядро каталога это 30–50 своих хуков, песен из общественного достояния максимум 2–3.</li>
+    <li><strong>Encore только заслуженный</strong> (5 из 5 или золото на хедлайнере), без случайности.</li>
+    <li><strong>Арена это четыре обрыва в одном припеве</strong>, а не вся песня без певца.</li>
+    <li><strong>По цене (обновлено 28.11):</strong> тестируем «$9.99–12.99 навсегда» против выбора «$14.99 в год или $24.99 навсегда». Бесплатно навсегда Daily Drop, дуэты и весь Garage, чтобы человек успел почувствовать кайф до оплаты.</li>
+  </ol>
+</section>
+
+<!-- 11 -->
+<section id="risks">
+  <div class="chap"><span class="eyebrow">12</span></div>
+  <h2>Риски</h2>
+  <div class="tbl"><table>
+    <tr><th>Риск</th><th>Что делаем</th></tr>
+    <tr><td>Тишина после обрыва не цепляет, «кайфа» нет</td><td>Главная проверка: тест прототипа The Drop на iPhone и 10 человек «со стороны» до начала разработки.</td></tr>
+    <tr><td>Телефон слышит сам себя или шумную комнату</td><td>Пение строго по очереди, проверка шума при поиске тональности, подсказка «найди тихое место» при сильном шуме.</td></tr>
+    <tr><td>Низкие мужские голоса определяются хуже</td><td>Тональность под игрока после «ммм», тест движка на записях мужских голосов до запуска.</td></tr>
+    <tr><td>Sine быстро скопирует «допой строчку»</td><td>Наша защита: свои треки по жанрам, звук награды, дуэт с голосом и взрослый тон. Это им сложно повторить с подростковой аудиторией.</td></tr>
+    <tr><td>Контент дорогой и медленный</td><td>Хук короткий (3–6 с), один хук даёт 3–5 раундов, пачки записей у одного певца.</td></tr>
+    <tr><td>Взрослые стесняются петь</td><td>Мычание засчитывается, Quiet mode, ничего не уходит с телефона, никаких публичных рейтингов.</td></tr>
+  </table></div>
+</section>
+
+<!-- 12 -->
+<section id="plan">
+  <div class="chap"><span class="eyebrow">13</span></div>
+  <h2>Метрики и план запуска</h2>
+  <h3>По каким цифрам решаем «идём дальше» или «стоп»</h3>
+  <div class="tbl"><table>
+    <tr><th>Что меряем</th><th>Хорошо</th><th>Стоп-сигнал</th></tr>
+    <tr><td>Попали в первую строчку</td><td class="mono">≥ 85%</td><td class="mono">&lt; 60%</td></tr>
+    <tr><td>Закончили первый сет</td><td class="mono">≥ 60%</td><td class="mono">&lt; 35%</td></tr>
+    <tr><td>Вернулись на второй день</td><td class="mono">≥ 35%</td><td class="mono">&lt; 20%</td></tr>
+    <tr><td>Поделились Daily Drop или дуэтом за неделю</td><td class="mono">≥ 20%</td><td class="mono">&lt; 5%</td></tr>
+    <tr><td>«Очень расстроюсь, если приложение исчезнет»</td><td class="mono">≥ 40%</td><td class="mono">&lt; 25%</td></tr>
+  </table></div>
+  <h3>Порядок работ</h3>
+  <ol>
+    <li><strong>Сейчас:</strong> тест <a href="https://pavelbelov92.github.io/shatter-lab-/drop/" target="_blank" rel="noopener">The Drop на iPhone</a>. Это главное, без него дальше двигаться рано.</li>
+    <li><strong>Неделя 1–2:</strong> утверждаем визуал, 10 пилотных хуков с живым голосом-гидом.</li>
+    <li><strong>Неделя 2–3:</strong> веб-версия Daily Drop и 10 роликов в TikTok «вокал обрывается, допой». Смотрим, есть ли интерес.</li>
+    <li><strong>Неделя 3–10:</strong> приложение для iPhone с App Clip для дуэтов.</li>
+    <li><strong>Запуск:</strong> к праздникам, если успеваем, иначе ко Дню святого Валентина с упором на дуэты.</li>
+  </ol>
+</section>
+
+<section>
+  <div class="ask">
+    <h2>Что нужно от тебя</h2>
+    <ol>
+      <li>Пройти <a href="https://pavelbelov92.github.io/shatter-lab-/drop/" target="_blank" rel="noopener">прототип The Drop</a> на iPhone и сказать одно: есть кайф в момент попадания или нет.</li>
+      <li>Посмотреть <a href="https://claude.ai/artifact/MnYSvSM4T1KRMLN4ibuERU" target="_blank" rel="noopener">кликабельный прототип</a> (со звуком) и сказать, как ощущается новый визуал «Линия + цвет».</li>
+      <li>Выбрать песни для Daily Drop: смесь (5 известных песен для узнавания плюс наши ИИ-хуки) или только старые хиты.</li>
+    </ol>
+  </div>
+</section>
+
+<footer>Sing It Home · книга продукта v1.2 (ритм отрезков и новые цены) · 28.11.2026. Цифры удержания, конверсии и стоимости контента это цели и оценки, а не проверенные данные.</footer>
+</div>
