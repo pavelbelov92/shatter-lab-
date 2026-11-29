@@ -48,6 +48,11 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--chalk);outline-offs
 .humring.full .fill::after{background:var(--g)}
 .humring span{position:relative;z-index:1;font-weight:700;font-size:17px;text-align:center}
 .humring.full span{color:var(--ink)}
+.ear{margin-top:14px;max-width:34ch}.ear .label{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.ear p{margin:6px 0 0;font-size:15px;line-height:1.35;display:flex;align-items:flex-end;gap:10px}.ear p[hidden]{display:none}
+#earTip{opacity:.8}#earTip::before{content:"Tip";font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;border:1px solid currentColor;border-radius:6px;padding:1px 5px;margin-right:2px;flex:none;align-self:center}
+.earbars{display:inline-flex;align-items:flex-end;gap:3px;height:28px;flex:none}.earbars i{width:5px;border-radius:2px;background:currentColor;opacity:.35}.earbars i.now{opacity:1}
+.earhome{margin:10px 0 0;font-size:14px;font-weight:600;opacity:.8;text-align:center}
 .range{display:flex;gap:6px;margin-top:16px}
 .range i{flex:1;padding:12px 6px;border-radius:12px;border:1px solid var(--line);text-align:center;font-style:normal;color:var(--dim);font-size:13px}
 .range i.on{border-color:var(--chalk);color:var(--chalk)}
@@ -464,12 +469,13 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     </div>
     <button class="pill ink" id="btnPlay"><span id="playTxt">Play</span> <svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px"><path d="M7 4l13 8-13 8z"/></svg></button>
     <button class="pill line" id="btnDaily">Today's Drop</button>
+    <p class="earhome" id="earHome" hidden></p>
     <p class="fine">Sound on. The mic listens only on your turn. Nothing is recorded or uploaded. Humming counts.</p>
   </section>
 
   <!-- HUM -->
   <section class="scr silent" id="s-hum" hidden>
-    <div class="top"><span></span><span class="label">Find your key</span><span style="width:32px"></span></div>
+    <div class="top"><span style="width:56px"></span><span class="label" id="humLbl" style="white-space:nowrap">Find your key</span><span style="width:56px;text-align:right"><button class="link" id="btnWarmSkip" hidden style="padding:8px 0;font-size:15px">Skip</button></span></div>
     <h2 class="disp d2" id="humH">Stay quiet for a second.</h2>
     <p class="lead" id="humP">We're listening to your room.</p>
     <div class="humring" id="humring"><div class="fill"></div><span id="humtxt">Shh…</span></div>
@@ -517,6 +523,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="biglights" id="biglights"></div>
     <h2 class="disp d1" id="sumH">4 of 5 home</h2>
     <p class="lead" id="sumP">You sang it with no singer to lean on.</p>
+    <div class="ear" id="ear" hidden><div class="label">Your ear</div><p id="earLine"></p><p id="earTip"></p></div>
     <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small><div class="opts"><div class="seg" id="bestMode" role="group" aria-label="Play version"><button data-m="band" class="on">With band</button><button data-m="solo">Just me</button></div></div></div></div>
     <div class="tourline" id="sumTour" aria-label="The tour"></div>
     <div class="grow" style="min-height:24px"></div>
