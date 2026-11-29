@@ -281,12 +281,23 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 .help ol b{background:var(--on);color:var(--g)}
 @media (prefers-reduced-motion:reduce){.lyr .box.fill{animation:none}.lyr .w,.lyr .box{transition:none}}
 /* your-turn flash: one quick wash of the song's color as the singer hands over */
-#s-play{position:relative}
+#s-play{position:absolute}
 #s-play.flash::after{content:"";position:absolute;inset:0;background:var(--g);pointer-events:none;animation:turnflash .45s ease-out forwards;z-index:5}
 @keyframes turnflash{0%{opacity:.55}100%{opacity:0}}
 .thennow{margin:0 0 10px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}.thennow .link{font-weight:700;text-decoration:underline;padding:0}.thennow small{opacity:.8;font-size:13px}
 .vs{margin:0 0 10px;align-self:stretch;display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:10px 12px;border:2px solid currentColor;border-radius:6px}.vs small{font-size:13px;opacity:.85}.vs .link{font-weight:700;text-decoration:underline;padding:0;margin-right:14px}
 .best .clip{display:block;width:auto;height:auto;border-radius:999px;margin-top:10px;padding:6px 14px;font-size:13px;font-weight:700;background:var(--ink,#111);color:var(--light,#fff)}
+
+/* 29.11 fixes: full-height play screen, line in its own lane, clip button visible, big "sing now" */
+.play .stagearea{justify-content:flex-start;min-height:0}
+.play .stagearea .cue,.play .stagearea .verdict{position:relative;left:auto;right:auto;top:auto;margin:3vh 22px 0}
+.play .stagearea svg.wave{margin-top:auto;max-height:30vh;width:100%}
+.lyr .box{white-space:nowrap}
+#s-sum .best .clip{background:var(--on)!important;color:var(--g)!important;opacity:1!important;border:0!important;font-weight:700}
+.play .status{border:0!important;height:auto;min-height:54px;border-radius:0;justify-content:flex-start;font-family:var(--display);font-size:clamp(30px,9.5vw,42px);letter-spacing:0;text-transform:uppercase;opacity:.4;font-variation-settings:"wght" 250,"wdth" 40,"opsz" 144;line-height:.9}
+.play.turn .status{opacity:1;color:var(--ink)!important;font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144;animation:singnow 1s ease-in-out infinite}
+@keyframes singnow{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.play.turn .status{animation:none}}
 </style>
 </head>
 <body>

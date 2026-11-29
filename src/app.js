@@ -447,12 +447,14 @@ function setStage(cls) { const p = $("s-play");
   if (cls === "hit") { try { const d = $("homedot").getBoundingClientRect(), b = p.getBoundingClientRect(); if (d.width) { p.style.setProperty("--fx", (d.left + d.width / 2 - b.left) + "px"); p.style.setProperty("--fy", (d.top + d.height / 2 - b.top) + "px"); } } catch (e) {} } // color floods out from the end of your line
   p.classList.remove("turn", "hit", "miss", "close"); if (cls) p.classList.add(cls); strips(); }
 // lyric: one span per sung syllable; the player's syllables are empty boxes until they land
+function fitWords(root) { requestAnimationFrame(() => { const avail = root.clientWidth; if (!avail) return; root.querySelectorAll(".box").forEach(b => { b.style.fontSize = ""; const fv = b.style.fontVariationSettings; b.style.display = "inline-block"; b.style.whiteSpace = "nowrap"; b.style.fontVariationSettings = '"wght" 1000, "wdth" 151, "opsz" 144'; const w = b.offsetWidth; if (w > avail) b.style.fontSize = Math.floor(parseFloat(getComputedStyle(b).fontSize) * avail / w * 0.97) + "px"; b.style.fontVariationSettings = fv; b.style.display = ""; }); }); }
 function renderLyric() {
   const L = $("lyric"); L.textContent = ""; const ns = phrase.notes, nPre = ns.length - phrase.user;
-  if (!phrase.w) { const b = document.createElement("span"); b.className = "box"; b.dataset.w = "home"; b.textContent = "home"; L.appendChild(b); return; }
+  if (!phrase.w) { const b = document.createElement("span"); b.className = "box"; b.dataset.w = "home"; b.textContent = "home"; L.appendChild(b); fitWords(L); return; }
   phrase.w.forEach((w, i) => { const s = document.createElement("span");
     if (i >= nPre) { s.className = "box"; s.dataset.w = w; s.textContent = w; /* the word is shown: we test the note, not memory of the lyric */ } else { s.className = "w"; s.textContent = w; }
     const next = phrase.w[i + 1]; L.appendChild(s); if (next !== undefined && !(isPart(w, next))) L.appendChild(document.createTextNode(" ")); });
+  fitWords(L);
 }
 const SPLIT = { pa: "per", lan: "terns", sta: "tic", turn: "ing", fall: "ing", mo: "tion", ra: "di", di: "o", sit: "ting", am: "pli", pli: "fy" };
 function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one word on screen
@@ -507,7 +509,7 @@ function schedule(withDrop) {
 }
 function cut() {
   setStage("turn"); cancelAnimationFrame(raf); setPath("gpath", melPath(0, G.dropBeat - (phrase.audio ? 0 : EARLY / BEAT))); lightWord(99);
-  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = "Sing it or hum it."; $("pstatus").textContent = "Listening…";
+  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = "Sing it or hum it."; $("pstatus").textContent = "Sing now";
   turnFlash(); FX.cut(api());
 }
 function startListen() {
@@ -576,7 +578,7 @@ function finish(j, cand) {
     const score = (j.gold ? 3 : 2) + streak + (isHeadliner() ? 2 : 0);
     if (!best || score >= best.score) best = { score, id: curId(), voice: lastVoice, gold: j.gold, level: bandLevel(), streak, per: j.per.map(p => p.off), shift: j.shift };
     atAudio(tHit, () => {
-      setStage("hit"); fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML;
+      setStage("hit"); fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML; fitWords($("vlyr"));
       $("phone").classList.remove("shake"); void $("phone").offsetWidth; $("phone").classList.add("shake");
       if (navigator.vibrate) try { navigator.vibrate([18, 40, 260]); } catch (e) {}
       $("verdict").hidden = false; $("verdict").className = "verdict fly";
@@ -594,7 +596,7 @@ function finish(j, cand) {
   }
   const keep = streak; if (!close) streak = 0;
   $("verdict").hidden = false; $("verdict").className = "verdict"; $("pafter").hidden = false;
-  setPath("tpath", melPath(G.dropBeat, G.total)); fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML;
+  setPath("tpath", melPath(G.dropBeat, G.total)); fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML; fitWords($("vlyr"));
   if (close) {
     setStage("close"); showBand(-1);
     const off = j.worst.off;
@@ -778,7 +780,7 @@ async function decodeChoruses(raw) {
 }
 function chorusLyric(k) { const L = $("lyric"); L.textContent = ""; if (k < 0) return; const [li, dw] = ch.d[k], line = ch.lines[li], cutAt = line.length - dw.length;
   line.slice(0, cutAt).trim().split(" ").forEach(w => { const s = document.createElement("span"); s.className = "w on"; s.textContent = w; L.appendChild(s); L.appendChild(document.createTextNode(" ")); });
-  const b = document.createElement("span"); b.className = "box"; b.dataset.w = dw; b.textContent = dw; L.appendChild(b); }
+  const b = document.createElement("span"); b.className = "box"; b.dataset.w = dw; b.textContent = dw; L.appendChild(b); fitWords(L); }
 function chorusLights(k) { $("lights").innerHTML = ch.d.map((_, i) => '<i class="' + (ch.res[i] || (i === k ? "now" : "")) + '"></i>').join(""); $("roundno").textContent = Math.max(1, k + 1) + "/" + ch.d.length; }
 function startChorus(c) {
   clearTimers(); ch = Object.assign({ res: [], k: -1 }, c); state = "chorus"; const A = CAUD[c.id]; SIH.track("finale", "start-" + c.id);
@@ -804,7 +806,7 @@ function chorusDrop(k) {
   if (state === "chorusListen") chorusJudge(true);
   const [li, dw, cut, resume, tg] = ch.d[k], last = k === ch.d.length - 1; ch.k = k;
   chorusLyric(k); chorusLights(k); setStage("turn");
-  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = last ? "The last line is all yours." : "Sing it or hum it."; $("pstatus").textContent = "Listening…";
+  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = last ? "The last line is all yours." : "Sing it or hum it."; $("pstatus").textContent = "Sing now";
   ch.bus.gain.setTargetAtTime(0.65, ctx.currentTime, 0.05); // the band a little lower while you sing
   seg = new E.Segmenter(); seg.noiseFloor = noiseFloor; state = "chorusListen"; listenT0 = total / ctx.sampleRate;
   ch.target = (last ? tg.slice(-1) : tg).map(x => x[0] * 100 + x[1]); ch.waitAll = last;
