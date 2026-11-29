@@ -385,6 +385,17 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #s-sum .best .clip::after{content:" ↗"}
 #s-sum .tourline{margin-top:18px}
 #s-sum #btnShare{font-weight:600;padding:12px 12px 4px}
+/* 29.11 more wow, part 2: the word rocks on the beat, a miss shows how close, band name, poster */
+.lyr .box.fill{animation:slamE .38s cubic-bezier(.2,1.6,.4,1),beatE var(--beat,.5s) cubic-bezier(.2,.7,.3,1) var(--beat,.5s) infinite}
+@keyframes beatE{0%{transform:scale(var(--bk,1.03)) scaleY(var(--sy,1))}100%{transform:scaleY(var(--sy,1))}}
+.play.miss .verdict #vlyr .box,.play.close .verdict #vlyr .box{animation:none;font-variation-settings:"wght" var(--nw,220),"wdth" var(--nd,30),"opsz" 144;opacity:var(--no,.45)!important}
+#s-sum .bandname{display:block;width:100%;margin:8px 0 10px;padding:0 0 3px;border:0;border-bottom:2px dashed currentColor;border-radius:0;background:none;color:var(--on);font-family:var(--display);font-size:20px;line-height:1.1;letter-spacing:.02em;text-transform:uppercase;font-variation-settings:"wght" 800,"wdth" 112,"opsz" 144;outline:0;-webkit-appearance:none;appearance:none}
+#s-sum .bandname::placeholder{color:var(--on);opacity:.6}
+#s-sum .bandname:not(:placeholder-shown):not(:focus){border-bottom-color:transparent}
+#s-sum .bandname:focus{border-bottom-style:solid}
+.verdict .streak{border:0;border-radius:0;padding:0;align-self:flex-start;letter-spacing:.06em}
+#s-sum .linkrow{display:flex;justify-content:center;gap:10px}
+#s-sum #btnPoster{font-weight:600;padding:12px 12px 4px}
 @media (prefers-reduced-motion:reduce){.lyr .box.fill{animation:none}}
 </style>
 </head>
@@ -446,6 +457,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
   <!-- SUMMARY -->
   <section class="scr" id="s-sum" hidden>
     <div class="top"><a class="x" href="../" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></a><span class="label" id="sumLbl">Set 1</span><span style="width:32px"></span></div>
+    <input class="bandname" id="bandName" maxlength="22" placeholder="Name your band" aria-label="Your band's name" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done">
     <h2 class="disp d1" id="sumH">4 of 5 home</h2>
     <p class="lead" id="sumP">You sang it with no singer to lean on.</p>
     <div class="biglights" id="biglights"></div>
@@ -455,7 +467,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="stack">
       <button class="pill" id="btnFinale" hidden>Sing the finale: a whole chorus</button>
       <button class="pill" id="btnMore">One more set</button>
-      <button class="link" id="btnShare">Challenge a friend</button>
+      <div class="linkrow"><button class="link" id="btnShare">Challenge a friend</button><button class="link" id="btnPoster">Save poster</button></div>
       <button class="link" id="lnkReplay" hidden>Play the Garage again</button>
       <a class="link" href="#" id="lnkDone" hidden>Done for tonight</a>
     </div>
@@ -843,8 +855,19 @@ function scheduleAudio(withDrop, from = 0) { // from > 0: a retry starts a coupl
     const anchor = t0 + tp.anchor - from; grooveStart(anchor, tp.T, stopT - 0.01);
   } else { bus.gain.setValueAtTime(1, stopT - 0.008); bus.gain.linearRampToValueAtTime(0, stopT + 0.004); vb.gain.setValueAtTime(1, stopT - 0.008); vb.gain.linearRampToValueAtTime(0, stopT + 0.004); }
   if (withDrop) roundDropT = t0 + h.cut - from;
+  clapLog = null; if (mode === "tour" && streak >= 2 && !isHeadliner()) clapAlong(t0 + tp.anchor - from, tp.T, t0 + 0.2, stopT - 0.08, bus); // also under the first full listen of a line
   return (stopT - ctx.currentTime) * 1000;
 }
+// a streak you can hear: from two hits in a row the room claps along on the beat while the singer sings. A miss and it is gone.
+let clapNoise = null;
+function clapAlong(anchor, T, from, to, out) { if (!clapNoise) clapNoise = noiseBuf(0.12);
+  const people = [3, 5, 8, 12, 16][spot().vi] || 5, vol = Math.min(0.12, (0.035 + 0.02 * (streak - 1)) * (0.6 + 0.4 * crowdK())); let n = 0; // louder with the streak and with the room
+  for (let k = Math.ceil((from - anchor) / T); anchor + k * T < to; k++) { if (T < 0.45 && (k % 2 + 2) % 2 !== 1) continue; const tb = anchor + k * T; n++; // every beat; only 2 and 4 when the song is fast
+    for (let i = 0; i < people; i++) { const src = ctx.createBufferSource(); src.buffer = clapNoise; const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 900 + Math.random() * 1500; bp.Q.value = 1.2;
+      const g = ctx.createGain(), tt = Math.max(ctx.currentTime, tb + Math.random() * 0.04 - 0.012), v = vol * (0.5 + Math.random() * 0.5) / Math.sqrt(people / 3);
+      g.gain.setValueAtTime(v, tt); g.gain.exponentialRampToValueAtTime(0.001, tt + 0.09); src.connect(bp); bp.connect(g); g.connect(out); src.start(tt); src.stop(tt + 0.12); } }
+  clapLog = { streak, beats: n, people, vol: +vol.toFixed(3) }; SIH.track("streak", "claps-" + Math.min(streak, 5)); }
+let clapLog = null;
 function stemFrom(buf, t, from, to, vol, out = master) { const s = ctx.createBufferSource(); s.buffer = buf; const g = ctx.createGain(); g.gain.value = vol;
   g.gain.setValueAtTime(vol, t + Math.max(0.05, (to - from) - 0.3)); g.gain.linearRampToValueAtTime(0, t + (to - from)); s.connect(g); g.connect(out); s.start(t, from, to - from + 0.05); return g; }
 function payoffAudio(info) {
@@ -1194,7 +1217,7 @@ function startSet() { mode = "tour"; setNo = Math.min(setNo, FLAT.length - 1); i
   if (setNo === 0) return startRound(false);
   const p = spot(), V = venueOf(); setG(P[setList[0]] ? P[setList[0]].g : "pop", P[setList[0]] ? P[setList[0]].t : null); setStage(""); $("cue").hidden = true; $("verdict").hidden = true; $("pafter").hidden = true; $("pnow").hidden = true; lights(false);
   $("band").hidden = true; $("ptitle").textContent = P[setList[0]] ? P[setList[0]].t : ""; $("psub").textContent = V.n; // the first song's name, not a leftover
-  titleCard(p.si === 0 ? "Next stop" : "Set " + (p.si + 1), "The " + V.n, 1800); crowd(ctx.currentTime + 0.05, 2.2, 0.05 * crowdK()); // a new venue gets its own entrance
+  titleCard((bandName() ? bandName() + " · " : "") + (p.si === 0 ? "Next stop" : "Set " + (p.si + 1)), "The " + V.n, 1800); crowd(ctx.currentTime + 0.05, 2.2, 0.05 * crowdK()); // a new venue gets its own entrance
   later(() => { $("cue").hidden = false; $("pnow").hidden = false; startRound(false); }, 2000); }
 function titleCard(label, big, ms = 1700) { const h = $("headliner"); h.querySelector(".label").textContent = label; h.querySelector(".disp").textContent = big; h.classList.add("on"); later(() => h.classList.remove("on"), ms); }
 // ?song=neon-mile (or h1, or a title like paper-lanterns): a TikTok link opens that same song as the first line
@@ -1257,6 +1280,8 @@ function renderLyric() {
 const SPLIT = { pa: "per", lan: "terns", sta: "tic", turn: "ing", fall: "ing", mo: "tion", ra: "di", di: "o", sit: "ting", am: "pli", pli: "fy" };
 function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one word on screen
 function lightWord(i) { [...$("lyric").querySelectorAll(".w")].forEach((el, k) => el.classList.toggle("on", k <= i)); }
+function beatVars() { const st = $("s-play").style, T = phrase && phrase.audio && AUD[phrase.audio.id] ? grooveFor(phrase.audio).T : BEAT; // after a hit the word rocks on the beat, a little harder with every hit in a row
+  st.setProperty("--beat", T.toFixed(3) + "s"); st.setProperty("--bk", (1.018 + 0.008 * Math.min(4, streak)).toFixed(3)); }
 function fillBoxes(on) { vType = 0; if ($("vmeter")) $("vmeter").style.transform = "scaleX(0)"; $("lyric").querySelectorAll(".box").forEach(b => { if (!b.classList.contains("multi")) b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
 function slotKind() { if (mode === "daily") return "Daily Drop"; if (isHeadliner()) return "Headliner"; const S = spot().S, id = curId(); return id === S.line ? "Line" : "Quick drop"; }
 function startRound(again) {
@@ -1395,7 +1420,7 @@ function finishRound(j, cand) {
     const score = (j.gold ? 3 : 2) + streak + (isHeadliner() ? 2 : 0);
     if (!best || score >= best.score) best = { score, id: curId(), voice: lastVoice, gold: j.gold, level: bandLevel(), streak, per: j.per.map(p => p.off), shift: j.shift };
     atAudio(tHit, () => {
-      fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML; $("cue").hidden = true; fitWords($("vlyr"));
+      beatVars(); fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML; $("cue").hidden = true; fitWords($("vlyr"));
       $("phone").classList.remove("shake"); void $("phone").offsetWidth; $("phone").classList.add("shake");
       if (navigator.vibrate) try { navigator.vibrate([18, 40, 260]); } catch (e) {}
       $("verdict").hidden = false; $("verdict").className = "verdict fly";
@@ -1416,6 +1441,8 @@ function finishRound(j, cand) {
   const keep = streak; if (!close) streak = 0;
   $("verdict").hidden = false; $("verdict").className = "verdict"; $("pafter").hidden = false;
   setPath("tpath", melPath(G.dropBeat, G.total)); fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML; fitWords($("vlyr"));
+  const near = heard && j.worst ? Math.max(0, Math.min(1, 1 - (Math.abs(j.worst.off) - 60) / 340)) : 0, vst = $("vlyr").style; // how close you were: a near miss is drawn thicker, a far one stays thin
+  vst.setProperty("--nw", Math.round(220 + 520 * near)); vst.setProperty("--nd", Math.round(30 + 62 * near)); vst.setProperty("--no", (0.45 + 0.5 * near).toFixed(2));
   if (close) {
     setStage("close"); showBand(-1);
     const off = j.worst.off;
@@ -1510,7 +1537,7 @@ function summary() {
   const n = res.length, home = res.filter(r => r !== "m").length, gold = res.filter(r => r === "g").length;
   const V = venueOf(), p = spot(), venueDone = mode === "tour" && lastOfVenue(), nextV = TOUR[p.vi + 1];
   SIH.track("set", "done-" + home + "of" + n, { venue: V.id, set: p.si + 1 });
-  $("sumLbl").textContent = V.sets.length > 1 ? V.n + " · Set " + (p.si + 1) + " of " + V.sets.length : V.n;
+  $("sumLbl").textContent = (V.sets.length > 1 ? V.n + " · Set " + (p.si + 1) + " of " + V.sets.length : V.n) + " · " + posterDate(); $("bandName").value = bandName();
   $("sumH").textContent = home + " of " + n + " home";
   $("sumP").textContent = home === n ? "Every line. With no singer to lean on." : home >= 3 ? (gold ? gold + " of them gold. Your ear is better than you think." : "Your ear is better than you think.") : "The first set is the hardest. Your ear warms up fast.";
   $("biglights").className = "biglights words"; $("biglights").innerHTML = res.map((r, k) => { const id = curSet()[k], ph = P[id], w = String(id).startsWith("c:") ? (ch && ch.word || "home") : ph && ph.w ? ph.w.slice(-ph.user).join(" ") : "home"; return '<i class="' + r + '" title="' + { g: "Gold", s: "Home", m: "Miss" }[r] + '">' + w + "</i>"; }).join(""); // your voice, set in type
@@ -1552,6 +1579,39 @@ let bestBand = true; // "Just me / With band" switch: the play button plays the 
 function setBestMode(band) { bestBand = band; document.querySelectorAll("#bestMode button").forEach(b => b.classList.toggle("on", (b.dataset.m === "band") === band)); }
 $("btnBest").onclick = () => playBest(bestBand);
 document.querySelectorAll("#bestMode button").forEach(b => b.onclick = () => { setBestMode(b.dataset.m === "band"); playBest(bestBand); });
+// ---------- your band's name and the gig poster ----------
+function bandName() { return (SIH.ls("sih-band") || "").trim(); }
+function posterDate() { return new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
+$("bandName").value = bandName();
+$("bandName").oninput = e => { SIH.ls("sih-band", e.target.value.replace(/\s+/g, " ").slice(0, 22).trim()); };
+$("bandName").onchange = () => { if (bandName()) SIH.track("band", "named"); }; // the name itself stays on the phone
+$("bandName").onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
+async function makePoster() { // the summary as a 9:16 gig poster: band, venue, date, the words you sang (fat = gold, thin = miss)
+  SIH.track("poster", "click"); const W = 1080, H = 1920, M = 84, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+  const cs = getComputedStyle(document.documentElement), bg = cs.getPropertyValue("--g").trim() || "#2f2bff", fg = cs.getPropertyValue("--on").trim() || "#f7f7f5";
+  const disp = '"Roboto Flex", system-ui, sans-serif', mono = getComputedStyle($("sumLbl")).fontFamily || "monospace";
+  try { await Promise.all(["1000", "700", "200"].map(w => document.fonts.load(w + ' 100px "Roboto Flex"'))); } catch (e) {}
+  const setF = (weight, stretch, px) => { g.font = weight + " " + px + "px " + disp; g.font = weight + " " + stretch + " " + px + "px " + disp; }; // the second line is skipped by browsers that don't take a width here
+  const fit = (text, weight, stretch, maxW, maxPx) => { setF(weight, stretch, maxPx); const w = g.measureText(text).width, px = w > maxW ? Math.floor(maxPx * maxW / w) : maxPx; setF(weight, stretch, px); return px; };
+  const small = (text, x, y, align = "left", px = 30) => { g.font = "500 " + px + "px " + mono; g.textAlign = align; g.fillText(text.toUpperCase(), x, y); g.textAlign = "left"; };
+  g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; g.textBaseline = "alphabetic";
+  const V = venueOf(), name = bandName().toUpperCase(), venue = mode === "tour" ? "THE " + V.n.toUpperCase() : "TONIGHT";
+  small("Sing It Home", M, M + 36); small(new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), W - M, M + 36, "right");
+  let y = 190;
+  if (name) { const px = fit(name, 900, "expanded", W - 2 * M, 150); y += px * 0.86; g.fillText(name, M, y); y += 62; small("Live at " + venue, M, y, "left", 36); }
+  else { y += 44; small("Live at", M, y, "left", 36); const px = fit(venue, 900, "expanded", W - 2 * M, 150); y += px * 0.9 + 10; g.fillText(venue, M, y); }
+  const words = [...$("biglights").children].map(i => ({ w: i.textContent.toUpperCase(), r: i.className })), top = y + 70, bottom = H - 420, n = Math.max(1, words.length), lh = Math.min(300, (bottom - top) / n), want = lh * 0.88;
+  words.forEach((it, k) => { const miss = it.r === "m", gold = it.r === "g", weight = miss ? 200 : gold ? 1000 : 720, stretch = miss ? "ultra-condensed" : gold ? "extra-expanded" : "normal", maxW = (W - 2 * M) * (miss ? 0.4 : gold ? 1 : 0.72);
+    let px = fit(it.w, weight, stretch, maxW, 420), cap = px * 0.72, sy = 1; if (cap > want) { px = Math.floor(px * want / cap); setF(weight, stretch, px); } else sy = Math.min(2.8, want / cap);
+    g.save(); g.globalAlpha = miss ? 0.55 : 1; g.translate(M, top + k * lh + want); g.scale(1, sy); g.fillText(it.w, 0, 0); g.restore(); });
+  const head = $("sumH").textContent.toUpperCase().replace(/\.$/, ""); fit(head, 950, "expanded", W - 2 * M, 120); g.fillText(head, M, H - 250);
+  small("The singer stops. I sing it home.", M, H - 170); small(SIH.home().replace(/^https?:\/\//, "").replace(/\/$/, ""), M, H - 118, "left", 26);
+  const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) return; window.__poster = blob; SIH.track("poster", "made");
+  const file = new File([blob], "sing-it-home-poster.png", { type: "image/png" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); SIH.track("poster", "shared"); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); SIH.track("poster", "saved"); SIH.toast("Poster saved.");
+}
+$("btnPoster").onclick = makePoster;
 $("btnShare").onclick = async () => {
   SIH.track("invite", "click");
   const sq = res.map(r => ({ g: "🟨", s: "🟩", m: "⬛" }[r])).join("");
@@ -1768,6 +1828,10 @@ function dailyId() { return DAILY_POOL[((dayNo() - 1) * 7 % DAILY_POOL.length + 
 function dailyState() { let d = null; try { d = JSON.parse(SIH.ls("sih-daily") || "null"); } catch (e) {} return d && d.day === dayNo() ? d : { day: dayNo(), tries: [], done: false }; }
 function saveDaily(d) { SIH.ls("sih-daily", JSON.stringify(d)); }
 const SQ = { g: "🟨", s: "🟩", m: "⬛" };
+function dailyRun(mark) { // days in a row you played the Daily Drop (playing counts, not winning). No prize, just the number.
+  let r = null; try { r = JSON.parse(SIH.ls("sih-drun") || "null"); } catch (e) {} r = r && r.n ? r : { last: 0, n: 0 }; const day = dayNo();
+  if (mark && r.last !== day) { r = { last: day, n: r.last === day - 1 ? r.n + 1 : 1 }; SIH.ls("sih-drun", JSON.stringify(r)); if (r.n >= 2) SIH.track("daily", "run-" + Math.min(r.n, 7)); }
+  return r.last === day || r.last === day - 1 ? r.n : 0; }
 function landing() { const d = dailyState(), p = spot(); $("playTxt").textContent = setNo > 0 || SIH.ls("sih-landed") ? "Play · " + TOUR[p.vi].n + (TOUR[p.vi].sets.length > 1 ? " " + (p.si + 1) : "") : "Play"; $("btnDaily").textContent = d.done ? "Today's Drop #" + d.day + " · " + d.tries.map(k => SQ[k]).join("") : "Today's Drop #" + d.day; setG("pop"); show("s-land"); }
 async function loadOne(id) { const h = AH.find(x => x.id === id); if (!h || AUD[id]) return !!AUD[id];
   try { const dec = b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no));
@@ -1787,7 +1851,7 @@ async function startDaily() {
 function dailyAfter(kind, heard) { // called after every try in daily mode
   const d = dailyState(); if (d.done) return; if (heard) d.tries.push(kind === "c" ? "m" : kind);
   const won = kind === "g" || kind === "s", over = won || d.tries.length >= 3; d.done = over; saveDaily(d);
-  if (over) { SIH.track("daily", won ? "got" : "miss", { day: d.day, tries: d.tries.length, gold: kind === "g" });
+  if (over) { dailyRun(true); SIH.track("daily", won ? "got" : "miss", { day: d.day, tries: d.tries.length, gold: kind === "g" });
     $("btnNext").textContent = "See today's result"; $("btnNext").dataset.mode = "daily"; $("btnMoveOn").hidden = true; $("btnAgain").hidden = true; return; }
   const left = 3 - d.tries.length; if (heard) $("vp").textContent += " " + left + (left === 1 ? " try" : " tries") + " left today.";
   $("btnMoveOn").hidden = false;
@@ -1795,7 +1859,8 @@ function dailyAfter(kind, heard) { // called after every try in daily mode
 async function showDaily() {
   grooveStop(); clearTimers(); state = "done"; const d = dailyState(), id = dailyId(), ph = P[id], last = d.tries[d.tries.length - 1], won = last === "g" || last === "s";
   if (!d.tries.length) return landing();
-  if (!d.done) { d.done = true; saveDaily(d); SIH.track("daily", "miss", { day: d.day, tries: d.tries.length, gave: 1 }); }
+  if (!d.done) { d.done = true; saveDaily(d); dailyRun(true); SIH.track("daily", "miss", { day: d.day, tries: d.tries.length, gave: 1 }); }
+  const run = dailyRun(false);
   setG(ph.g, ph.t); show("s-daily");
   $("dLbl").textContent = "Daily Drop #" + d.day + " · " + new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
   $("dH").textContent = won ? (last === "g" ? "Gold." : "Landed.") : "Not today.";
@@ -1803,6 +1868,7 @@ async function showDaily() {
   $("dLine").textContent = ph.t + ": “" + ph.w.join(" ") + "”";
   $("dTries").innerHTML = [0, 1, 2].map(i => '<i class="' + (d.tries[i] || "") + '"></i>').join("");
   $("dP").textContent = won ? (d.tries.length === 1 ? "First try." : "On try " + d.tries.length + " of 3.") : (d.tries.length >= 3 ? "Three tries, no luck. " : "") + "Tomorrow's line is a new one.";
+  if (run >= 2) $("dP").textContent += " " + run + " days in a row.";
   $("dStat").textContent = "Counting today's players…"; d.stat = null;
   const st = await SIH.rpc("daily_stats", { p_day: d.day }); dailyStat = st;
   $("dStat").textContent = !st ? "" : !st.players ? "You're the first to finish today's line." : st.players < 10 ? st.got + " of " + st.players + " players got it so far today." : Math.round(100 * st.got / st.players) + "% got it today.";
@@ -1811,7 +1877,7 @@ let dailyStat = null;
 $("btnDaily").onclick = () => { if (SIH.app) return SIH.showHelp("inapp", startDaily); startDaily(); };
 $("btnDShare").onclick = () => { const d = dailyState(), last = d.tries[d.tries.length - 1], won = last === "g" || last === "s", st = dailyStat;
   const pct = st && st.players >= 10 ? " " + Math.round(100 * st.got / st.players) + "% got it today." : "";
-  const text = "Sing It Home · Daily Drop #" + d.day + "\n" + d.tries.map(k => SQ[k]).join("") + "\n" + (won ? (last === "g" ? "Gold" : "Landed") + " on try " + d.tries.length + "/3." : "Missed it today.") + pct;
+  const text = "Sing It Home · Daily Drop #" + d.day + "\n" + d.tries.map(k => SQ[k]).join("") + "\n" + (won ? (last === "g" ? "Gold" : "Landed") + " on try " + d.tries.length + "/3." : "Missed it today.") + (dailyRun(false) >= 2 ? " " + dailyRun(false) + " days in a row." : "") + pct;
   SIH.track("daily", "share", { day: d.day }); shareLink(SIH.home() + "?daily&src=daily", text); };
 $("btnDTour").onclick = () => { mode = "tour"; if (ctx) { SIH.track("play", "from-daily"); return startSet(); } $("btnPlay").click(); };
 $("lnkDBack").onclick = e => { e.preventDefault(); landing(); };
@@ -1819,7 +1885,7 @@ if (TQ.has("daily")) { const l = document.querySelector("#s-land .lead"); if (l)
 landing();
 
 // test hook
-window.__sih = { go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
+window.__sih = { claps: () => clapLog, poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();
 </script>
 </body></html>

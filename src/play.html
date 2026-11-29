@@ -385,6 +385,17 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #s-sum .best .clip::after{content:" ↗"}
 #s-sum .tourline{margin-top:18px}
 #s-sum #btnShare{font-weight:600;padding:12px 12px 4px}
+/* 29.11 more wow, part 2: the word rocks on the beat, a miss shows how close, band name, poster */
+.lyr .box.fill{animation:slamE .38s cubic-bezier(.2,1.6,.4,1),beatE var(--beat,.5s) cubic-bezier(.2,.7,.3,1) var(--beat,.5s) infinite}
+@keyframes beatE{0%{transform:scale(var(--bk,1.03)) scaleY(var(--sy,1))}100%{transform:scaleY(var(--sy,1))}}
+.play.miss .verdict #vlyr .box,.play.close .verdict #vlyr .box{animation:none;font-variation-settings:"wght" var(--nw,220),"wdth" var(--nd,30),"opsz" 144;opacity:var(--no,.45)!important}
+#s-sum .bandname{display:block;width:100%;margin:8px 0 10px;padding:0 0 3px;border:0;border-bottom:2px dashed currentColor;border-radius:0;background:none;color:var(--on);font-family:var(--display);font-size:20px;line-height:1.1;letter-spacing:.02em;text-transform:uppercase;font-variation-settings:"wght" 800,"wdth" 112,"opsz" 144;outline:0;-webkit-appearance:none;appearance:none}
+#s-sum .bandname::placeholder{color:var(--on);opacity:.6}
+#s-sum .bandname:not(:placeholder-shown):not(:focus){border-bottom-color:transparent}
+#s-sum .bandname:focus{border-bottom-style:solid}
+.verdict .streak{border:0;border-radius:0;padding:0;align-self:flex-start;letter-spacing:.06em}
+#s-sum .linkrow{display:flex;justify-content:center;gap:10px}
+#s-sum #btnPoster{font-weight:600;padding:12px 12px 4px}
 @media (prefers-reduced-motion:reduce){.lyr .box.fill{animation:none}}
 </style>
 </head>
@@ -446,6 +457,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
   <!-- SUMMARY -->
   <section class="scr" id="s-sum" hidden>
     <div class="top"><a class="x" href="../" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></a><span class="label" id="sumLbl">Set 1</span><span style="width:32px"></span></div>
+    <input class="bandname" id="bandName" maxlength="22" placeholder="Name your band" aria-label="Your band's name" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done">
     <h2 class="disp d1" id="sumH">4 of 5 home</h2>
     <p class="lead" id="sumP">You sang it with no singer to lean on.</p>
     <div class="biglights" id="biglights"></div>
@@ -455,7 +467,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="stack">
       <button class="pill" id="btnFinale" hidden>Sing the finale: a whole chorus</button>
       <button class="pill" id="btnMore">One more set</button>
-      <button class="link" id="btnShare">Challenge a friend</button>
+      <div class="linkrow"><button class="link" id="btnShare">Challenge a friend</button><button class="link" id="btnPoster">Save poster</button></div>
       <button class="link" id="lnkReplay" hidden>Play the Garage again</button>
       <a class="link" href="#" id="lnkDone" hidden>Done for tonight</a>
     </div>
