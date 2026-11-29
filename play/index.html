@@ -357,6 +357,35 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 .tries i.s,.tries i.g{background:var(--on);opacity:1}.tries i.g{box-shadow:inset 0 0 0 6px var(--g),inset 0 0 0 9px var(--on)}
 .tries i.m{opacity:1;background:transparent;background-image:linear-gradient(45deg,transparent 46%,currentColor 46%,currentColor 54%,transparent 54%)}
 .dstat{font-family:var(--mono);font-size:13px;text-transform:uppercase;letter-spacing:.04em;margin:14px 0 0;min-height:1.4em}
+
+/* 29.11 more wow: the word you sing fills the screen; a clean summary */
+.lyr .box,.lyr .box:not(.fill){transform:scaleY(var(--sy,1));transform-origin:left top}
+.lyr .box.multi{white-space:pre}
+#lyric.fitmax .w{font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144!important;transition:none!important}
+.lyr.notrans .w{transition:none!important}
+.lyr .box.fill{animation:slamE .38s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slamE{0%{transform:scale(1.3) scaleY(var(--sy,1));opacity:.6}60%{transform:scale(.98) scaleY(var(--sy,1));opacity:1}100%{transform:scaleY(var(--sy,1))}}
+.play.miss .verdict #vlyr .box,.play.close .verdict #vlyr .box{animation:none}
+.play .np b:empty+small::before{content:""}
+.stamp{font-variation-settings:"wght" 900,"wdth" 125,"opsz" 144;z-index:3;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 170px)}
+.stamp.low{bottom:calc(env(safe-area-inset-bottom,0px) + 44px)}
+#s-sum .d1{font-size:clamp(34px,11vw,46px)}
+#s-sum .lead{margin-top:8px}
+.biglights.words{margin-top:18px;font-size:60px}
+.biglights.words i{font-size:1em;width:max-content;white-space:nowrap}
+#s-sum .best{border:0;border-radius:0;padding:0;margin-top:20px;grid-template-columns:44px 1fr;gap:12px;align-items:center}
+#s-sum .best>button{width:44px;height:44px}
+#s-sum .best b{font-size:16px;font-variation-settings:"wght" 700,"wdth" 100,"opsz" 14}
+#s-sum .best small#bestSub{display:none}
+#s-sum .best .opts{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:2px;align-items:baseline}
+#s-sum .best .seg{border:0;border-radius:0;margin:0;gap:14px;overflow:visible}
+#s-sum .best .seg button,#s-sum .best .clip{width:auto;height:auto;padding:0;margin:0;border:0!important;border-radius:0;background:none!important;color:var(--on)!important;font-size:13px;font-weight:400;opacity:.7!important}
+#s-sum .best .seg button.on{opacity:1!important;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
+#s-sum .best .clip{opacity:1!important;display:inline}
+#s-sum .best .clip::after{content:" ↗"}
+#s-sum .tourline{margin-top:18px}
+#s-sum #btnShare{font-weight:600;padding:12px 12px 4px}
+@media (prefers-reduced-motion:reduce){.lyr .box.fill{animation:none}}
 </style>
 </head>
 <body>
@@ -392,8 +421,8 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="slv" id="slv" aria-hidden="true"></div>
     <div class="pad">
       <div class="top" style="margin-bottom:6px"><a class="x" href="../" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></a><div class="lights" id="lights"></div><span style="font-family:var(--mono);font-size:12px;opacity:.75;width:32px;text-align:right" id="roundno">1/5</span></div>
-      <div class="np"><div class="cv" id="pcover"></div><div><b id="ptitle">Neon Mile</b><small id="psub">Pop · 1 note</small></div></div>
-      <div class="band" id="band"><span><b>Keys</b></span><span><b>Bass</b></span><span><b>Drums</b></span><span><b>Choir</b></span><span><b>Crowd</b></span></div>
+      <div class="np"><div class="cv" id="pcover"></div><div><b id="ptitle"></b><small id="psub"></small></div></div>
+      <div class="band" id="band" hidden><span><b>Keys</b></span><span><b>Bass</b></span><span><b>Drums</b></span><span><b>Choir</b></span><span><b>Crowd</b></span></div>
     </div>
     <div class="stagearea">
       <div class="cue" id="cue"><div class="tallyrow"><i></i><span id="tallytxt">Listen</span></div><div class="lyr" id="lyric"></div><div class="syll" id="syll"></div></div>
@@ -420,13 +449,13 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <h2 class="disp d1" id="sumH">4 of 5 home</h2>
     <p class="lead" id="sumP">You sang it with no singer to lean on.</p>
     <div class="biglights" id="biglights"></div>
-    <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small><div class="seg" id="bestMode" role="group" aria-label="Play version"><button data-m="solo">Just me</button><button data-m="band" class="on">With band</button></div><button class="mini clip" id="btnClip" hidden>Make a 6-second clip</button></div></div>
+    <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small><div class="opts"><div class="seg" id="bestMode" role="group" aria-label="Play version"><button data-m="band" class="on">With band</button><button data-m="solo">Just me</button></div><button class="mini clip" id="btnClip" hidden>Make a 6-second clip</button></div></div></div>
     <div class="tourline" id="sumTour" aria-label="The tour"></div>
     <div class="grow" style="min-height:24px"></div>
     <div class="stack">
       <button class="pill" id="btnFinale" hidden>Sing the finale: a whole chorus</button>
       <button class="pill" id="btnMore">One more set</button>
-      <button class="pill ink" id="btnShare">Challenge a friend</button>
+      <button class="link" id="btnShare">Challenge a friend</button>
       <button class="link" id="lnkReplay" hidden>Play the Garage again</button>
       <a class="link" href="#" id="lnkDone" hidden>Done for tonight</a>
     </div>
@@ -1164,6 +1193,7 @@ function startSet() { mode = "tour"; setNo = Math.min(setNo, FLAT.length - 1); i
   setList = pickSet(); setI = 0; res = []; streak = 0; best = null; SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
   if (setNo === 0) return startRound(false);
   const p = spot(), V = venueOf(); setG(P[setList[0]] ? P[setList[0]].g : "pop", P[setList[0]] ? P[setList[0]].t : null); setStage(""); $("cue").hidden = true; $("verdict").hidden = true; $("pafter").hidden = true; $("pnow").hidden = true; lights(false);
+  $("band").hidden = true; $("ptitle").textContent = P[setList[0]] ? P[setList[0]].t : ""; $("psub").textContent = V.n; // the first song's name, not a leftover
   titleCard(p.si === 0 ? "Next stop" : "Set " + (p.si + 1), "The " + V.n, 1800); crowd(ctx.currentTime + 0.05, 2.2, 0.05 * crowdK()); // a new venue gets its own entrance
   later(() => { $("cue").hidden = false; $("pnow").hidden = false; startRound(false); }, 2000); }
 function titleCard(label, big, ms = 1700) { const h = $("headliner"); h.querySelector(".label").textContent = label; h.querySelector(".disp").textContent = big; h.classList.add("on"); later(() => h.classList.remove("on"), ms); }
@@ -1191,7 +1221,31 @@ function setStage(cls) { const p = $("s-play");
   if (cls === "hit") { try { const bx = [...p.querySelectorAll("#vlyr .box, #lyric .box")].find(x => x.offsetWidth), d = bx ? bx.getBoundingClientRect() : { width: 0 }, b = p.getBoundingClientRect(); if (d.width) { p.style.setProperty("--fx", (d.left + d.width / 2 - b.left) + "px"); p.style.setProperty("--fy", (d.top + d.height / 2 - b.top) + "px"); } } catch (e) {} } // color floods out from the end of your line
   p.classList.remove("turn", "hit", "miss", "close"); if (cls) p.classList.add(cls); strips(); }
 // lyric: one span per sung syllable; the player's syllables are empty boxes until they land
-function fitWords(root) { requestAnimationFrame(() => { const avail = root.clientWidth; if (!avail) return; root.querySelectorAll(".box").forEach(b => { b.style.fontSize = ""; const fv = b.style.fontVariationSettings; b.style.display = "inline-block"; b.style.whiteSpace = "nowrap"; b.style.fontVariationSettings = '"wght" 1000, "wdth" 151, "opsz" 144'; const w = b.offsetWidth; if (w > avail) b.style.fontSize = Math.floor(parseFloat(getComputedStyle(b).fontSize) * avail / w * 0.97) + "px"; b.style.fontVariationSettings = fv; b.style.display = ""; }); }); }
+// Elastic, big: the word you sing is as wide as the screen at its heaviest, and stretched to take the height that is left.
+// A drop of several words (the last line of a chorus) is broken into lines here, so it never runs off the screen.
+const MAXV = '"wght" 1000, "wdth" 151, "opsz" 144', STRETCH = 2.8;
+function fitWords(root) { requestAnimationFrame(() => {
+  const boxes = [...root.querySelectorAll(".box")], avail = root.clientWidth, stage = root.closest(".stagearea"), holder = root.parentElement;
+  if (!avail || !boxes.length || !stage) return;
+  boxes.forEach(b => { b.style.fontSize = ""; b.style.marginBottom = ""; b.style.setProperty("--sy", 1); });
+  const probe = document.createElement("span"); probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;transition:none;font-variation-settings:" + MAXV;
+  boxes[0].appendChild(probe); const w100 = t => { probe.textContent = t; return probe.offsetWidth; };
+  const data = boxes.map(b => { const words = String(b.dataset.w || "").trim().split(/\s+/); return { b, words, w: words.map(w100) }; });
+  const space = Math.max(0, w100("a b") - w100("a") - w100("b")); probe.remove();
+  const widest = Math.max(1, ...data.map(d => Math.max(...d.w)));
+  const lay = px => data.forEach(d => { d.b.style.fontSize = px + "px"; if (d.words.length < 2) return;
+    const lines = [[]]; let x = 0; d.words.forEach((wd, i) => { const ww = d.w[i] * px / 100, sp = space * px / 100; if (x && x + sp + ww > avail) { lines.push([]); x = 0; } x += (x ? sp : 0) + ww; lines[lines.length - 1].push(wd); });
+    d.b.classList.add("multi"); d.b.textContent = lines.map(l => l.join(" ")).join("\n"); });
+  const boxH = () => data.reduce((sum, d) => sum + d.b.offsetHeight + parseFloat(getComputedStyle(d.b).marginTop), 0);
+  root.classList.add("fitmax"); // measure with the words before yours at their widest, so your word is never pushed off the stage
+  const syll = holder.querySelector(".syll"), slack = (syll ? Math.max(0, 30 - syll.offsetHeight) : 56) + 10; // room for the small line under the word / a late sentence
+  const room = () => stage.clientHeight - parseFloat(getComputedStyle(holder).marginTop) - (holder.offsetHeight - boxH()) - slack;
+  let px = Math.floor(avail * 0.985 / widest * 100); lay(px);
+  for (let i = 0; i < 5 && boxH() > room() && px > 24; i++) { px = Math.floor(px * Math.max(0.5, Math.min(0.96, room() / boxH()))); lay(px); }
+  const k = Math.max(1, Math.min(STRETCH, room() / Math.max(1, boxH())));
+  data.forEach(d => { const h = d.b.offsetHeight; d.b.style.setProperty("--sy", k.toFixed(3)); d.b.style.marginBottom = ((k - 1) * h).toFixed(1) + "px"; });
+  root.classList.add("notrans"); root.classList.remove("fitmax"); void root.offsetWidth; root.classList.remove("notrans");
+}); }
 function renderLyric() {
   const L = $("lyric"); L.textContent = ""; const ns = phrase.notes, nPre = ns.length - phrase.user;
   if (!phrase.w) { const b = document.createElement("span"); b.className = "box"; b.dataset.w = "home"; b.textContent = "home"; L.appendChild(b); fitWords(L); return; }
@@ -1203,7 +1257,7 @@ function renderLyric() {
 const SPLIT = { pa: "per", lan: "terns", sta: "tic", turn: "ing", fall: "ing", mo: "tion", ra: "di", di: "o", sit: "ting", am: "pli", pli: "fy" };
 function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one word on screen
 function lightWord(i) { [...$("lyric").querySelectorAll(".w")].forEach((el, k) => el.classList.toggle("on", k <= i)); }
-function fillBoxes(on) { vType = 0; if ($("vmeter")) $("vmeter").style.transform = "scaleX(0)"; $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
+function fillBoxes(on) { vType = 0; if ($("vmeter")) $("vmeter").style.transform = "scaleX(0)"; $("lyric").querySelectorAll(".box").forEach(b => { if (!b.classList.contains("multi")) b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
 function slotKind() { if (mode === "daily") return "Daily Drop"; if (isHeadliner()) return "Headliner"; const S = spot().S, id = curId(); return id === S.line ? "Line" : "Quick drop"; }
 function startRound(again) {
   const cid = curId();
@@ -1230,14 +1284,17 @@ function startRound(again) {
   if (isHeadliner() && !again) { lead = 1900; titleCard("Last line of the night", "Headliner"); drumRoll(ctx.currentTime + 0.1, 1.6); }
   later(() => {
     const heardKey = "sih-heard-" + (phrase.audio ? phrase.audio.f : ""), heard = phrase.audio && SIH.ls(heardKey) === "1" && !phrase.line && mode !== "daily";
-    if (phrase.audio && !again && !heard) { // first time: the singer sings the whole line once, then drops out on the next pass
-      SIH.ls(heardKey, "1");
+    // the very first line ever goes straight to your turn (it is almost sure to land), so the first win comes in about 5 s; if it misses, the retry plays the whole line first
+    const quick = phrase.audio && !again && !heard && firstEver && !VS && mode === "tour" && setNo === 0 && setI === 0;
+    if (quick) { fullOwed = true; quickRound = true; SIH.track("round", "first-quick"); }
+    if (phrase.audio && !heard && !quick && (!again || fullOwed)) { // first time: the singer sings the whole line once, then drops out on the next pass
+      fullOwed = false; SIH.ls(heardKey, "1");
       $("syll").textContent = "Hear it once first.";
       const ms = scheduleAudio(false); drawGuide(ms - (phrase.audio.dur - phrase.audio.cut) * 1000, G.total); later(() => { setPath("gpath", ""); lightWord(-1); go(); }, ms + 700);
     } else if (phrase.hook && !again && !phrase.audio) {
       $("syll").textContent = "Hear the whole hook first. Next time the singer stops early.";
       fillBoxes(true); const ms = schedule(false); drawGuide(ms, G.total); later(() => { setPath("gpath", ""); fillBoxes(false); lightWord(-1); go(); }, ms + 900);
-    } else go();
+    } else { go(); if (quick) $("syll").textContent = "The singer stops. You sing the last word."; }
   }, lead);
   function go() {
     if (phrase.audio) { $("syll").textContent = ""; const from = again ? Math.max(0, phrase.audio.cut - 2.5) : 0; const ms = scheduleAudio(true, from); drawGuide(ms, G.dropBeat, from / BEAT); later(cut, ms); later(startListen, ms + 60); return; }
@@ -1305,7 +1362,7 @@ function drawAttempt(j) { // the player's real pitch, drawn only after the attem
   setPath("ypath", trackPath(pts));
   const [hx, hy] = homeAt(); const hd = $("homedot"); [hd, ...$("rings").children].forEach(el => { el.setAttribute("cx", hx.toFixed(1)); el.setAttribute("cy", hy.toFixed(1)); }); hd.style.visibility = "visible";
 }
-let lastKind = "m", lastHeard = false;
+let lastKind = "m", lastHeard = false, fullOwed = false, quickRound = false;
 function finish(j, cand) { finishRound(j, cand); if (mode === "daily") dailyAfter(lastKind, lastHeard); }
 function finishRound(j, cand) {
   state = "done"; clearTimers();
@@ -1318,6 +1375,7 @@ function finishRound(j, cand) {
   if (DEBUG) dbg(logRows[logRows.length - 1]);
   if (!againFlag || closeRetry) res[setI] = kind;
   SIH.track("result", { g: "gold", s: "landed", m: !heard ? "unheard" : close ? "close" : "miss" }[kind] + (closeRetry ? "-comeback" : ""));
+  if (quickRound) { quickRound = false; SIH.track("first", "quick-" + (j.ok ? "landed" : heard ? "miss" : "unheard")); }
   if (provisional && heard) retune(j, notes);
   lights(false);
   if (!j.ok) $("cue").hidden = true; $("pnow").hidden = true; $("where").hidden = true; $("vstreak").hidden = true; // a hit keeps your word on screen until the band lands
@@ -1458,15 +1516,20 @@ function summary() {
   $("biglights").className = "biglights words"; $("biglights").innerHTML = res.map((r, k) => { const id = curSet()[k], ph = P[id], w = String(id).startsWith("c:") ? (ch && ch.word || "home") : ph && ph.w ? ph.w.slice(-ph.user).join(" ") : "home"; return '<i class="' + r + '" title="' + { g: "Gold", s: "Home", m: "Miss" }[r] + '">' + w + "</i>"; }).join(""); // your voice, set in type
   $("best").hidden = !best; if (best) $("bestSub").textContent = P[best.id].t + " · " + (best.gold ? "gold" : "landed") + (best.streak >= 2 ? " · " + best.streak + " in a row" : "");
   setG(best ? P[best.id].g : "pop", best ? P[best.id].t : null);
-  show("s-sum"); finaleBtn(); $("btnClip").hidden = !(best && P[best.id].audio && clipSupported());
+  $("sumP").hidden = !(mode === "tour" && setNo === 0); // one warm sentence after the very first set; later the words say it
+  show("s-sum"); fitSum(); finaleBtn(); $("btnClip").hidden = !(best && P[best.id].audio && clipSupported());
   if (best && !replayed) { setBestMode(true); later(() => playBest(true), 600); }
   // what's next: the next set, the next venue, or (after the Garage) the tour pass
   const more = $("btnMore"), locked = venueDone && nextV && !unlocked(p.vi + 1);
   more.textContent = !venueDone ? "Next set" : nextV ? "On to the " + nextV.n : "Play the Arena again"; more.dataset.pay = locked ? "1" : "";
   $("lnkReplay").hidden = !locked; tourStrip($("sumTour")); $("sumTour").hidden = !venueDone; // the tour map only when a venue is done
-  if (venueDone && p.vi === 0) { $("sumH").textContent = "Garage done."; $("sumP").textContent = home + " of " + n + " home in the last set, and you traded lines with the singer. The rest of the tour is next.";
+  if (venueDone && p.vi === 0) { $("sumH").textContent = "Garage done.";
     if (!SIH.ls("sih-gdone")) { SIH.ls("sih-gdone", "1"); SIH.track("funnel", "garage-done"); if (locked) payTimer = setTimeout(() => { if (!$("s-sum").hidden) openPay("garage-done"); }, best && !replayed ? 7000 : 2200); } } // first time: the tour pass comes up after your best moment plays
 }
+function fitSum() { // the words of the set: one size, the widest fills the screen, all of them fit the height
+  const el = $("biglights"), items = [...el.children]; el.style.fontSize = ""; if (!el.classList.contains("words") || !items.length) return;
+  el.style.fontSize = "100px"; const widest = Math.max(1, ...items.map(i => i.offsetWidth)), n = items.length;
+  el.style.fontSize = Math.floor(Math.min(72, el.clientWidth * 0.985 / widest * 100, $("phone").clientHeight * 0.36 / (n * 0.86))) + "px"; }
 let payTimer = 0; $("s-sum").addEventListener("click", () => clearTimeout(payTimer), true); // any tap on the summary cancels the automatic tour pass
 function tourStrip(el) { if (!el) return; const p = spot(); el.innerHTML = TOUR.map((v, i) => '<span class="' + (i < p.vi || (i === p.vi && mode === "tour" && lastOfVenue() && state === "done") ? "done" : i === p.vi ? "now" : unlocked(i) ? "" : "lock") + '">' + v.n + "</span>").join(""); }
 let bestSolo = false;
@@ -1502,7 +1565,7 @@ $("lnkReplay").onclick = () => { clearTimeout(payTimer); SIH.track("set", "repla
 $("lnkDone").onclick = e => { e.preventDefault(); clearTimeout(payTimer); SIH.track("set", "done-tonight"); landing(); };
 
 // ---------- buttons ----------
-function nextLine() { grooveStop(); againFlag = false; closeRetry = false; if (mode === "daily") return showDaily(); if (isHeadliner()) return summary(); setI++; startRound(false); }
+function nextLine() { grooveStop(); againFlag = false; closeRetry = false; fullOwed = false; if (mode === "daily") return showDaily(); if (isHeadliner()) return summary(); setI++; startRound(false); }
 $("btnNext").onclick = () => {
   if (state !== "done") return; stopAuto();
   if ($("btnNext").dataset.mode === "daily") return showDaily();
@@ -1622,7 +1685,7 @@ function chorusEnd() {
   const r = ch.res, n = ch.d.length, home = r.filter(x => x !== "m").length; chorusDone = true; state = "done";
   if (ch.inSet) return chorusInSetEnd(r, n, home);
   SIH.track("finale", "done-" + home + "of" + n); res = r.slice();
-  $("sumLbl").textContent = "Finale · " + ch.t; $("sumH").textContent = home + " of " + n + " home";
+  $("sumLbl").textContent = "Finale · " + ch.t; $("sumH").textContent = home + " of " + n + " home"; $("sumP").hidden = false;
   $("sumP").textContent = home === n ? "A whole chorus, every turn. That was a real performance." : home >= 2 ? "You traded lines with the singer and kept up." : "Choruses are harder. Your ear gets there with a few more nights.";
   $("biglights").className = "biglights"; $("biglights").innerHTML = r.map(x => '<i class="' + x + '" style="background:' + (x === "m" ? "transparent" : "var(--on)") + ';color:' + (x === "m" ? "var(--on)" : "var(--g)") + '">' + { g: "GOLD", s: "HOME", m: "MISS" }[x] + "</i>").join("");
   $("best").hidden = true; $("btnFinale").hidden = true; show("s-sum");
@@ -1638,7 +1701,7 @@ function chorusInSetEnd(r, n, home) { // the Headliner chorus counts as one line
   if (encore) { encoreCount++; SIH.ls("sih-encores", encoreCount); SIH.track("encore", "shown");
     const t = ctx.currentTime + 0.05, m = ch.d[n - 1][4].slice(-1)[0][0]; crowdSings(m, t, 3); crash(t, master, 0.12); crowd(t, 3, 0.06);
     setStage("hit"); $("tallytxt").textContent = "Encore"; $("syll").textContent = kind === "g" ? "Every turn landed. The room wants more." : "Five for five. The room sings it back.";
-    $("stamp").className = "stamp on"; return later(afterChorus, 3400); }
+    $("stamp").className = "stamp on low"; return later(afterChorus, 3400); }
   later(afterChorus, 700);
 }
 function afterChorus() { const c = ch; if (c && c.takes && c.takes.some((tk, k) => tk && tk.buf && c.res[k] !== "m")) return yourChorus(summary); summary(); }
@@ -1739,7 +1802,7 @@ async function showDaily() {
   $("dWord").textContent = ph.w.slice(-ph.user).join(" "); $("dWord").className = "dword " + (won ? last : "m");
   $("dLine").textContent = ph.t + ": “" + ph.w.join(" ") + "”";
   $("dTries").innerHTML = [0, 1, 2].map(i => '<i class="' + (d.tries[i] || "") + '"></i>').join("");
-  $("dP").textContent = won ? (d.tries.length === 1 ? "First try." : "On try " + d.tries.length + " of 3.") : "Three tries, no luck. Tomorrow's line is a new one.";
+  $("dP").textContent = won ? (d.tries.length === 1 ? "First try." : "On try " + d.tries.length + " of 3.") : (d.tries.length >= 3 ? "Three tries, no luck. " : "") + "Tomorrow's line is a new one.";
   $("dStat").textContent = "Counting today's players…"; d.stat = null;
   const st = await SIH.rpc("daily_stats", { p_day: d.day }); dailyStat = st;
   $("dStat").textContent = !st ? "" : !st.players ? "You're the first to finish today's line." : st.players < 10 ? st.got + " of " + st.players + " players got it so far today." : Math.round(100 * st.got / st.players) + "% got it today.";
