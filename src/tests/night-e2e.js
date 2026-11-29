@@ -3,7 +3,7 @@ const URL=process.env.SIH_URL||'http://localhost:8765/index.html?debug';
 async function run(f, preset, rounds){
   const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-audio-capture='+__dirname+'/'+f,'--autoplay-policy=no-user-gesture-required'] });
   const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs=[]; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if(m.type()==='error') errs.push(m.text()); });
-  await p.addInitScript(t => { try { localStorage.clear(); localStorage.setItem('sih-set',process.env.NIGHT||'1'); if(t) localStorage.setItem('sih-tonic',t); } catch(e){} }, preset);
+  await p.addInitScript(([t, n]) => { try { localStorage.clear(); localStorage.setItem('sih-set', n); if(t) localStorage.setItem('sih-tonic',t); } catch(e){} }, [preset, process.env.NIGHT || '1']);
   await p.goto(URL); await p.click('#btnPlay');
   const tClick=Date.now(); await p.waitForFunction(()=>window.__sih.state()==='play',null,{timeout:8000}); console.log(f,'music starts after',(Date.now()-tClick)+'ms');
   for(let r=0;r<rounds;r++){
