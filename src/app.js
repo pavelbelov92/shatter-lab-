@@ -1015,7 +1015,7 @@ function openPay(from) {
   const ab = SIH.ab, plans = PLANS[ab]; payPlan = "yearly";
   $("payPlans").innerHTML = plans.map(pl => '<button class="plan" data-p="' + pl.id + '" role="radio"><span class="pn">' + pl.n + '</span><span class="pp">' + pl.p + ' <small>' + pl.per + '</small></span><span class="ps">' + pl.s + "</span></button>").join("");
   $("payPlans").querySelectorAll(".plan").forEach(b => b.onclick = () => { payPlan = b.dataset.p; SIH.track("pay", "plan-" + ab + "-" + payPlan); payPick(); });
-  $("payVenues").className = "venues row"; $("payVenues").innerHTML = TOUR.slice(1).map(v => "<li><b>" + v.n + "</b></li>").join(""); // one line, so the pass fits one screen
+  $("payVenues").className = "venues row"; $("payVenues").innerHTML = "<li><b>" + TOUR.slice(1).map(v => v.n).join(" → ") + "</b></li>"; // one line, so the pass fits one screen
   $("payDoor").hidden = true; payPick(); setG("pop", "Finale"); show("s-pay"); $("s-pay").scrollTop = 0;
   SIH.track("pay", "view-" + ab, { from }); SIH.track("funnel", "paywall-view");
 }
