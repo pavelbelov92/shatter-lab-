@@ -1,5 +1,5 @@
 {
- "source": "ElevenLabs Music v2.5 via Higgsfield, stems by htdemucs, notes measured with YIN pitch tracking",
+ "source": "ElevenLabs Music v2.5 via Higgsfield, stems by htdemucs, notes measured with YIN pitch tracking; since 29.11 every vocal stem is pitch-corrected note by note to the nearest semitone (pyworld, see tools/tune.py)",
  "hooks": [
   {
    "file": "01-neon-mile",
@@ -142,6 +142,237 @@
    ],
    "octave_equivalent": true,
    "duration": 4.3
+  },
+  {
+   "id": "h6",
+   "file": "08-call-me-home",
+   "title": "Call Me Home",
+   "genre": "Pop",
+   "lyric": "Call me when you're home",
+   "drop_words": "home",
+   "cut_at": 2.39,
+   "target_notes": [
+    {
+     "name": "G3",
+     "midi": 55,
+     "t0": 2.75,
+     "t1": 3.66,
+     "measured_cents": 0
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 5.2,
+   "public_domain": false
+  },
+  {
+   "id": "h7",
+   "file": "09-golden-dark",
+   "title": "Golden in the Dark",
+   "genre": "Pop",
+   "lyric": "Golden in the dark",
+   "drop_words": "dark",
+   "cut_at": 2.67,
+   "target_notes": [
+    {
+     "name": "D4",
+     "midi": 62,
+     "t0": 2.73,
+     "t1": 4.89,
+     "measured_cents": 0
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 6.4,
+   "public_domain": false
+  },
+  {
+   "id": "h8",
+   "file": "10-into-the-light",
+   "title": "Into the Light",
+   "genre": "Rock",
+   "lyric": "Run into the light",
+   "drop_words": "light",
+   "cut_at": 1.72,
+   "target_notes": [
+    {
+     "name": "D4",
+     "midi": 62,
+     "t0": 1.75,
+     "t1": 3.7,
+     "measured_cents": 0
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 5.3,
+   "public_domain": false
+  },
+  {
+   "id": "h9",
+   "file": "11-say-my-name",
+   "title": "Say My Name",
+   "genre": "R&B",
+   "lyric": "Say my name tonight",
+   "drop_words": "tonight",
+   "cut_at": 1.85,
+   "target_notes": [
+    {
+     "name": "D4",
+     "midi": 62,
+     "t0": 2.44,
+     "t1": 3.07,
+     "measured_cents": 0
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 4.6,
+   "public_domain": false
+  },
+  {
+   "id": "h10",
+   "file": "12-long-way-home",
+   "title": "Long Way Home",
+   "genre": "Country",
+   "lyric": "Take the long way home",
+   "drop_words": "home",
+   "cut_at": 2.32,
+   "target_notes": [
+    {
+     "name": "G3",
+     "midi": 55,
+     "t0": 2.59,
+     "t1": 4.74,
+     "measured_cents": 0
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 6.3,
+   "public_domain": false
+  },
+  {
+   "id": "h11",
+   "file": "13-porch-light",
+   "title": "Porch Light",
+   "genre": "Country",
+   "lyric": "Leave the porch light on",
+   "drop_words": "on",
+   "cut_at": 4.88,
+   "target_notes": [
+    {
+     "name": "D4",
+     "midi": 62,
+     "t0": 4.95,
+     "t1": 7.26,
+     "measured_cents": 0
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 8.9,
+   "public_domain": false
+  },
+  {
+   "id": "h12",
+   "file": "14-back-roads",
+   "title": "Back Roads",
+   "genre": "Country",
+   "lyric": "Back roads and starlight",
+   "drop_words": "starlight",
+   "cut_at": 2.34,
+   "target_notes": [
+    {
+     "name": "C3",
+     "midi": 48,
+     "t0": 2.55,
+     "t1": 5.2,
+     "measured_cents": 0
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 6.8,
+   "public_domain": false
+  },
+  {
+   "id": "h13",
+   "file": "15-happy-birthday",
+   "title": "Happy Birthday",
+   "genre": "Pop",
+   "lyric": "Happy birthday to you",
+   "drop_words": "you",
+   "cut_at": 2.16,
+   "target_notes": [
+    {
+     "name": "F4",
+     "midi": 65,
+     "t0": 2.2,
+     "t1": 3.8,
+     "measured_cents": 0
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 5.4,
+   "public_domain": true
+  },
+  {
+   "id": "h14",
+   "file": "17-louder-than-the-storm",
+   "title": "Louder Than the Storm",
+   "genre": "Rock",
+   "lyric": "Louder than the storm",
+   "drop_words": "storm",
+   "cut_at": 1.49,
+   "target_notes": [
+    {
+     "name": "B3",
+     "midi": 59,
+     "t0": 1.63,
+     "t1": 4.19,
+     "measured_cents": 0
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 6.0,
+   "public_domain": false
+  },
+  {
+   "id": "h15",
+   "file": "18-city-loud",
+   "title": "Turn the City Loud",
+   "genre": "Rock",
+   "lyric": "Turn the city loud",
+   "drop_words": "loud",
+   "cut_at": 1.55,
+   "target_notes": [
+    {
+     "name": "B3",
+     "midi": 59,
+     "t0": 1.64,
+     "t1": 3.43,
+     "measured_cents": 0
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 5.0,
+   "public_domain": false
+  },
+  {
+   "id": "h16",
+   "file": "19-wont-fall-down",
+   "title": "We Won't Fall Down",
+   "genre": "Pop",
+   "lyric": "We won't fall down",
+   "drop_words": "down",
+   "cut_at": 1.35,
+   "target_notes": [
+    {
+     "name": "C4",
+     "midi": 60,
+     "t0": 1.5,
+     "t1": 4.92,
+     "measured_cents": 0
+    }
+   ],
+   "octave_equivalent": true,
+   "duration": 6.5,
+   "public_domain": false
   }
  ]
 }

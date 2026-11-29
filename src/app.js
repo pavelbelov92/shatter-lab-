@@ -36,29 +36,53 @@ const AH = [
   { id: "h2", f: "02-paper-lanterns", t: "Paper Lanterns", g: "rnb", w: ["Hang", "the", "lanterns", "in", "the", "window", "light"], user: 1, cut: 4.41, dur: 5.9, tg: [[57, -3, 4.49, 5.29]] },
   { id: "h3", f: "03-late-bloom", t: "Late Bloom", g: "pop", w: ["I'm", "a", "late", "bloom,", "all", "the", "way", "home"], user: 1, cut: 6.85, dur: 8.4, tg: [[65, 1, 6.93, 7.80]] },
   { id: "h4", f: "04-dust-road-radio", t: "Dust Road Radio", g: "cty", w: ["Dust", "road", "radio,", "play", "it", "slow"], user: 2, cut: 2.57, dur: 5.2, tg: [[57, 4, 2.65, 3.21], [55, 7, 3.90, 4.56]] },
-  { id: "h5", f: "05-hold-the-night", t: "Hold the Night", g: "rock", w: ["We", "were", "made", "to", "hold", "the", "night"], user: 1, cut: 2.67, dur: 4.3, tg: [[64, -4, 2.75, 3.71]] }
+  { id: "h5", f: "05-hold-the-night", t: "Hold the Night", g: "rock", w: ["We", "were", "made", "to", "hold", "the", "night"], user: 1, cut: 2.67, dur: 4.3, tg: [[64, -4, 2.75, 3.71]] },
+  // 29.11: more songs (public-domain + own), every note of the AI voice tuned to the nearest semitone (pyworld), so targets are 0 cents
+  { id: "h6", f: "08-call-me-home", t: "Call Me Home", g: "pop", w: ["Call", "me", "when", "you're", "home"], user: 1, cut: 2.39, dur: 5.2, tg: [[55,  0,  2.75,  3.66]] },
+  { id: "h7", f: "09-golden-dark", t: "Golden in the Dark", g: "pop", w: ["Golden", "in", "the", "dark"], user: 1, cut: 2.67, dur: 6.4, tg: [[62,  0,  2.73,  4.89]] },
+  { id: "h8", f: "10-into-the-light", t: "Into the Light", g: "rock", w: ["Run", "into", "the", "light"], user: 1, cut: 1.72, dur: 5.3, tg: [[62,  0,  1.75,  3.7]] },
+  { id: "h9", f: "11-say-my-name", t: "Say My Name", g: "rnb", w: ["Say", "my", "name", "tonight"], user: 1, cut: 1.85, dur: 4.6, tg: [[62,  0,  2.44,  3.07]] },
+  { id: "h10", f: "12-long-way-home", t: "Long Way Home", g: "cty", w: ["Take", "the", "long", "way", "home"], user: 1, cut: 2.32, dur: 6.3, tg: [[55,  0,  2.59,  4.74]] },
+  { id: "h11", f: "13-porch-light", t: "Porch Light", g: "cty", w: ["Leave", "the", "porch", "light", "on"], user: 1, cut: 4.88, dur: 8.9, tg: [[62,  0,  4.95,  7.26]] },
+  { id: "h12", f: "14-back-roads", t: "Back Roads", g: "cty", w: ["Back", "roads", "and", "starlight"], user: 1, cut: 2.34, dur: 6.8, tg: [[48,  0,  2.55,  5.2]] },
+  { id: "h13", f: "15-happy-birthday", t: "Happy Birthday", g: "pop", w: ["Happy", "birthday", "to", "you"], user: 1, cut: 2.16, dur: 5.4, tg: [[65,  0,  2.2,  3.8]] },
+  { id: "h14", f: "17-louder-than-the-storm", t: "Louder Than the Storm", g: "rock", w: ["Louder", "than", "the", "storm"], user: 1, cut: 1.49, dur: 6.0, tg: [[59,  0,  1.63,  4.19]] },
+  { id: "h15", f: "18-city-loud", t: "Turn the City Loud", g: "rock", w: ["Turn", "the", "city", "loud"], user: 1, cut: 1.55, dur: 5.0, tg: [[59,  0,  1.64,  3.43]] },
+  { id: "h16", f: "19-wont-fall-down", t: "We Won't Fall Down", g: "pop", w: ["We", "won't", "fall", "down"], user: 1, cut: 1.35, dur: 6.5, tg: [[60,  0,  1.5,  4.92]] }
 ];
 const AH_SET = ["h1", "h2", "h5", "h4", "h3"]; // the headliner (last) is the easiest landing: a step down from a long note
+// Nights 2+ also use real AI voices (no more synth). Headliner = a long held home note. Synth SETS stay only as a fallback if audio fails.
+const AH_SETS = [["h13", "h6", "h9", "h8", "h7"], ["h15", "h12", "h16", "h11", "h10"], ["h14", "h4", "h3", "h1", "h5"]];
+const AH_FIRST = AH.filter(h => AH_SET.includes(h.id)), AH_MORE = AH.filter(h => !AH_SET.includes(h.id));
+let moreReady = false, moreP = null;
 const AUD = {}; let audioReady = false, audioFailed = false;
 AH.forEach(h => { P[h.id] = Object.assign({ audio: h, notes: h.w.map(() => [0, 1]), chords: [[0, "M", 1]] }, h); });
 const AUDIO_BASE = (location.pathname.includes("/play") ? "../" : "") + "audio/hooks/";
 let rawAudio = null;
 function prefetchHooks() { // download early (before Play) so the first round starts at once
   if (rawAudio) return rawAudio;
-  rawAudio = Promise.all(AH.map(h => Promise.all(["backing", "vocal"].map(k => fetch(AUDIO_BASE + h.f + "-" + k + ".mp3").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })))))
+  rawAudio = Promise.all(AH_FIRST.map(h => Promise.all(["backing", "vocal"].map(k => fetch(AUDIO_BASE + h.f + "-" + k + ".mp3").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })))))
     .catch(e => { audioFailed = true; return null; });
   return rawAudio;
 }
 async function decodeHooks() {
   const raw = await prefetchHooks(); if (!raw) return false;
   try {
-    await Promise.all(AH.map(async (h, i) => {
+    await Promise.all(AH_FIRST.map(async (h, i) => {
       const dec = b => new Promise((ok, no) => ctx.decodeAudioData(b.slice(0), ok, no));
       const [bk, vo] = await Promise.all(raw[i].map(dec));
       AUD[h.id] = { backing: bk, vocal: vo, track: pitchTrack(vo) };
     }));
-    audioReady = true; return true;
+    audioReady = true; moreHooks(); return true;
   } catch (e) { audioFailed = true; return false; }
+}
+function moreHooks() { // the songs for night 2+ load in the background while night 1 plays
+  if (moreP) return moreP;
+  const dec = b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no));
+  moreP = Promise.all(AH_MORE.map(h => Promise.all(["backing", "vocal"].map(k => fetch(AUDIO_BASE + h.f + "-" + k + ".mp3").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(dec)))
+    .then(([bk, vo]) => { AUD[h.id] = { backing: bk, vocal: vo, track: pitchTrack(vo) }; })))
+    .then(() => { moreReady = true; return true; }).catch(() => false);
+  return moreP;
 }
 function pitchTrack(buf) { // the AI singer's real pitch, for drawing the line
   const d = buf.getChannelData(0), sr = buf.sampleRate, hop = Math.round(sr * 0.02), W = 2048, out = [];
@@ -432,14 +456,16 @@ function bandBed(level, t, chords, out) { // chords: [[root,q,beats]] from t
 const EARLY = 0.15; // the singer stops this much before your beat, so the speaker is quiet and the mic is already listening on the beat
 let roundDropT = 0, closeRetry = false, encoreCount = 0, goldsEver = 0, best = null, track = [], provisional = false;
 try { encoreCount = +(SIH.ls("sih-encores") || 0); goldsEver = +(SIH.ls("sih-golds") || 0); } catch (e) {}
-function startSet() { setI = 0; res = []; streak = 0; best = null; SIH.track("set", "start-" + (setNo + 1)); show("s-play"); startRound(false); }
+function startSet() { setList = pickSet(); setI = 0; res = []; streak = 0; best = null; SIH.track("set", "start-" + (setNo + 1)); show("s-play"); startRound(false); }
 // ?song=neon-mile (or h1, or a title like paper-lanterns): a TikTok link opens that same song as the first line
 const slug = t => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const SONGQ = slug(new URLSearchParams(location.search).get("song"));
 const SONGS = SONGQ ? Object.keys(P).filter(id => slug(id) === SONGQ || slug(P[id].t) === SONGQ || (P[id].f && slug(P[id].f.replace(/^\d+-/, "")) === SONGQ)) : [];
 function songFirst(set) { if (!SONGS.length || setNo !== 0) return set; // prefer the matching line of this set (the AI-sung one when it loaded)
-  const id = SONGS.find(x => set.includes(x)) || SONGS.find(x => !P[x].audio || audioReady); return id ? [id].concat(set.filter(x => x !== id)).slice(0, set.length) : set; }
-function curSet() { return songFirst(setNo === 0 && audioReady ? AH_SET : SETS[setNo % SETS.length]); }
+  const id = SONGS.find(x => set.includes(x)) || SONGS.find(x => !P[x].audio || AUD[x]); return id ? [id].concat(set.filter(x => x !== id)).slice(0, set.length) : set; }
+let setList = null; // fixed when a night starts, so a night never mixes synth and AI lines
+function pickSet() { return songFirst(setNo === 0 && audioReady ? AH_SET : setNo > 0 && moreReady ? AH_SETS[(setNo - 1) % AH_SETS.length] : SETS[setNo % SETS.length]); }
+function curSet() { return setList || pickSet(); }
 function curId() { return curSet()[setI]; }
 function isHeadliner() { return setI === curSet().length - 1; }
 let firstEver = !SIH.ls("sih-landed"); // never landed a line on this phone yet
@@ -753,7 +779,8 @@ $("btnPlay").onclick = async () => {
     if (!tonic) { tonic = 55; provisional = true; } // a guess; the first line is any-octave, and the key is set from how you sing it
     show("s-play"); setStage(""); $("cue").hidden = false; $("verdict").hidden = true; $("lyric").textContent = ""; $("syll").textContent = "Sound on. Get ready…"; $("tallytxt").textContent = "Starting";
     ["gpath", "ypath", "tpath"].forEach(i => setPath(i, "")); $("homedot").style.visibility = "hidden"; $("pafter").hidden = true; $("pnow").hidden = false; $("pstatus").textContent = "Don't sing yet";
-    const dec = Promise.race([decodeHooks(), new Promise(r => setTimeout(r, 5000))]); dec.then(() => decodeChoruses());
+    const needMore = setNo > 0 || SONGS.some(x => AH_MORE.some(h => h.id === x)); // night 2+ or a ?song= link to a newer song
+    const dec = Promise.race([decodeHooks().then(ok => ok && needMore ? moreHooks() : ok), new Promise(r => setTimeout(r, needMore ? 8000 : 5000))]); dec.then(() => decodeChoruses());
     measureRoom(async () => { await dec; state = "ready"; const fc = SONGQ && CH.find(c => slug(c.f.replace(/^\d+-/, "")) === SONGQ || slug(c.t) === SONGQ);
       if (fc && await Promise.race([decodeChoruses(), new Promise(r => setTimeout(() => r(false), 5000))])) return startChorus(fc); startSet(); }, 500);
   }
@@ -768,8 +795,8 @@ const CH = [
     d: [[0, "sky", 2.55, 5.2, [[64, 3, 2.63, 3.86]]], [1, "hide", 7.06, 10.0, [[60, 1, 7.14, 8.0]]], [2, "rise", 12.13, null, [[64, 4, 12.21, 13.53]]],
         [3, "Sing it all the way tonight", 14.7, null, [[62, 2, 15.32, 15.89], [64, -1, 15.9, 16.19], [62, 10, 16.2, 16.38], [60, 9, 16.5, 17.22]]]] },
   { id: "c2", f: "07-river-road", t: "River Road", g: "cty", dur: 21.5, lines: ["Down the river road", "Where the summer goes", "Every light we know", "Carry me back home"],
-    d: [[0, "road", 2.37, 5.8, [[74, 2, 2.45, 4.47]]], [1, "goes", 6.78, 11.1, [[55, -5, 7.24, 8.19]]], [2, "know", 12.8, null, [[74, 5, 12.88, 14.08]]],
-        [3, "Carry me back home", 16.1, null, [[59, 12, 16.7, 16.91], [62, 6, 17.09, 17.24], [55, -2, 18.06, 19.25]]]] }
+    d: [[0, "road", 2.37, 5.8, [[62, 0, 2.45, 4.47]]], [1, "goes", 6.78, 11.1, [[55, 0, 7.24, 8.13]]], [2, "know", 12.8, null, [[62, 0, 12.88, 14.08]]],
+        [3, "Carry me back home", 16.1, null, [[59, 0, 16.45, 16.66], [57, 0, 16.67, 17.4], [55, 0, 17.44, 19.25]]]] } // re-measured 29.11 on the tuned voice
 ];
 const CAUD = {}; let chRaw = null, chReady = false, chorusDone = false, ch = null;
 function prefetchChoruses() {
