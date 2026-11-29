@@ -298,6 +298,21 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 .play.turn .status{opacity:1;color:var(--ink)!important;font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144;animation:singnow 1s ease-in-out infinite}
 @keyframes singnow{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.play.turn .status{animation:none}}
+
+/* 29.11 Elastic, clean: no melody line, no cover, small labels, a voice meter like the mockup */
+.play svg.wave{display:none!important}
+.play .np{margin-top:10px;gap:0}
+.play .np .cv{display:none}
+.play .np>div{display:flex;gap:.6em;align-items:baseline;font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.play .np b{display:inline;font-size:12px;font-weight:500}
+.play .np small{font-size:12px;opacity:1}
+.play .np small::before{content:"· "}
+.play .tallyrow i{display:none}
+.play.turn .syll{display:none}
+.play .meter{height:4px;border-radius:2px;background:currentColor;opacity:.15;position:relative;overflow:hidden;margin-bottom:4px}
+.play.turn .meter{opacity:1;background:rgba(20,20,20,.12)}
+.play .meter span{position:absolute;inset:0;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .08s linear}
+.play:not(.turn) .meter span{transform:scaleX(0)!important}
 </style>
 </head>
 <body>
@@ -347,7 +362,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     </div>
     <div class="stamp" id="stamp">ENCORE</div>
     <div class="headliner" id="headliner"><div><div class="label">Last line of the night</div><div class="disp">Headliner</div></div></div>
-    <div class="controls" id="pnow"><div class="status" id="pstatus">Don't sing yet</div><button class="link" id="btnSkip" style="padding:8px" hidden>Skip this line</button></div>
+    <div class="controls" id="pnow"><div class="meter" aria-hidden="true"><span id="vmeter"></span></div><div class="status" id="pstatus">Don't sing yet</div><button class="link" id="btnSkip" style="padding:8px" hidden>Skip this line</button></div>
     <div class="controls" id="pafter" hidden>
       <div class="vs" id="vs" hidden><b id="vsT"></b><small id="vsP"></small><span><button class="link" id="btnDuet">Hear the duet ▸</button> <button class="link" id="btnBack">Challenge back</button></span></div><div class="thennow" id="thennow" hidden><button class="link" id="btnThen">Then / Now ▸</button><small id="thenTxt"></small></div>
       <button class="pill" id="btnNext">Next line</button>
@@ -1022,7 +1037,7 @@ function renderLyric() {
 const SPLIT = { pa: "per", lan: "terns", sta: "tic", turn: "ing", fall: "ing", mo: "tion", ra: "di", di: "o", sit: "ting", am: "pli", pli: "fy" };
 function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one word on screen
 function lightWord(i) { [...$("lyric").querySelectorAll(".w")].forEach((el, k) => el.classList.toggle("on", k <= i)); }
-function fillBoxes(on) { vType = 0; $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
+function fillBoxes(on) { vType = 0; if ($("vmeter")) $("vmeter").style.transform = "scaleX(0)"; $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
 function startRound(again) {
   clearTimers(); if (!again || !phrase || !phrase.audio) grooveStop(); state = "play"; phrase = P[curId()]; G = phrase.audio ? geomAudio(phrase) : geom(phrase); $("band").hidden = !!phrase.audio;
   setG(phrase.g);
@@ -1088,6 +1103,7 @@ function voiceType(fr, tgs) {
   vType += (v - vType) * (v > vType ? 0.22 : 0.06);
   const w = Math.round(220 + 780 * vType), wd = Math.round(30 + 121 * vType);
   $("lyric").querySelectorAll(".box").forEach(b => { b.style.fontVariationSettings = '"wght" ' + w + ', "wdth" ' + wd + ', "opsz" 144'; });
+  const vm = $("vmeter"); if (vm) vm.style.transform = "scaleX(" + vType.toFixed(3) + ")";
 }
 function onListenFrame(t, fr) {
   const n = target.length, closed = seg.notes, live = seg.live(), el = t - listenT0;

@@ -459,7 +459,7 @@ function renderLyric() {
 const SPLIT = { pa: "per", lan: "terns", sta: "tic", turn: "ing", fall: "ing", mo: "tion", ra: "di", di: "o", sit: "ting", am: "pli", pli: "fy" };
 function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one word on screen
 function lightWord(i) { [...$("lyric").querySelectorAll(".w")].forEach((el, k) => el.classList.toggle("on", k <= i)); }
-function fillBoxes(on) { vType = 0; $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
+function fillBoxes(on) { vType = 0; if ($("vmeter")) $("vmeter").style.transform = "scaleX(0)"; $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
 function startRound(again) {
   clearTimers(); if (!again || !phrase || !phrase.audio) grooveStop(); state = "play"; phrase = P[curId()]; G = phrase.audio ? geomAudio(phrase) : geom(phrase); $("band").hidden = !!phrase.audio;
   setG(phrase.g);
@@ -525,6 +525,7 @@ function voiceType(fr, tgs) {
   vType += (v - vType) * (v > vType ? 0.22 : 0.06);
   const w = Math.round(220 + 780 * vType), wd = Math.round(30 + 121 * vType);
   $("lyric").querySelectorAll(".box").forEach(b => { b.style.fontVariationSettings = '"wght" ' + w + ', "wdth" ' + wd + ', "opsz" 144'; });
+  const vm = $("vmeter"); if (vm) vm.style.transform = "scaleX(" + vType.toFixed(3) + ")";
 }
 function onListenFrame(t, fr) {
   const n = target.length, closed = seg.notes, live = seg.live(), el = t - listenT0;
