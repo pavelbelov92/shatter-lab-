@@ -1,5 +1,5 @@
 {
- "source": "ElevenLabs Music v2.5 via Higgsfield, stems by htdemucs, notes measured with YIN pitch tracking; since 29.11 every vocal stem is pitch-corrected note by note to the nearest semitone (pyworld, see tools/tune.py)",
+ "source": "ElevenLabs Music v2.5 via Higgsfield, stems by htdemucs, notes measured with YIN pitch tracking; hooks 08+ (29.11): untouched vocal stem, stereo 128 kbps",
  "hooks": [
   {
    "file": "01-neon-mile",
@@ -157,7 +157,7 @@
      "midi": 55,
      "t0": 2.75,
      "t1": 3.66,
-     "measured_cents": 0
+     "measured_cents": 8
     }
    ],
    "octave_equivalent": true,
@@ -178,7 +178,7 @@
      "midi": 62,
      "t0": 2.73,
      "t1": 4.89,
-     "measured_cents": 0
+     "measured_cents": 8
     }
    ],
    "octave_equivalent": true,
@@ -199,7 +199,7 @@
      "midi": 62,
      "t0": 1.75,
      "t1": 3.7,
-     "measured_cents": 0
+     "measured_cents": -2
     }
    ],
    "octave_equivalent": true,
@@ -220,7 +220,7 @@
      "midi": 62,
      "t0": 2.44,
      "t1": 3.07,
-     "measured_cents": 0
+     "measured_cents": -2
     }
    ],
    "octave_equivalent": true,
@@ -241,7 +241,7 @@
      "midi": 55,
      "t0": 2.59,
      "t1": 4.74,
-     "measured_cents": 0
+     "measured_cents": -2
     }
    ],
    "octave_equivalent": true,
@@ -262,7 +262,7 @@
      "midi": 62,
      "t0": 4.95,
      "t1": 7.26,
-     "measured_cents": 0
+     "measured_cents": -2
     }
    ],
    "octave_equivalent": true,
@@ -283,7 +283,7 @@
      "midi": 48,
      "t0": 2.55,
      "t1": 5.2,
-     "measured_cents": 0
+     "measured_cents": -2
     }
    ],
    "octave_equivalent": true,
@@ -304,7 +304,7 @@
      "midi": 65,
      "t0": 2.2,
      "t1": 3.8,
-     "measured_cents": 0
+     "measured_cents": 8
     }
    ],
    "octave_equivalent": true,
@@ -325,7 +325,7 @@
      "midi": 59,
      "t0": 1.63,
      "t1": 4.19,
-     "measured_cents": 0
+     "measured_cents": -2
     }
    ],
    "octave_equivalent": true,
@@ -346,7 +346,7 @@
      "midi": 59,
      "t0": 1.64,
      "t1": 3.43,
-     "measured_cents": 0
+     "measured_cents": -2
     }
    ],
    "octave_equivalent": true,
@@ -367,7 +367,7 @@
      "midi": 60,
      "t0": 1.5,
      "t1": 4.92,
-     "measured_cents": 0
+     "measured_cents": 8
     }
    ],
    "octave_equivalent": true,

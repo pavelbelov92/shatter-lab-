@@ -37,18 +37,18 @@ const AH = [
   { id: "h3", f: "03-late-bloom", t: "Late Bloom", g: "pop", w: ["I'm", "a", "late", "bloom,", "all", "the", "way", "home"], user: 1, cut: 6.85, dur: 8.4, tg: [[65, 1, 6.93, 7.80]] },
   { id: "h4", f: "04-dust-road-radio", t: "Dust Road Radio", g: "cty", w: ["Dust", "road", "radio,", "play", "it", "slow"], user: 2, cut: 2.57, dur: 5.2, tg: [[57, 4, 2.65, 3.21], [55, 7, 3.90, 4.56]] },
   { id: "h5", f: "05-hold-the-night", t: "Hold the Night", g: "rock", w: ["We", "were", "made", "to", "hold", "the", "night"], user: 1, cut: 2.67, dur: 4.3, tg: [[64, -4, 2.75, 3.71]] },
-  // 29.11: more songs (public-domain + own), every note of the AI voice tuned to the nearest semitone (pyworld), so targets are 0 cents
-  { id: "h6", f: "08-call-me-home", t: "Call Me Home", g: "pop", w: ["Call", "me", "when", "you're", "home"], user: 1, cut: 2.39, dur: 5.2, tg: [[55,  0,  2.75,  3.66]] },
-  { id: "h7", f: "09-golden-dark", t: "Golden in the Dark", g: "pop", w: ["Golden", "in", "the", "dark"], user: 1, cut: 2.67, dur: 6.4, tg: [[62,  0,  2.73,  4.89]] },
-  { id: "h8", f: "10-into-the-light", t: "Into the Light", g: "rock", w: ["Run", "into", "the", "light"], user: 1, cut: 1.72, dur: 5.3, tg: [[62,  0,  1.75,  3.7]] },
-  { id: "h9", f: "11-say-my-name", t: "Say My Name", g: "rnb", w: ["Say", "my", "name", "tonight"], user: 1, cut: 1.85, dur: 4.6, tg: [[62,  0,  2.44,  3.07]] },
-  { id: "h10", f: "12-long-way-home", t: "Long Way Home", g: "cty", w: ["Take", "the", "long", "way", "home"], user: 1, cut: 2.32, dur: 6.3, tg: [[55,  0,  2.59,  4.74]] },
-  { id: "h11", f: "13-porch-light", t: "Porch Light", g: "cty", w: ["Leave", "the", "porch", "light", "on"], user: 1, cut: 4.88, dur: 8.9, tg: [[62,  0,  4.95,  7.26]] },
-  { id: "h12", f: "14-back-roads", t: "Back Roads", g: "cty", w: ["Back", "roads", "and", "starlight"], user: 1, cut: 2.34, dur: 6.8, tg: [[48,  0,  2.55,  5.2]] },
-  { id: "h13", f: "15-happy-birthday", t: "Happy Birthday", g: "pop", w: ["Happy", "birthday", "to", "you"], user: 1, cut: 2.16, dur: 5.4, tg: [[65,  0,  2.2,  3.8]] },
-  { id: "h14", f: "17-louder-than-the-storm", t: "Louder Than the Storm", g: "rock", w: ["Louder", "than", "the", "storm"], user: 1, cut: 1.49, dur: 6.0, tg: [[59,  0,  1.63,  4.19]] },
-  { id: "h15", f: "18-city-loud", t: "Turn the City Loud", g: "rock", w: ["Turn", "the", "city", "loud"], user: 1, cut: 1.55, dur: 5.0, tg: [[59,  0,  1.64,  3.43]] },
-  { id: "h16", f: "19-wont-fall-down", t: "We Won't Fall Down", g: "pop", w: ["We", "won't", "fall", "down"], user: 1, cut: 1.35, dur: 6.5, tg: [[60,  0,  1.5,  4.92]] }
+  // 29.11: more songs (public-domain + own). The AI voice is left untouched (tuning by code made it sound buzzy); it already sings within ~10 cents
+  { id: "h6", f: "08-call-me-home", t: "Call Me Home", g: "pop", w: ["Call", "me", "when", "you're", "home"], user: 1, cut: 2.39, dur: 5.2, tg: [[55, 8, 2.75, 3.66]] },
+  { id: "h7", f: "09-golden-dark", t: "Golden in the Dark", g: "pop", w: ["Golden", "in", "the", "dark"], user: 1, cut: 2.67, dur: 6.4, tg: [[62, 8, 2.73, 4.89]] },
+  { id: "h8", f: "10-into-the-light", t: "Into the Light", g: "rock", w: ["Run", "into", "the", "light"], user: 1, cut: 1.72, dur: 5.3, tg: [[62, -2, 1.75, 3.7]] },
+  { id: "h9", f: "11-say-my-name", t: "Say My Name", g: "rnb", w: ["Say", "my", "name", "tonight"], user: 1, cut: 1.85, dur: 4.6, tg: [[62, -2, 2.44, 3.07]] },
+  { id: "h10", f: "12-long-way-home", t: "Long Way Home", g: "cty", w: ["Take", "the", "long", "way", "home"], user: 1, cut: 2.32, dur: 6.3, tg: [[55, -2, 2.59, 4.74]] },
+  { id: "h11", f: "13-porch-light", t: "Porch Light", g: "cty", w: ["Leave", "the", "porch", "light", "on"], user: 1, cut: 4.88, dur: 8.9, tg: [[62, -2, 4.95, 7.26]] },
+  { id: "h12", f: "14-back-roads", t: "Back Roads", g: "cty", w: ["Back", "roads", "and", "starlight"], user: 1, cut: 2.34, dur: 6.8, tg: [[48, -2, 2.55, 5.2]] },
+  { id: "h13", f: "15-happy-birthday", t: "Happy Birthday", g: "pop", w: ["Happy", "birthday", "to", "you"], user: 1, cut: 2.16, dur: 5.4, tg: [[65, 8, 2.2, 3.8]] },
+  { id: "h14", f: "17-louder-than-the-storm", t: "Louder Than the Storm", g: "rock", w: ["Louder", "than", "the", "storm"], user: 1, cut: 1.49, dur: 6.0, tg: [[59, -2, 1.63, 4.19]] },
+  { id: "h15", f: "18-city-loud", t: "Turn the City Loud", g: "rock", w: ["Turn", "the", "city", "loud"], user: 1, cut: 1.55, dur: 5.0, tg: [[59, -2, 1.64, 3.43]] },
+  { id: "h16", f: "19-wont-fall-down", t: "We Won't Fall Down", g: "pop", w: ["We", "won't", "fall", "down"], user: 1, cut: 1.35, dur: 6.5, tg: [[60, 8, 1.5, 4.92]] }
 ];
 const AH_SET = ["h1", "h2", "h5", "h4", "h3"]; // the headliner (last) is the easiest landing: a step down from a long note
 // Nights 2+ also use real AI voices (no more synth). Headliner = a long held home note. Synth SETS stay only as a fallback if audio fails.
@@ -796,7 +796,7 @@ const CH = [
         [3, "Sing it all the way tonight", 14.7, null, [[62, 2, 15.32, 15.89], [64, -1, 15.9, 16.19], [62, 10, 16.2, 16.38], [60, 9, 16.5, 17.22]]]] },
   { id: "c2", f: "07-river-road", t: "River Road", g: "cty", dur: 21.5, lines: ["Down the river road", "Where the summer goes", "Every light we know", "Carry me back home"],
     d: [[0, "road", 2.37, 5.8, [[62, 0, 2.45, 4.47]]], [1, "goes", 6.78, 11.1, [[55, 0, 7.24, 8.13]]], [2, "know", 12.8, null, [[62, 0, 12.88, 14.08]]],
-        [3, "Carry me back home", 16.1, null, [[59, 0, 16.45, 16.66], [57, 0, 16.67, 17.4], [55, 0, 17.44, 19.25]]]] } // re-measured 29.11 on the tuned voice
+        [3, "Carry me back home", 16.1, null, [[59, 0, 16.45, 16.66], [57, 0, 16.67, 17.4], [55, 0, 17.44, 19.25]]]] } // re-measured 29.11
 ];
 const CAUD = {}; let chRaw = null, chReady = false, chorusDone = false, ch = null;
 function prefetchChoruses() {
