@@ -41,11 +41,11 @@ const AH = [
   { id: "h6", f: "08-call-me-home", t: "Call Me Home", g: "pop", w: ["Call", "me", "when", "you're", "home"], user: 1, cut: 2.39, dur: 5.2, tg: [[55, 8, 2.75, 3.66]] },
   { id: "h7", f: "09-golden-dark", t: "Golden in the Dark", g: "pop", w: ["Golden", "in", "the", "dark"], user: 1, cut: 2.67, dur: 6.4, tg: [[62, 8, 2.73, 4.89]] },
   { id: "h8", f: "10-into-the-light", t: "Into the Light", g: "rock", w: ["Run", "into", "the", "light"], user: 1, cut: 1.72, dur: 5.3, tg: [[62, -2, 1.75, 3.7]] },
-  { id: "h9", f: "11-say-my-name", t: "Say My Name", g: "rnb", w: ["Say", "my", "name", "tonight"], user: 1, cut: 1.85, dur: 4.6, tg: [[62, -2, 2.44, 3.07]] },
-  { id: "h10", f: "12-long-way-home", t: "Long Way Home", g: "cty", w: ["Take", "the", "long", "way", "home"], user: 1, cut: 2.32, dur: 6.3, tg: [[55, -2, 2.59, 4.74]] },
+  { id: "h9", f: "11-say-my-name", t: "Say My Name", g: "rnb", w: ["Say", "my", "name", "tonight"], user: 1, cut: 1.85, dur: 4.6, bpm: 88, tg: [[62, -2, 2.44, 3.07]] },
+  { id: "h10", f: "12-long-way-home", t: "Long Way Home", g: "cty", w: ["Take", "the", "long", "way", "home"], user: 1, cut: 2.32, dur: 6.3, bpm: 92, tg: [[55, -2, 2.59, 4.74]] },
   { id: "h11", f: "13-porch-light", t: "Porch Light", g: "cty", w: ["Leave", "the", "porch", "light", "on"], user: 1, cut: 4.88, dur: 8.9, tg: [[62, -2, 4.95, 7.26]] },
   { id: "h12", f: "14-back-roads", t: "Back Roads", g: "cty", w: ["Back", "roads", "and", "starlight"], user: 1, cut: 2.34, dur: 6.8, tg: [[48, -2, 2.55, 5.2]] },
-  { id: "h13", f: "15-happy-birthday", t: "Happy Birthday", g: "pop", w: ["Happy", "birthday", "to", "you"], user: 1, cut: 2.16, dur: 5.4, tg: [[65, 8, 2.2, 3.8]] },
+  { id: "h13", f: "15-happy-birthday", t: "Happy Birthday", g: "pop", w: ["Happy", "birthday", "to", "you"], user: 1, cut: 2.16, dur: 5.4, bpm: 90, tg: [[65, 8, 2.2, 3.8]] },
   { id: "h14", f: "17-louder-than-the-storm", t: "Louder Than the Storm", g: "rock", w: ["Louder", "than", "the", "storm"], user: 1, cut: 1.49, dur: 6.0, tg: [[59, -2, 1.63, 4.19]] },
   { id: "h15", f: "18-city-loud", t: "Turn the City Loud", g: "rock", w: ["Turn", "the", "city", "loud"], user: 1, cut: 1.55, dur: 5.0, tg: [[59, -2, 1.64, 3.43]] },
   { id: "h16", f: "19-wont-fall-down", t: "We Won't Fall Down", g: "pop", w: ["We", "won't", "fall", "down"], user: 1, cut: 1.35, dur: 6.5, tg: [[60, 8, 1.5, 4.92]] }
@@ -258,7 +258,7 @@ function grooveStart(anchor, T, from) { // anchor: a beat in ctx time; plays fro
 }
 function grooveStop(at) { const g = groove; if (!g.on) return; g.on = false; clearInterval(g.timer); const b = g.bus, t = Math.max(ctx.currentTime, at || 0);
   b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + 0.06); setTimeout(() => b.disconnect(), (t - ctx.currentTime) * 1000 + 300); }
-function grooveFor(h) { const A = AUD[h.id]; if (!A.tempo) A.tempo = tempoOf(A.backing, h.tg[0][2]); return A.tempo; }
+function grooveFor(h) { const A = AUD[h.id]; if (!A.tempo) A.tempo = h.bpm ? { T: 60 / h.bpm, anchor: h.tg[0][2] } : tempoOf(A.backing, h.tg[0][2]); return A.tempo; } // bpm: set where the auto guess is wrong
 function breath(t, out = master) { const s = ctx.createBufferSource(); s.buffer = noiseBuf(0.35); const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1800; bp.Q.value = 0.8;
   const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.08); g.gain.linearRampToValueAtTime(0, t + 0.32); s.connect(bp); bp.connect(g); g.connect(out); s.start(t); }
 function handoffEcho(buf, songT, t) { // the singer's last syllable, twice more and fading, while they step back from the mic
@@ -829,7 +829,8 @@ function startChorus(c) {
   const vg = ctx.createGain(); vg.connect(bus); const vo = ctx.createBufferSource(); vo.buffer = A.vocal; vo.connect(vg); vo.start(t0); ch.vg = vg; ch.srcs = [bk, vo];
   vg.gain.setValueAtTime(1, t0);
   c.d.forEach(([li, dw, cut, resume], k) => {
-    vg.gain.setValueAtTime(1, t0 + cut - 0.01); vg.gain.linearRampToValueAtTime(0, t0 + cut + 0.01); // the singer stops on the word
+    vg.gain.setValueAtTime(1, t0 + cut - 0.05); vg.gain.linearRampToValueAtTime(0, t0 + cut + 0.03); // the singer hands off: steps back with a breath and an echo, the band plays on
+    breath(t0 + cut + 0.02); handoffEcho(A.vocal, cut, t0 + cut);
     if (resume !== null) { vg.gain.setValueAtTime(0, t0 + resume - 0.03); vg.gain.linearRampToValueAtTime(1, t0 + resume); }
     atAudio(t0 + cut, () => chorusDrop(k));
   });
