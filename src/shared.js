@@ -1,22 +1,32 @@
 // ---- Sing It Home: shared bits ----
-// 1) Analytics: SIH.track(name, key). Counts are kept on this phone (localStorage "sih-ev") and sent to a shared counter
-//    (Abacus, a free counting API: only "+1" on a named counter; no cookies, no names, no device data).
-//    Each event is counted twice: in total ("all.") and per browser kind: inapp (TikTok/Instagram/... browser), ios-safari, ios-other, android, desktop.
-//    The numbers are on /stats/. Counting is off for ?debug and local files.
+// 1) Analytics: SIH.track(name, key, props). Every event goes to our own Supabase table (public.events, insert-only:
+//    the public key can add rows but never read them back). A row holds: a random id made on this phone (no name, no account),
+//    the browser kind (inapp / ios-safari / ios-other / android / desktop), the paywall test group, the event and its key.
+//    No audio, no cookies. The phone also keeps its own copy in localStorage ("sih-ev"). Counting is off for ?debug and local files.
+//    /stats/ reads the totals through two read-only functions (funnel, daily_stats).
 // 2) In-app browser (TikTok, Instagram, ...) detection and the "Open in Safari" screen.
 const SIH = (() => {
-  const NS = "sih-lab-7k3q";
+  const DB = { url: "https://jepgiymherrulvscuysr.supabase.co", key: "sb_publishable_Z4_x1cbJyLZNByrwuC6Jlg_ut3g_IrY" };
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   let counts = {}; try { counts = JSON.parse(ls("sih-ev") || "{}"); } catch (e) {}
   const q = new URLSearchParams(location.search);
   const src = (q.get("utm_source") || q.get("src") || "").replace(/[^a-z0-9]/gi, "").slice(0, 16).toLowerCase();
-  const off = q.has("debug") || q.has("nostats") || location.protocol === "file:";
-  function hit(k) { if (off) return; try { fetch("https://abacus.jasoncameron.dev/hit/" + NS + "/" + k, { mode: "cors", keepalive: true }).catch(() => {}); } catch (e) {} }
-  function track(name, key) {
-    const k = (key ? name + "-" + key : name).toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 50);
+  const off = q.has("debug") || q.has("nostats") || location.protocol === "file:" || /^(localhost|127\.)/.test(location.hostname);
+  const rid = () => (crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+  const device = ls("sih-id") || (ls("sih-id", rid()), ls("sih-id")) || rid(), sess = rid().slice(0, 12);
+  // paywall A/B: one group per phone, kept forever (?pw=a or ?pw=b forces one for testing)
+  const ab = /^[ab]$/.test(q.get("pw") || "") ? q.get("pw") : (ls("sih-ab") || (ls("sih-ab", Math.random() < 0.5 ? "a" : "b"), ls("sih-ab")) || "a");
+  function post(path, body) { return fetch(DB.url + "/rest/v1/" + path, { method: "POST", keepalive: true, mode: "cors",
+    headers: { apikey: DB.key, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(body) }); }
+  function send(name, key, props) { if (off) return;
+    try { post("events", { device, sess, env, src: src || null, ab, name, key: key || null, day: props && props.day || null, props: props || null }).catch(() => {}); } catch (e) {} }
+  function rpc(fn, args) { return fetch(DB.url + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: DB.key, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) }).then(r => r.ok ? r.json() : null).catch(() => null); }
+  function track(name, key, props) {
+    name = String(name).toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 24); key = key == null ? "" : String(key).toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 50);
+    const k = key ? name + "-" + key : name;
     counts[k] = (counts[k] || 0) + 1; ls("sih-ev", JSON.stringify(counts));
-    hit("all." + k); hit(env + "." + k);
-    if (window.SIH_DEBUG) console.log("[track]", env, k);
+    send(name, key, props);
+    if (window.SIH_DEBUG) console.log("[track]", env, ab, k, props || "");
   }
   function view(page) { track("view", page); if (!ls("sih-seen")) { ls("sih-seen", "1"); track("visitor", "new"); } if (src) track("src", src); }
 
@@ -56,5 +66,5 @@ const SIH = (() => {
     function fallback() { const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); ok(); } catch (e) { prompt("Copy this link:", text); } ta.remove(); }
   }
   function home() { return location.origin + location.pathname.replace(/play\/?(index\.html)?$/, "").replace(/index\.html$/, ""); }
-  return { track, view, env, app, isIOS, isAndroid, noMicApi, showHelp, toast, copy, home, ls, counts: () => counts, src };
+  return { track, rpc, ab, device, view, env, app, isIOS, isAndroid, noMicApi, showHelp, toast, copy, home, ls, counts: () => counts, src };
 })();

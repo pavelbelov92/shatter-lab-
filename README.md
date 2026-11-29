@@ -7,9 +7,16 @@ https://pavelbelov92.github.io/shatter-lab-/
 - `og.png` is the link preview picture.
 - `src/` holds the sources (`shared.js`, `app.js`, `play.html`). `build.py` puts them together with `drop/engine.js` into `index.html` and `play/index.html`.
 
+## The game (29.11)
+
+- **Tour:** Garage (2 sets, free forever) → Bar → Club → Theater → Arena. A set = 3 quick drops (one word), a line (2–3 words, two notes), then the Headliner: a long held note or a chorus where you and the singer trade lines. The Garage ends with the first call-and-response (Lights Up, 3 turns, the singer finishes the song). Theater and Arena: a whole chorus, 4 turns, the last line is all yours. Encore only for 5/5 or a gold Headliner. All of it is the `TOUR` table at the top of `src/app.js`, so songs can be swapped without touching the game.
+- **Tour pass (fake door):** comes up once right after the Garage (after your best moment plays) and on "On to the Bar". Clear close X. Group A: $19.99/yr with 7 days free (reminder 2 days before) + $29.99 forever ("Pay once, keep forever") + $4.99/mo. Group B: $14.99/yr with 7 days free + $24.99 forever. Each phone gets A or B once (`?pw=a` / `?pw=b` forces one). Tapping a plan shows "The tour isn't open yet. Nothing was charged." No payment is taken.
+- **Daily Drop:** one line a day, the same for everyone, three tries, free forever. Result card with Wordle-style squares and "X% got it today" (from the database; under 10 players it says "N of M"). `?daily` opens it.
+- **Testing links:** `?tour=all` opens every venue, `?tour=all&venue=arena` jumps there. `?song=lights-up` still opens a chorus alone.
+
 ## Analytics
 
-Every event is a "+1" on a named counter in Abacus (abacus.jasoncameron.dev, namespace `sih-lab-7k3q`). No cookies, names or device data are sent. Each event is counted twice: once as `all.<event>` and once as `<env>.<event>`, where env is one of `inapp`, `ios-safari`, `ios-other`, `android`, `desktop`. The phone also keeps its own copy in localStorage (`sih-ev`). The numbers can be read on `/stats/`.
+Every event is a row in our own Supabase table `public.events` (project "sing-it-home", us-east-1; schema in `tools/supabase-events.sql`). The page can only add rows; the public key can't read them back. A row holds a random id made on the phone (no name, no account), the browser kind (`inapp`, `ios-safari`, `ios-other`, `android`, `desktop`), the tour pass group (a/b), the event and its key. No audio, no cookies. Funnel: `funnel/play-tap` → `funnel/start` → `funnel/garage-done` → `funnel/paywall-view` → `funnel/plan-tap`, plus `pay/view-a|b`, `pay/tap-<group>-<plan>`, `pay/close-<group>`, `daily/start|got|miss|share`. `/stats/` reads the totals (people per step, by browser kind) through the read-only `funnel` function. Counting is off for `?debug`, local files and localhost. The phone also keeps its own copy in localStorage (`sih-ev`).
 
 ## Older tests
 
