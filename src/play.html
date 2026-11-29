@@ -281,12 +281,38 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 .help ol b{background:var(--on);color:var(--g)}
 @media (prefers-reduced-motion:reduce){.lyr .box.fill{animation:none}.lyr .w,.lyr .box{transition:none}}
 /* your-turn flash: one quick wash of the song's color as the singer hands over */
-#s-play{position:relative}
+#s-play{position:absolute}
 #s-play.flash::after{content:"";position:absolute;inset:0;background:var(--g);pointer-events:none;animation:turnflash .45s ease-out forwards;z-index:5}
 @keyframes turnflash{0%{opacity:.55}100%{opacity:0}}
 .thennow{margin:0 0 10px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}.thennow .link{font-weight:700;text-decoration:underline;padding:0}.thennow small{opacity:.8;font-size:13px}
 .vs{margin:0 0 10px;align-self:stretch;display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:10px 12px;border:2px solid currentColor;border-radius:6px}.vs small{font-size:13px;opacity:.85}.vs .link{font-weight:700;text-decoration:underline;padding:0;margin-right:14px}
 .best .clip{display:block;width:auto;height:auto;border-radius:999px;margin-top:10px;padding:6px 14px;font-size:13px;font-weight:700;background:var(--ink,#111);color:var(--light,#fff)}
+
+/* 29.11 fixes: full-height play screen, line in its own lane, clip button visible, big "sing now" */
+.play .stagearea{justify-content:flex-start;min-height:0}
+.play .stagearea .cue,.play .stagearea .verdict{position:relative;left:auto;right:auto;top:auto;margin:3vh 22px 0}
+.play .stagearea svg.wave{margin-top:auto;max-height:30vh;width:100%}
+.lyr .box{white-space:nowrap}
+#s-sum .best .clip{background:var(--on)!important;color:var(--g)!important;opacity:1!important;border:0!important;font-weight:700}
+.play .status{border:0!important;height:auto;min-height:54px;border-radius:0;justify-content:flex-start;font-family:var(--display);font-size:clamp(30px,9.5vw,42px);letter-spacing:0;text-transform:uppercase;opacity:.4;font-variation-settings:"wght" 250,"wdth" 40,"opsz" 144;line-height:.9}
+.play.turn .status{opacity:1;color:var(--ink)!important;font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144;animation:singnow 1s ease-in-out infinite}
+@keyframes singnow{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.play.turn .status{animation:none}}
+
+/* 29.11 Elastic, clean: no melody line, no cover, small labels, a voice meter like the mockup */
+.play svg.wave{display:none!important}
+.play .np{margin-top:10px;gap:0}
+.play .np .cv{display:none}
+.play .np>div{display:flex;gap:.6em;align-items:baseline;font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.play .np b{display:inline;font-size:12px;font-weight:500}
+.play .np small{font-size:12px;opacity:1}
+.play .np small::before{content:"· "}
+.play .tallyrow i{display:none}
+.play.turn .syll{display:none}
+.play .meter{height:4px;border-radius:2px;background:currentColor;opacity:.15;position:relative;overflow:hidden;margin-bottom:4px}
+.play.turn .meter{opacity:1;background:rgba(20,20,20,.12)}
+.play .meter span{position:absolute;inset:0;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .08s linear}
+.play:not(.turn) .meter span{transform:scaleX(0)!important}
 </style>
 </head>
 <body>
@@ -336,7 +362,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     </div>
     <div class="stamp" id="stamp">ENCORE</div>
     <div class="headliner" id="headliner"><div><div class="label">Last line of the night</div><div class="disp">Headliner</div></div></div>
-    <div class="controls" id="pnow"><div class="status" id="pstatus">Don't sing yet</div><button class="link" id="btnSkip" style="padding:8px" hidden>Skip this line</button></div>
+    <div class="controls" id="pnow"><div class="meter" aria-hidden="true"><span id="vmeter"></span></div><div class="status" id="pstatus">Don't sing yet</div><button class="link" id="btnSkip" style="padding:8px" hidden>Skip this line</button></div>
     <div class="controls" id="pafter" hidden>
       <div class="vs" id="vs" hidden><b id="vsT"></b><small id="vsP"></small><span><button class="link" id="btnDuet">Hear the duet ▸</button> <button class="link" id="btnBack">Challenge back</button></span></div><div class="thennow" id="thennow" hidden><button class="link" id="btnThen">Then / Now ▸</button><small id="thenTxt"></small></div>
       <button class="pill" id="btnNext">Next line</button>

@@ -3,7 +3,12 @@ const $ = id => document.getElementById(id), E = DropEngine;
 const DEBUG = /[?&]debug/.test(location.search); window.SIH_DEBUG = DEBUG;
 const BEAT = 0.42;
 const GENRES = { pop: { c: "#2f2bff", on: "#f7f7f5", n: "Pop" }, rnb: { c: "#c8f542", on: "#141414", n: "R&B" }, cty: { c: "#ffb020", on: "#141414", n: "Country" }, rock: { c: "#ff5a36", on: "#141414", n: "Rock" } };
-function setG(g) { const G0 = GENRES[g] || GENRES.pop, r = document.documentElement.style; r.setProperty("--g", G0.c); r.setProperty("--on", G0.on); }
+// each song has its own color, like an album cover; GENRES is only the fallback
+const W_ = "#f7f7f5", K_ = "#141414";
+const SONGC = { "Neon Mile": ["#2f2bff", W_], "Paper Lanterns": ["#c8f542", K_], "Late Bloom": ["#ff7ac0", K_], "Dust Road Radio": ["#ffb020", K_], "Hold the Night": ["#ff5a36", K_],
+  "Static Hearts": ["#00c2a8", K_], "Slow Motion": ["#b9a6ff", K_], "Gold Line": ["#ffd60a", K_], "Front Porch": ["#8fd3ff", K_], "Amplifier": ["#e8202a", W_], Finale: ["#5b1fd1", W_] };
+function colOf(g, t) { const s = t && SONGC[t]; return s ? { c: s[0], on: s[1] } : (GENRES[g] || GENRES.pop); }
+function setG(g, t) { const G0 = colOf(g, t), r = document.documentElement.style; r.setProperty("--g", G0.c); r.setProperty("--on", G0.on); }
 setG("pop");
 // Phrases in semitones from the player's tonic (major key). notes: [semitone, beats]; user: how many final notes the player sings.
 // w: one sung syllable per note (shown as the lyric; the player's syllables become empty boxes). chords: [root, "M"|"m", beats].
@@ -169,7 +174,7 @@ async function makeClip() {
   if (!best || !P[best.id].audio || !clipSupported()) return; const btn = $("btnClip"); btn.disabled = true; btn.textContent = "Recording… 6 s";
   SIH.track("clip", "start"); grooveStop(); clearTimers();
   const ph = P[best.id], h = ph.audio, A = AUD[h.id], W = 720, H = 1280, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
-  const css = getComputedStyle(document.documentElement), col = GENRES[ph.g].c, sil = (css.getPropertyValue("--silence") || "#262626").trim() || "#262626";
+  const css = getComputedStyle(document.documentElement), col = colOf(ph.g, ph.t).c, sil = (css.getPropertyValue("--silence") || "#262626").trim() || "#262626";
   const font = getComputedStyle($("lyric")).fontFamily || "sans-serif", words = ph.w.slice(0, ph.w.length - ph.user).join(" "), last = ph.w.slice(-ph.user).join(" ");
   const dest = ctx.createMediaStreamDestination(), rg = ctx.createDynamicsCompressor(); rg.threshold.value = -14; rg.ratio.value = 4; const rv = ctx.createGain(); rv.gain.value = 0.7; master.connect(rg); revSend.connect(rg); rg.connect(rv); rv.connect(dest);
   const types = ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"], type = types.find(t => MediaRecorder.isTypeSupported(t)) || "";
@@ -440,27 +445,29 @@ function isHeadliner() { return setI === curSet().length - 1; }
 let firstEver = !SIH.ls("sih-landed"); // never landed a line on this phone yet
 function tol() { return setNo === 0 && setI === 0 ? (firstEver && !VS ? 250 : 90) : setNo >= 2 ? 50 : 75; } // the very first line ever is almost sure to land: the first win has to come in seconds
 function lights(now) { $("lights").innerHTML = curSet().map((_, k) => '<i class="' + (res[k] || (k === setI && now ? "now" : "")) + '"></i>').join(""); $("roundno").textContent = (setI + 1) + "/" + curSet().length;  strips(); }
-function gc(k) { const ph = P[curSet()[k]]; return GENRES[ph ? ph.g : "pop"].c; }
+function gc(k) { const ph = P[curSet()[k]]; return ph ? colOf(ph.g, ph.t).c : GENRES.pop.c; }
 // one color strip per finished line at the left edge (visual v2); a miss stays grey
 function strips() { const el = $("slv"); if (!el) return; const want = res.filter(Boolean).length; if (el.children.length === want) return; el.innerHTML = res.map((r, k) => '<i class="' + r + '" style="background:' + gc(k) + '"></i>').join(""); }
 function setStage(cls) { const p = $("s-play");
   if (cls === "hit") { try { const d = $("homedot").getBoundingClientRect(), b = p.getBoundingClientRect(); if (d.width) { p.style.setProperty("--fx", (d.left + d.width / 2 - b.left) + "px"); p.style.setProperty("--fy", (d.top + d.height / 2 - b.top) + "px"); } } catch (e) {} } // color floods out from the end of your line
   p.classList.remove("turn", "hit", "miss", "close"); if (cls) p.classList.add(cls); strips(); }
 // lyric: one span per sung syllable; the player's syllables are empty boxes until they land
+function fitWords(root) { requestAnimationFrame(() => { const avail = root.clientWidth; if (!avail) return; root.querySelectorAll(".box").forEach(b => { b.style.fontSize = ""; const fv = b.style.fontVariationSettings; b.style.display = "inline-block"; b.style.whiteSpace = "nowrap"; b.style.fontVariationSettings = '"wght" 1000, "wdth" 151, "opsz" 144'; const w = b.offsetWidth; if (w > avail) b.style.fontSize = Math.floor(parseFloat(getComputedStyle(b).fontSize) * avail / w * 0.97) + "px"; b.style.fontVariationSettings = fv; b.style.display = ""; }); }); }
 function renderLyric() {
   const L = $("lyric"); L.textContent = ""; const ns = phrase.notes, nPre = ns.length - phrase.user;
-  if (!phrase.w) { const b = document.createElement("span"); b.className = "box"; b.dataset.w = "home"; b.textContent = "home"; L.appendChild(b); return; }
+  if (!phrase.w) { const b = document.createElement("span"); b.className = "box"; b.dataset.w = "home"; b.textContent = "home"; L.appendChild(b); fitWords(L); return; }
   phrase.w.forEach((w, i) => { const s = document.createElement("span");
     if (i >= nPre) { s.className = "box"; s.dataset.w = w; s.textContent = w; /* the word is shown: we test the note, not memory of the lyric */ } else { s.className = "w"; s.textContent = w; }
     const next = phrase.w[i + 1]; L.appendChild(s); if (next !== undefined && !(isPart(w, next))) L.appendChild(document.createTextNode(" ")); });
+  fitWords(L);
 }
 const SPLIT = { pa: "per", lan: "terns", sta: "tic", turn: "ing", fall: "ing", mo: "tion", ra: "di", di: "o", sit: "ting", am: "pli", pli: "fy" };
 function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one word on screen
 function lightWord(i) { [...$("lyric").querySelectorAll(".w")].forEach((el, k) => el.classList.toggle("on", k <= i)); }
-function fillBoxes(on) { vType = 0; $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
+function fillBoxes(on) { vType = 0; if ($("vmeter")) $("vmeter").style.transform = "scaleX(0)"; $("lyric").querySelectorAll(".box").forEach(b => { b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
 function startRound(again) {
   clearTimers(); if (!again || !phrase || !phrase.audio) grooveStop(); state = "play"; phrase = P[curId()]; G = phrase.audio ? geomAudio(phrase) : geom(phrase); $("band").hidden = !!phrase.audio;
-  setG(phrase.g);
+  setG(phrase.g, phrase.t);
   setStage(""); lights(true); showBand(-1); $("stamp").className = "stamp";
   $("pcover").innerHTML = coverSvg(phrase.g); $("pcover").style.background = GENRES[phrase.g].c;
   $("ptitle").textContent = phrase.t;
@@ -507,7 +514,7 @@ function schedule(withDrop) {
 }
 function cut() {
   setStage("turn"); cancelAnimationFrame(raf); setPath("gpath", melPath(0, G.dropBeat - (phrase.audio ? 0 : EARLY / BEAT))); lightWord(99);
-  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = "Sing it or hum it."; $("pstatus").textContent = "Listening…";
+  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = "Sing it or hum it."; $("pstatus").textContent = "Sing now";
   turnFlash(); FX.cut(api());
 }
 function startListen() {
@@ -523,6 +530,7 @@ function voiceType(fr, tgs) {
   vType += (v - vType) * (v > vType ? 0.22 : 0.06);
   const w = Math.round(220 + 780 * vType), wd = Math.round(30 + 121 * vType);
   $("lyric").querySelectorAll(".box").forEach(b => { b.style.fontVariationSettings = '"wght" ' + w + ', "wdth" ' + wd + ', "opsz" 144'; });
+  const vm = $("vmeter"); if (vm) vm.style.transform = "scaleX(" + vType.toFixed(3) + ")";
 }
 function onListenFrame(t, fr) {
   const n = target.length, closed = seg.notes, live = seg.live(), el = t - listenT0;
@@ -576,7 +584,7 @@ function finish(j, cand) {
     const score = (j.gold ? 3 : 2) + streak + (isHeadliner() ? 2 : 0);
     if (!best || score >= best.score) best = { score, id: curId(), voice: lastVoice, gold: j.gold, level: bandLevel(), streak, per: j.per.map(p => p.off), shift: j.shift };
     atAudio(tHit, () => {
-      setStage("hit"); fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML;
+      setStage("hit"); fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML; fitWords($("vlyr"));
       $("phone").classList.remove("shake"); void $("phone").offsetWidth; $("phone").classList.add("shake");
       if (navigator.vibrate) try { navigator.vibrate([18, 40, 260]); } catch (e) {}
       $("verdict").hidden = false; $("verdict").className = "verdict fly";
@@ -594,7 +602,7 @@ function finish(j, cand) {
   }
   const keep = streak; if (!close) streak = 0;
   $("verdict").hidden = false; $("verdict").className = "verdict"; $("pafter").hidden = false;
-  setPath("tpath", melPath(G.dropBeat, G.total)); fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML;
+  setPath("tpath", melPath(G.dropBeat, G.total)); fillBoxes(true); $("vlyr").innerHTML = $("lyric").innerHTML; fitWords($("vlyr"));
   if (close) {
     setStage("close"); showBand(-1);
     const off = j.worst.off;
@@ -688,7 +696,7 @@ function summary() {
   $("sumP").textContent = home === n ? "Every line. With no singer to lean on." : home >= 3 ? (gold ? gold + " of them gold. Your ear is better than you think." : "Your ear is better than you think.") : "The first set is the hardest. Your ear warms up fast.";
   $("biglights").className = "biglights words"; $("biglights").innerHTML = res.map((r, k) => { const ph = P[curSet()[k]], w = ph && ph.w ? ph.w.slice(-ph.user).join(" ") : "home"; return '<i class="' + r + '" title="' + { g: "Gold", s: "Home", m: "Miss" }[r] + '">' + w + "</i>"; }).join(""); // your voice, set in type
   $("best").hidden = !best; if (best) $("bestSub").textContent = P[best.id].t + " · " + (best.gold ? "gold" : "landed") + (best.streak >= 2 ? " · " + best.streak + " in a row" : "");
-  setG(best ? P[best.id].g : "pop");
+  setG(best ? P[best.id].g : "pop", best ? P[best.id].t : null);
   show("s-sum"); finaleBtn(); $("btnClip").hidden = !(best && P[best.id].audio && clipSupported());
   if (best) { setBestMode(true); later(() => playBest(true), 600); }
 }
@@ -778,12 +786,12 @@ async function decodeChoruses(raw) {
 }
 function chorusLyric(k) { const L = $("lyric"); L.textContent = ""; if (k < 0) return; const [li, dw] = ch.d[k], line = ch.lines[li], cutAt = line.length - dw.length;
   line.slice(0, cutAt).trim().split(" ").forEach(w => { const s = document.createElement("span"); s.className = "w on"; s.textContent = w; L.appendChild(s); L.appendChild(document.createTextNode(" ")); });
-  const b = document.createElement("span"); b.className = "box"; b.dataset.w = dw; b.textContent = dw; L.appendChild(b); }
+  const b = document.createElement("span"); b.className = "box"; b.dataset.w = dw; b.textContent = dw; L.appendChild(b); fitWords(L); }
 function chorusLights(k) { $("lights").innerHTML = ch.d.map((_, i) => '<i class="' + (ch.res[i] || (i === k ? "now" : "")) + '"></i>').join(""); $("roundno").textContent = Math.max(1, k + 1) + "/" + ch.d.length; }
 function startChorus(c) {
   clearTimers(); ch = Object.assign({ res: [], k: -1 }, c); state = "chorus"; const A = CAUD[c.id]; SIH.track("finale", "start-" + c.id);
   phrase = { t: c.t, g: c.g, w: null, user: 1, notes: [[0, 1]] }; // so shared helpers stay quiet
-  show("s-play"); setStage(""); setG(c.g);
+  show("s-play"); setStage(""); setG(c.g, "Finale");
   $("pcover").innerHTML = coverSvg(c.g); $("pcover").style.background = GENRES[c.g].c; $("ptitle").textContent = c.t; $("psub").textContent = "Finale · you and the singer take turns";
   ["gpath", "ypath", "tpath"].forEach(i => setPath(i, "")); $("homedot").style.visibility = "hidden"; $("band").hidden = true;
   $("cue").hidden = false; $("verdict").hidden = true; $("pnow").hidden = false; $("pafter").hidden = true; $("btnSkip").hidden = true; $("stamp").className = "stamp";
@@ -804,7 +812,7 @@ function chorusDrop(k) {
   if (state === "chorusListen") chorusJudge(true);
   const [li, dw, cut, resume, tg] = ch.d[k], last = k === ch.d.length - 1; ch.k = k;
   chorusLyric(k); chorusLights(k); setStage("turn");
-  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = last ? "The last line is all yours." : "Sing it or hum it."; $("pstatus").textContent = "Listening…";
+  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = last ? "The last line is all yours." : "Sing it or hum it."; $("pstatus").textContent = "Sing now";
   ch.bus.gain.setTargetAtTime(0.65, ctx.currentTime, 0.05); // the band a little lower while you sing
   seg = new E.Segmenter(); seg.noiseFloor = noiseFloor; state = "chorusListen"; listenT0 = total / ctx.sampleRate;
   ch.target = (last ? tg.slice(-1) : tg).map(x => x[0] * 100 + x[1]); ch.waitAll = last;
