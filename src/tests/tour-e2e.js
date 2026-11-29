@@ -20,7 +20,9 @@ async function playSet(p, tag) {
     await p.waitForFunction(() => window.__sih.state() === 'done', null, { timeout: 40000 }); await p.waitForTimeout(500);
     if (r === 0 || r === 3) await p.screenshot({ path: 'shot-' + tag + '-r' + (r + 1) + '.png' });
     console.log(tag, r + 1, set[r], (await p.textContent('#psub')), '→', await p.textContent('#vt'));
-    if (await p.evaluate(() => document.querySelector('#btnNext').classList.contains('auto'))) { const t = Date.now(); await p.waitForFunction(() => window.__sih.state() !== 'done' || !document.querySelector('#s-sum').hidden, null, { timeout: 8000 }); console.log(tag, '  auto-advanced after', Date.now() - t, 'ms'); }
+    const retry = await p.evaluate(() => /again|close/.test(document.querySelector('#btnNext').dataset.mode || '')); // a miss retries by itself now; skip the line so one loop is one line
+    if (retry && await vis(p, '#btnMoveOn')) { await p.click('#btnMoveOn'); console.log(tag, '  skipped the auto retry'); }
+    else if (await p.evaluate(() => document.querySelector('#btnNext').classList.contains('auto'))) { const t = Date.now(); await p.waitForFunction(() => window.__sih.state() !== 'done' || !document.querySelector('#s-sum').hidden, null, { timeout: 8000 }); console.log(tag, '  auto-advanced after', Date.now() - t, 'ms'); }
     else if (await vis(p, '#btnMoveOn')) await p.click('#btnMoveOn'); else await p.click('#btnNext');
   }
   await p.waitForFunction(() => !document.querySelector('#s-sum').hidden, null, { timeout: 15000 });

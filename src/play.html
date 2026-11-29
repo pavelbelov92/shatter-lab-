@@ -388,6 +388,47 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 /* 29.11 more wow, part 2: the word rocks on the beat, a miss shows how close, band name, poster */
 .lyr .box.fill{animation:slamE .38s cubic-bezier(.2,1.6,.4,1),beatE var(--beat,.5s) cubic-bezier(.2,.7,.3,1) var(--beat,.5s) infinite}
 @keyframes beatE{0%{transform:scale(var(--bk,1.03)) scaleY(var(--sy,1))}100%{transform:scaleY(var(--sy,1))}}
+/* variety, part 1: lights blink on the beat from four in a row; a soft way in (count-in dots, "your word") */
+.play.hot .flood{animation:hotE var(--beat,.5s) cubic-bezier(.2,.7,.3,1) var(--beat,.5s) infinite}
+@keyframes hotE{0%{filter:brightness(1.28) saturate(1.2)}100%{filter:none}}
+.play .status.cdn{opacity:.95}
+.status .cd{display:flex;gap:.34em;align-items:center;height:.9em}
+.status .cd i{width:.5em;height:.5em;border-radius:50%;background:currentColor;animation:cdE .22s cubic-bezier(.2,1.5,.4,1)}
+@keyframes cdE{0%{transform:scale(1.5)}100%{transform:none}}
+.lyr .yours{display:block;font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-variation-settings:normal;line-height:1.2;opacity:.85;margin:12px 0 0}
+#vlyr .yours{display:none}
+/* the room answers: your word comes back under itself, flatter and fainter, once per echo of your voice */
+.play .wecho{position:absolute;left:22px;right:22px;top:0;z-index:1;pointer-events:none;text-transform:uppercase;overflow:hidden}
+.wecho div{opacity:0;overflow:hidden;animation:wechoE .5s cubic-bezier(.2,.8,.2,1) var(--d,0s) forwards}
+.wecho span{display:block;white-space:pre;transform-origin:0 0}
+@keyframes wechoE{0%{opacity:0;transform:translateY(-10px)}100%{opacity:var(--o,.4);transform:none}}
+@media (max-height:720px){.pay .d1{font-size:clamp(34px,11vw,44px)}.pay .payhear{padding-top:12px}.pay .plans{margin-top:14px}}
+.pay .payhear{width:auto;align-self:flex-start;text-align:left;padding:16px 0 2px;font-size:16px;font-weight:600;text-decoration:underline;text-underline-offset:4px;opacity:1}
+/* the end of the tour: five venues like the back of a tour shirt */
+.end .endband{margin:18px 0 8px}
+.end .d1{font-size:clamp(34px,11vw,46px)}
+.endrows{list-style:none;margin:20px 0 0;padding:0}
+.endrows li{display:grid;grid-template-columns:1fr auto 64px;gap:12px;align-items:center;padding:13px 0;border-top:1.5px solid currentColor}
+.endrows li:last-child{border-bottom:1.5px solid currentColor}
+.endrows b{font-family:var(--display);text-transform:uppercase;font-size:clamp(24px,7.6vw,32px);line-height:.9;font-variation-settings:"wght" 1000,"wdth" 125,"opsz" 144}
+.endrows small{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;text-align:right;opacity:.85}
+.endrows .em{display:flex;gap:5px;height:24px}
+.endrows .em i{display:block;background:currentColor;width:6px}.endrows .em i.g{width:14px}.endrows .em i.m{width:2px;opacity:.6}
+.end .lead{margin-top:16px}
+.end .endlinks{display:flex;justify-content:center;gap:10px}.end .endlinks .link{width:auto}
+/* the Headliner: the room lights up */
+.play .glow{position:absolute;left:0;right:0;bottom:0;top:auto;height:34%;z-index:0;pointer-events:none;opacity:0;transition:opacity .6s}
+.play .glow.on{opacity:1}
+.play.count .glow.on{opacity:.3;transition:opacity .3s}
+.play.turn .glow.on,.play.miss .glow.on,.play.close .glow.on{opacity:0;transition:opacity .15s}
+.play.hit .glow.on{transition:opacity .12s}
+.glow i{position:absolute;width:var(--s,4px);height:var(--s,4px);border-radius:50%;background:#fff;box-shadow:0 0 calc(var(--s,4px) * 1.4) rgba(255,255,255,.6);opacity:0;animation:glowIn .7s ease-out var(--d,0s) forwards,glowSway var(--w,2.4s) ease-in-out var(--d,0s) infinite alternate}
+@keyframes glowIn{to{opacity:var(--o,.6)}}
+@keyframes glowSway{from{transform:translate(-3px,0)}to{transform:translate(3px,-2px)}}
+.glow.lit i{opacity:var(--o,.6);animation:glowSway var(--w,2.4s) ease-in-out infinite alternate}
+.play.hit .glow i{opacity:var(--o,.6);animation:glowHop var(--beat,.5s) cubic-bezier(.2,.7,.3,1) calc(var(--d,0s) * .06) infinite}
+@keyframes glowHop{0%{transform:translateY(-8px) scale(1.3)}100%{transform:none}}
+.cue.first .syll{font-size:14px;line-height:1.35;opacity:1;font-weight:500;max-width:21em}
 .play.miss .verdict #vlyr .box,.play.close .verdict #vlyr .box{animation:none;font-variation-settings:"wght" var(--nw,220),"wdth" var(--nd,30),"opsz" 144;opacity:var(--no,.45)!important}
 #s-sum .bandname{display:block;width:100%;margin:8px 0 10px;padding:0 0 3px;border:0;border-bottom:2px dashed currentColor;border-radius:0;background:none;color:var(--on);font-family:var(--display);font-size:20px;line-height:1.1;letter-spacing:.02em;text-transform:uppercase;font-variation-settings:"wght" 800,"wdth" 112,"opsz" 144;outline:0;-webkit-appearance:none;appearance:none}
 #s-sum .bandname::placeholder{color:var(--on);opacity:.6}
@@ -407,7 +448,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #s-sum .tourline{margin-top:12px}
 #s-sum .linkrow{display:flex;justify-content:center;gap:4px;flex-wrap:nowrap}
 #s-sum .linkrow .link{width:auto;font-weight:600;font-size:14px;padding:12px 7px 4px;white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.lyr .box.fill{animation:none}}
+@media (prefers-reduced-motion:reduce){.lyr .box.fill,.play.hot .flood,.status .cd i{animation:none}.wecho div{animation:none;opacity:var(--o,.4)}.glow i,.play.hit .glow i{animation:none;opacity:var(--o,.6)}}
 </style>
 </head>
 <body>
@@ -440,6 +481,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
   <!-- PLAY -->
   <section class="scr play" id="s-play" hidden>
     <div class="flood" aria-hidden="true"></div>
+    <div class="glow" id="glow" aria-hidden="true"></div>
     <div class="slv" id="slv" aria-hidden="true"></div>
     <div class="pad">
       <div class="top" style="margin-bottom:6px"><a class="x" href="../" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></a><div class="lights" id="lights"></div><span style="font-family:var(--mono);font-size:12px;opacity:.75;width:32px;text-align:right" id="roundno">1/5</span></div>
@@ -455,6 +497,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
         <circle class="homedot" id="homedot" cx="350" cy="110" r="9"/>
       </svg>
     </div>
+    <div class="wecho" id="wecho" aria-hidden="true"></div>
     <div class="stamp" id="stamp">ENCORE</div>
     <div class="headliner" id="headliner"><div><div class="label">Last line of the night</div><div class="disp">Headliner</div></div></div>
     <div class="controls" id="pnow"><div class="meter" aria-hidden="true"><span id="vmeter"></span></div><div class="status" id="pstatus">Don't sing yet</div><button class="link" id="btnSkip" style="padding:8px" hidden>Skip this line</button></div>
@@ -492,6 +535,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <h2 class="disp d1">The Garage is yours.</h2>
     <p class="lead">Four more stages, whole choruses, a bigger crowd.</p>
     <ol class="venues" id="payVenues"></ol>
+    <button class="link payhear" id="btnPayHear" hidden>Hear yourself in the Arena ▸</button>
     <div class="plans" id="payPlans" role="radiogroup" aria-label="Plans"></div>
     <div class="grow" style="min-height:16px"></div>
     <button class="pill" id="btnPayGo">Start 7 days free</button>
@@ -503,6 +547,20 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
       <p class="lead">Thanks for wanting it. Payments aren't switched on, so nothing was charged. The Garage and today's Drop stay free.</p>
       <div class="grow"></div>
       <button class="pill" id="btnDoorOk">Back to singing</button>
+    </div>
+  </section>
+
+  <!-- END OF THE TOUR -->
+  <section class="scr daily end" id="s-end" hidden>
+    <div class="top"><a class="x" href="#" id="lnkEndX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></a><span class="label">End of the tour</span><span style="width:32px"></span></div>
+    <p class="label endband" id="endBand"></p>
+    <h2 class="disp d1" id="endH">You played them all.</h2>
+    <ol class="endrows" id="endRows"></ol>
+    <p class="lead" id="endP"></p>
+    <div class="grow" style="min-height:20px"></div>
+    <div class="stack">
+      <button class="pill" id="btnEndPoster">Save the tour poster</button>
+      <div class="endlinks"><button class="link" id="btnEndAgain">Play the Arena again</button><button class="link" id="btnEndDaily">Daily Drop</button></div>
     </div>
   </section>
 
