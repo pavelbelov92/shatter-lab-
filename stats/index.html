@@ -3,21 +3,27 @@
 <style>body{margin:0;background:#141414;color:#fff;font:15px/1.4 system-ui,-apple-system,sans-serif;padding:20px 16px}
 h1{font:900 28px "Arial Black",system-ui;text-transform:uppercase;margin:0 0 4px}p{color:#9b9b9b;margin:0 0 16px;max-width:60ch}
 .t{overflow-x:auto}table{border-collapse:collapse;min-width:640px;width:100%}th,td{padding:8px 10px;border-bottom:1px solid #353535;text-align:right;font-variant-numeric:tabular-nums}
-th:first-child,td:first-child{text-align:left}th{color:#9b9b9b;font-size:12px;text-transform:uppercase;font-weight:600}td.h{color:#ff5c93}tr.sec td{color:#9b9b9b;font-size:12px;text-transform:uppercase;padding-top:18px}
-button{background:#fff;color:#141414;border:0;border-radius:10px;padding:10px 16px;font-weight:700;margin-bottom:14px}</style></head><body>
-<h1>Numbers</h1><p>Live counts from everyone who opened the link. «inapp» means it was opened inside TikTok, Instagram or another app's browser. Testing with ?debug is not counted.</p>
-<button id="go">Refresh</button> <span id="st" style="color:#9b9b9b"></span>
-<div class="t"><table><thead><tr><th>Step</th><th>All</th><th>In-app</th><th>iPhone Safari</th><th>iPhone other</th><th>Android</th><th>Desktop</th></tr></thead><tbody id="tb"></tbody></table></div>
+th:first-child,td:first-child{text-align:left}th{color:#9b9b9b;font-size:12px;text-transform:uppercase;font-weight:600}td.h{color:#ff5c93}tr.sec td{color:#9b9b9b;font-size:12px;text-transform:uppercase;padding-top:18px}td small{color:#9b9b9b}
+button,select{background:#fff;color:#141414;border:0;border-radius:10px;padding:10px 16px;font-weight:700;margin:0 8px 14px 0}</style></head><body>
+<h1>Numbers</h1><p>People (phones) per step from our own database. «%» is the share of phones that tapped Play. «inapp» means it was opened inside TikTok, Instagram or another app's browser. Testing with ?debug is not counted.</p>
+<button id="go">Refresh</button><select id="days"><option value="1">Today</option><option value="7">7 days</option><option value="30" selected>30 days</option><option value="365">All</option></select> <span id="st" style="color:#9b9b9b"></span>
+<div class="t"><table><thead><tr><th>Step</th><th>Phones</th><th>%</th><th>In-app</th><th>iPhone Safari</th><th>iPhone other</th><th>Android</th><th>Desktop</th></tr></thead><tbody id="tb"></tbody></table></div>
 <script>
-const NS="sih-lab-7k3q", ENVS=["all","inapp","ios-safari","ios-other","android","desktop"];
-const ROWS=[["Funnel"],["visitor-new","New visitors"],["view-landing","Opened the page"],["play-click","Tapped Play"],["help-inapp-tiktok","Saw “Open in Safari” (TikTok)"],["help-inapp-instagram","Saw “Open in Safari” (Instagram)"],["help-copy","Copied the link"],["help-anyway","Tried in-app anyway"],["mic-ok","Mic allowed"],["mic-denied","Mic blocked"],
-["Rounds"],["round-start","Rounds started"],["result-gold","Gold"],["result-landed","Landed"],["result-close","So close"],["result-gold-comeback","Comeback (gold)"],["result-landed-comeback","Comeback (landed)"],["result-miss","Miss"],["result-unheard","Not heard"],["round-skip","Skipped"],
-["Sets"],["set-start-1","Started set 1"],["set-start-2","Started set 2"],["set-done-5of5","Finished 5/5"],["set-done-4of5","Finished 4/5"],["set-done-3of5","Finished 3/5"],["set-done-2of5","Finished 2/5"],["set-done-1of5","Finished 1/5"],["set-done-0of5","Finished 0/5"],["encore-shown","Encore"],["best-band","Played best moment"],
-["Friends"],["invite-click","Tapped Challenge a friend"],["invite-shared","Shared"],["invite-copied","Copied the invite"],["src-friend","Came from a friend's link"]];
+const DB={url:"https://jepgiymherrulvscuysr.supabase.co",key:"sb_publishable_Z4_x1cbJyLZNByrwuC6Jlg_ut3g_IrY"}, ENVS=["inapp","ios-safari","ios-other","android","desktop"];
+const ROWS=[["Funnel"],["view|landing","Opened the page"],["funnel|play-tap","Tapped Play"],["help|inapp-tiktok","Saw “Open in Safari” (TikTok)"],["help|inapp-instagram","Saw “Open in Safari” (Instagram)"],["mic|ok","Mic allowed"],["mic|denied","Mic blocked"],
+["funnel|start","Started the Garage"],["set|start-garage-2","Started Garage set 2"],["funnel|garage-done","Finished the Garage"],["funnel|paywall-view","Saw the tour pass"],["funnel|plan-tap","Tapped a plan (fake door)"],
+["Tour pass A ($19.99/yr · $29.99 forever · $4.99/mo)"],["pay|view-a","Saw it"],["pay|tap-a-yearly","Tapped Yearly"],["pay|tap-a-lifetime","Tapped Forever"],["pay|tap-a-monthly","Tapped Monthly"],["pay|close-a","Closed with X"],["pay|later-a","Not now"],
+["Tour pass B ($14.99/yr · $24.99 forever)"],["pay|view-b","Saw it"],["pay|tap-b-yearly","Tapped Yearly"],["pay|tap-b-lifetime","Tapped Forever"],["pay|close-b","Closed with X"],["pay|later-b","Not now"],
+["Rounds"],["round|start","Rounds started"],["result|gold","Gold"],["result|landed","Landed"],["result|close","So close"],["result|miss","Miss"],["result|unheard","Not heard"],["result|landed-chorus","Chorus headliner landed"],["result|gold-chorus","Chorus headliner gold"],["encore|shown","Encore"],
+["Daily Drop"],["daily|start","Started"],["daily|got","Got it"],["daily|miss","Missed"],["daily|share","Shared the card"],
+["Friends"],["invite|click","Tapped Challenge a friend"],["invite|shared","Shared"],["src|friend","Came from a friend's link"],["clip|made","Made a 6 s clip"]];
 const tb=document.getElementById("tb"),st=document.getElementById("st");
-function draw(){tb.innerHTML="";ROWS.forEach(r=>{const tr=document.createElement("tr");if(r.length===1){tr.className="sec";tr.innerHTML='<td colspan="7">'+r[0]+'</td>';}else{tr.innerHTML="<td>"+r[1]+"</td>"+ENVS.map(e=>'<td id="'+e+"."+r[0]+'">·</td>').join("");}tb.appendChild(tr);});}
-async function load(){draw();const keys=[];ROWS.forEach(r=>{if(r.length>1)ENVS.forEach(e=>keys.push(e+"."+r[0]));});let n=0;
-for(const k of keys){const td=document.getElementById(k);try{const r=await fetch("https://abacus.jasoncameron.dev/get/"+NS+"/"+k);td.textContent=r.ok?(await r.json()).value:"0";if(r.status===429){await new Promise(z=>setTimeout(z,2500));}}catch(e){td.textContent="?";}
-if(k.startsWith("all."))td.className="h";st.textContent="loading "+(++n)+"/"+keys.length;await new Promise(z=>setTimeout(z,110));}st.textContent="updated "+new Date().toLocaleTimeString();}
-document.getElementById("go").onclick=load;load();
+async function load(){st.textContent="loading…";let rows=[];
+ try{const r=await fetch(DB.url+"/rest/v1/rpc/funnel",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json"},body:JSON.stringify({p_days:+document.getElementById("days").value})});rows=await r.json();}catch(e){st.textContent="couldn't load";return;}
+ const get=(nk,env)=>{const [n,k]=nk.split("|");return rows.filter(x=>x.name===n&&x.key===k&&(!env||x.env===env)).reduce((a,x)=>a+(+x.phones),0);};
+ const base=get("funnel|play-tap")||0; tb.innerHTML="";
+ ROWS.forEach(r=>{const tr=document.createElement("tr");if(r.length===1){tr.className="sec";tr.innerHTML='<td colspan="8">'+r[0]+"</td>";}else{const all=get(r[0]);
+  tr.innerHTML="<td>"+r[1]+'</td><td class="h">'+all+"</td><td><small>"+(base?Math.round(100*all/base)+"%":"")+"</small></td>"+ENVS.map(e=>"<td>"+get(r[0],e)+"</td>").join("");}tb.appendChild(tr);});
+ st.textContent="updated "+new Date().toLocaleTimeString();}
+document.getElementById("go").onclick=load;document.getElementById("days").onchange=load;load();
 </script></body></html>
