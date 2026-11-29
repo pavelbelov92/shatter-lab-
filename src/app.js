@@ -269,7 +269,7 @@ async function makeClip() {
   await new Promise(r => setTimeout(r, (end - ctx.currentTime) * 1000 + 250)); rec.stop(); await new Promise(r => rec.onstop = r);
   try { master.disconnect(rg); revSend.disconnect(rg); } catch (e) {}
   const mt = (type || "video/webm").split(";")[0], blob = new Blob(parts, { type: mt }), file = new File([blob], "sing-it-home-" + slug(ph.t) + (mt.includes("mp4") ? ".mp4" : ".webm"), { type: mt });
-  window.__clip = blob; btn.disabled = false; btn.textContent = "Make a 6-second clip"; SIH.track("clip", "made");
+  window.__clip = blob; btn.disabled = false; btn.textContent = "Make clip"; SIH.track("clip", "made");
   const url = challengeUrl(best.id, best.gold ? "g" : "s", best.per || [], best.shift), text = "The singer stops. I sing it home. Can you?";
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text, url }); SIH.track("clip", "shared"); return; } catch (e) { if (e && e.name === "AbortError") return; } }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); SIH.track("clip", "saved"); SIH.toast("Clip saved. Post it and tag a friend.");
@@ -825,26 +825,29 @@ function summary() {
   const n = res.length, home = res.filter(r => r !== "m").length, gold = res.filter(r => r === "g").length;
   const V = venueOf(), p = spot(), venueDone = mode === "tour" && lastOfVenue(), nextV = TOUR[p.vi + 1];
   SIH.track("set", "done-" + home + "of" + n, { venue: V.id, set: p.si + 1 });
-  $("sumLbl").textContent = (V.sets.length > 1 ? V.n + " · Set " + (p.si + 1) + " of " + V.sets.length : V.n) + " · " + posterDate(); $("bandName").value = bandName();
+  $("sumLbl").textContent = (V.sets.length > 1 ? V.n + " · Set " + (p.si + 1) + " of " + V.sets.length : V.n) + " · " + posterDate(); $("bandName").value = bandName(); fitBand();
   $("sumH").textContent = home + " of " + n + " home";
   $("sumP").textContent = home === n ? "Every line. With no singer to lean on." : home >= 3 ? (gold ? gold + " of them gold. Your ear is better than you think." : "Your ear is better than you think.") : "The first set is the hardest. Your ear warms up fast.";
-  $("biglights").className = "biglights words"; $("biglights").innerHTML = res.map((r, k) => { const id = curSet()[k], ph = P[id], w = String(id).startsWith("c:") ? (ch && ch.word || "home") : ph && ph.w ? ph.w.slice(-ph.user).join(" ") : "home"; return '<i class="' + r + '" title="' + { g: "Gold", s: "Home", m: "Miss" }[r] + '">' + w + "</i>"; }).join(""); // your voice, set in type
+  $("sumLive").textContent = mode === "tour" ? "Live at the" : "Live"; $("sumVenue").textContent = mode === "tour" ? V.n : "Tonight"; // the venue is the hero: you played a gig there
+  $("biglights").className = "biglights marks"; $("biglights").setAttribute("aria-label", home + " of " + n + " home"); $("biglights").innerHTML = res.map(r => '<i class="' + r + '" title="' + { g: "Gold", s: "Home", m: "Miss" }[r] + '"></i>').join(""); // one stroke per line: fat = gold, thin = miss
+  $("btnHearSum").hidden = !best; $("btnHearSum").textContent = "▶ Hear it"; hearN = 0;
   $("best").hidden = !best; if (best) $("bestSub").textContent = P[best.id].t + " · " + (best.gold ? "gold" : "landed") + (best.streak >= 2 ? " · " + best.streak + " in a row" : "");
   setG(best ? P[best.id].g : "pop", best ? P[best.id].t : null);
   $("sumP").hidden = !(mode === "tour" && setNo === 0); // one warm sentence after the very first set; later the words say it
-  show("s-sum"); fitSum(); finaleBtn(); $("btnClip").hidden = !(best && P[best.id].audio && clipSupported());
+  show("s-sum"); finaleBtn(); $("btnClip").hidden = !(best && P[best.id].audio && clipSupported());
   if (best && !replayed) { setBestMode(true); later(() => playBest(true), 600); }
   // what's next: the next set, the next venue, or (after the Garage) the tour pass
   const more = $("btnMore"), locked = venueDone && nextV && !unlocked(p.vi + 1);
   more.textContent = !venueDone ? "Next set" : nextV ? "On to the " + nextV.n : "Play the Arena again"; more.dataset.pay = locked ? "1" : "";
   $("lnkReplay").hidden = !locked; tourStrip($("sumTour")); $("sumTour").hidden = !venueDone; // the tour map only when a venue is done
-  if (venueDone && p.vi === 0) { $("sumH").textContent = "Garage done.";
+  if (venueDone && p.vi === 0) {
     if (!SIH.ls("sih-gdone")) { SIH.ls("sih-gdone", "1"); SIH.track("funnel", "garage-done"); if (locked) payTimer = setTimeout(() => { if (!$("s-sum").hidden) openPay("garage-done"); }, best && !replayed ? 7000 : 2200); } } // first time: the tour pass comes up after your best moment plays
+  fitSum(); // last: the venue name takes the room that is left
 }
-function fitSum() { // the words of the set: one size, the widest fills the screen, all of them fit the height
-  const el = $("biglights"), items = [...el.children]; el.style.fontSize = ""; if (!el.classList.contains("words") || !items.length) return;
-  el.style.fontSize = "100px"; const widest = Math.max(1, ...items.map(i => i.offsetWidth)), n = items.length;
-  el.style.fontSize = Math.floor(Math.min(72, el.clientWidth * 0.985 / widest * 100, $("phone").clientHeight * 0.36 / (n * 0.86))) + "px"; }
+function fitSum() { // the venue name: as wide as the screen, then stretched into the room that is left (the same Elastic stretch as the word you sing)
+  const v = $("sumVenue"); v.style.cssText = "font-size:100px"; const W = $("sumH").clientWidth, px = Math.floor(100 * W * 0.985 / Math.max(1, v.offsetWidth)); v.style.fontSize = px + "px";
+  const h = v.offsetHeight, free = document.querySelector("#s-sum .grow").offsetHeight - 34, sy = Math.max(1, Math.min(STRETCH, (h + free) / h));
+  v.style.transform = "scaleY(" + sy.toFixed(3) + ")"; v.style.marginBottom = ((sy - 1) * h).toFixed(1) + "px"; }
 let payTimer = 0; $("s-sum").addEventListener("click", () => clearTimeout(payTimer), true); // any tap on the summary cancels the automatic tour pass
 function tourStrip(el) { if (!el) return; const p = spot(); el.innerHTML = TOUR.map((v, i) => '<span class="' + (i < p.vi || (i === p.vi && mode === "tour" && lastOfVenue() && state === "done") ? "done" : i === p.vi ? "now" : unlocked(i) ? "" : "lock") + '">' + v.n + "</span>").join(""); }
 let bestSolo = false;
@@ -866,12 +869,14 @@ function playBest(band) { // ~6 s: the last bars before the cut, a breath of sil
 let bestBand = true; // "Just me / With band" switch: the play button plays the chosen version
 function setBestMode(band) { bestBand = band; document.querySelectorAll("#bestMode button").forEach(b => b.classList.toggle("on", (b.dataset.m === "band") === band)); }
 $("btnBest").onclick = () => playBest(bestBand);
+let hearN = 0; $("btnHearSum").onclick = () => { const band = hearN++ % 2 === 0; setBestMode(band); playBest(band); $("btnHearSum").textContent = band ? "▶ Just me" : "▶ With band"; }; // one link: hear it with the band, then just you, and back
 document.querySelectorAll("#bestMode button").forEach(b => b.onclick = () => { setBestMode(b.dataset.m === "band"); playBest(bestBand); });
 // ---------- your band's name and the gig poster ----------
 function bandName() { return (SIH.ls("sih-band") || "").trim(); }
 function posterDate() { return new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
-$("bandName").value = bandName();
-$("bandName").oninput = e => { SIH.ls("sih-band", e.target.value.replace(/\s+/g, " ").slice(0, 22).trim()); };
+function fitBand() { const el = $("bandName"); el.style.fontSize = Math.max(16, Math.min(24, Math.floor(400 / Math.max(1, el.value.length)))) + "px"; } // a long name gets smaller type, not cut off
+$("bandName").value = bandName(); fitBand();
+$("bandName").oninput = e => { SIH.ls("sih-band", e.target.value.replace(/\s+/g, " ").slice(0, 22).trim()); fitBand(); };
 $("bandName").onchange = () => { if (bandName()) SIH.track("band", "named"); }; // the name itself stays on the phone
 $("bandName").onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
 async function makePoster() { // the summary as a 9:16 gig poster: band, venue, date, the words you sang (fat = gold, thin = miss)
@@ -886,13 +891,14 @@ async function makePoster() { // the summary as a 9:16 gig poster: band, venue, 
   const V = venueOf(), name = bandName().toUpperCase(), venue = mode === "tour" ? "THE " + V.n.toUpperCase() : "TONIGHT";
   small("Sing It Home", M, M + 36); small(new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), W - M, M + 36, "right");
   let y = 190;
-  if (name) { const px = fit(name, 900, "expanded", W - 2 * M, 150); y += px * 0.86; g.fillText(name, M, y); y += 62; small("Live at " + venue, M, y, "left", 36); }
-  else { y += 44; small("Live at", M, y, "left", 36); const px = fit(venue, 900, "expanded", W - 2 * M, 150); y += px * 0.9 + 10; g.fillText(venue, M, y); }
-  const words = [...$("biglights").children].map(i => ({ w: i.textContent.toUpperCase(), r: i.className })), top = y + 70, bottom = H - 420, n = Math.max(1, words.length), lh = Math.min(300, (bottom - top) / n), want = lh * 0.88;
-  words.forEach((it, k) => { const miss = it.r === "m", gold = it.r === "g", weight = miss ? 200 : gold ? 1000 : 720, stretch = miss ? "ultra-condensed" : gold ? "extra-expanded" : "normal", maxW = (W - 2 * M) * (miss ? 0.4 : gold ? 1 : 0.72);
-    let px = fit(it.w, weight, stretch, maxW, 420), cap = px * 0.72, sy = 1; if (cap > want) { px = Math.floor(px * want / cap); setF(weight, stretch, px); } else sy = Math.min(2.8, want / cap);
-    g.save(); g.globalAlpha = miss ? 0.55 : 1; g.translate(M, top + k * lh + want); g.scale(1, sy); g.fillText(it.w, 0, 0); g.restore(); });
-  const head = $("sumH").textContent.toUpperCase().replace(/\.$/, ""); fit(head, 950, "expanded", W - 2 * M, 120); g.fillText(head, M, H - 250);
+  if (name) { const px = fit(name, 900, "expanded", W - 2 * M, 130); y += px * 0.86; g.fillText(name, M, y); }
+  y += 74; small(mode === "tour" ? "Live at the" : "Live", M, y, "left", 36);
+  const vname = mode === "tour" ? V.n.toUpperCase() : "TONIGHT", top = y + 56; let cap = 0, sy = 1;
+  for (const st of ["extra-expanded", "expanded", "normal"]) { cap = fit(vname, 1000, st, W - 2 * M, 640) * 0.72; sy = 620 / cap; if (sy <= 2.8) break; } sy = Math.max(1, Math.min(2.8, sy)); // a long name gets a narrower cut of the font before it gets stretched
+  g.save(); g.translate(M, top + cap * sy); g.scale(1, sy); g.fillText(vname, 0, 0); g.restore();
+  let x = M; const my = top + cap * sy + 76, mh = Math.max(170, Math.min(380, H - 420 - my)); res.forEach(r => { const w = r === "g" ? 100 : r === "s" ? 38 : 6; g.globalAlpha = r === "m" ? 0.6 : 1; g.fillRect(x, my, w, mh); x += w + 36; }); g.globalAlpha = 1;
+  const hy = my + mh + 130;
+  const head = $("sumH").textContent.toUpperCase().replace(/\.$/, ""); fit(head, 950, "expanded", W - 2 * M, 96); g.fillText(head, M, hy);
   small("The singer stops. I sing it home.", M, H - 170); small(SIH.home().replace(/^https?:\/\//, "").replace(/\/$/, ""), M, H - 118, "left", 26);
   const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) return; window.__poster = blob; SIH.track("poster", "made");
   const file = new File([blob], "sing-it-home-poster.png", { type: "image/png" });

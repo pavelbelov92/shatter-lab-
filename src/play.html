@@ -394,8 +394,19 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #s-sum .bandname:not(:placeholder-shown):not(:focus){border-bottom-color:transparent}
 #s-sum .bandname:focus{border-bottom-style:solid}
 .verdict .streak{border:0;border-radius:0;padding:0;align-self:flex-start;letter-spacing:.06em}
-#s-sum .linkrow{display:flex;justify-content:center;gap:10px}
-#s-sum #btnPoster{font-weight:600;padding:12px 12px 4px}
+/* the summary is the poster: your band, live at the venue you just played (huge), five strokes for the five lines, the score as one small line */
+#s-sum .best{display:none!important}
+#s-sum .bandname{font-size:24px;margin:14px 0 0}
+#s-sum .liveat{margin:8px 0 8px;font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+#s-sum .venue{font-family:var(--display);text-transform:uppercase;font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144;font-size:60px;line-height:.82;letter-spacing:-.01em;white-space:nowrap;width:max-content;transform-origin:left top}
+#s-sum .biglights.marks{display:flex;gap:12px;align-items:stretch;height:56px;margin:20px 0 0}
+#s-sum .biglights.marks i{flex:none;display:block;height:auto;border:0;border-radius:0;box-shadow:none;padding:0;background:var(--on)!important}
+#s-sum .biglights.marks i.g{width:34px}#s-sum .biglights.marks i.s{width:13px}#s-sum .biglights.marks i.m{width:2px;opacity:.6}
+#s-sum .d1{font-size:20px;line-height:1;margin-top:14px;letter-spacing:0}
+#s-sum .lead{margin-top:6px;font-size:15px}
+#s-sum .tourline{margin-top:12px}
+#s-sum .linkrow{display:flex;justify-content:center;gap:4px;flex-wrap:nowrap}
+#s-sum .linkrow .link{width:auto;font-weight:600;font-size:14px;padding:12px 7px 4px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.lyr .box.fill{animation:none}}
 </style>
 </head>
@@ -458,16 +469,18 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
   <section class="scr" id="s-sum" hidden>
     <div class="top"><a class="x" href="../" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></a><span class="label" id="sumLbl">Set 1</span><span style="width:32px"></span></div>
     <input class="bandname" id="bandName" maxlength="22" placeholder="Name your band" aria-label="Your band's name" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <div class="liveat" id="sumLive">Live at the</div>
+    <div class="venue" id="sumVenue">Garage</div>
+    <div class="biglights" id="biglights"></div>
     <h2 class="disp d1" id="sumH">4 of 5 home</h2>
     <p class="lead" id="sumP">You sang it with no singer to lean on.</p>
-    <div class="biglights" id="biglights"></div>
-    <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small><div class="opts"><div class="seg" id="bestMode" role="group" aria-label="Play version"><button data-m="band" class="on">With band</button><button data-m="solo">Just me</button></div><button class="mini clip" id="btnClip" hidden>Make a 6-second clip</button></div></div></div>
+    <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small><div class="opts"><div class="seg" id="bestMode" role="group" aria-label="Play version"><button data-m="band" class="on">With band</button><button data-m="solo">Just me</button></div></div></div></div>
     <div class="tourline" id="sumTour" aria-label="The tour"></div>
     <div class="grow" style="min-height:24px"></div>
     <div class="stack">
       <button class="pill" id="btnFinale" hidden>Sing the finale: a whole chorus</button>
       <button class="pill" id="btnMore">One more set</button>
-      <div class="linkrow"><button class="link" id="btnShare">Challenge a friend</button><button class="link" id="btnPoster">Save poster</button></div>
+      <div class="linkrow"><button class="link" id="btnHearSum" hidden>▶ Hear it</button><button class="link" id="btnPoster">Save poster</button><button class="link" id="btnClip" hidden>Make clip</button><button class="link" id="btnShare">Challenge</button></div>
       <button class="link" id="lnkReplay" hidden>Play the Garage again</button>
       <a class="link" href="#" id="lnkDone" hidden>Done for tonight</a>
     </div>
