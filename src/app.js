@@ -175,13 +175,47 @@ function stick(t, v = 0.45) { const o = ctx.createOscillator(), g = ctx.createGa
   ng.gain.setValueAtTime(v * 0.35, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.025); n.connect(hp); hp.connect(ng); ng.connect(master); n.start(t); n.stop(t + 0.04); }
 // three dots before your turn go out on the beat, so SING NOW is never a surprise
 function runUp(ms, T) { const el = $("pstatus"), n = Math.min(3, Math.floor((ms - 120) / (T * 1000)));
-  for (let k = n; k >= 1; k--) later(() => { if (state !== "play") return; el.classList.add("cdn"); el.innerHTML = '<span class="cd" aria-label="' + k + '">' + "<i></i>".repeat(k) + "</span>"; }, ms - k * T * 1000); }
+  for (let k = n; k >= 1; k--) later(() => { if (state !== "play") return; el.classList.add("cdn"); $("s-play").classList.add("count"); el.innerHTML = '<span class="cd" aria-label="' + k + '">' + "<i></i>".repeat(k) + "</span>"; }, ms - k * T * 1000); }
 function stemFrom(buf, t, from, to, vol, out = master) { const s = ctx.createBufferSource(); s.buffer = buf; const g = ctx.createGain(); g.gain.value = vol;
   g.gain.setValueAtTime(vol, t + Math.max(0.05, (to - from) - 0.3)); g.gain.linearRampToValueAtTime(0, t + (to - from)); s.connect(g); g.connect(out); s.start(t, from, to - from + 0.05); return g; }
+// ---------- every venue is its own room ----------
+// The Garage is close and short; each bigger room rings longer, sends your word back more times and lands the band's hit lower and wider.
+// ir: how long the room rings (s) · wet: how much of your voice goes into it · dly: when your voice comes back (under 0.3 = seconds, a slap off a near wall; else beats of the song)
+// fb: how many times it comes back · ech: how loud · rep: copies of your word drawn under it · sub: low boom under the hit · slap: the hit coming back off the far wall
+const HALL = [
+  { ir: 1.0, wet: 0.5, dly: 0.11, fb: 0.1, ech: 0.3, rep: 0, sub: 0, slap: 0 },
+  { ir: 1.3, wet: 0.58, dly: 0.15, fb: 0.2, ech: 0.38, rep: 1, sub: 0, slap: 0 },
+  { ir: 1.8, wet: 0.68, dly: 0.5, fb: 0.3, ech: 0.45, rep: 2, sub: 0.5, slap: 0 },
+  { ir: 2.6, wet: 0.85, dly: 0.75, fb: 0.4, ech: 0.5, rep: 3, sub: 0.75, slap: 0.22 },
+  { ir: 4.0, wet: 1.0, dly: 1, fb: 0.5, ech: 0.55, rep: 4, sub: 1, slap: 0.32 }];
+function hall() { return HALL[mode === "tour" ? spot().vi : 2] || HALL[2]; }
+const hallIR = {}; let hallT = 0.5;
+function hallDelay() { const p = hall(); return p.dly < 0.3 ? p.dly : Math.min(1.9, p.dly * hallT); }
+function setHall() { if (!ctx || !reverb) return; const p = hall(); reverb.buffer = hallIR[p.ir] || (hallIR[p.ir] = makeIR(p.ir)); }
+function tom(t, f, vol) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.2);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.26); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.28); }
+function subBoom(t, vol) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.45);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.7); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.75); }
+function swell(t0, t1, vol) { const d = Math.max(0.08, t1 - t0), s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf(d + 0.05); bp.type = "bandpass"; bp.Q.value = 0.9;
+  bp.frequency.setValueAtTime(700, t0); bp.frequency.exponentialRampToValueAtTime(5200, t1); g.gain.setValueAtTime(0.001, t0); g.gain.exponentialRampToValueAtTime(vol, t1); g.gain.linearRampToValueAtTime(0, t1 + 0.03);
+  s.connect(bp); bp.connect(g); g.connect(master); s.start(t0); s.stop(t1 + 0.05); }
+// the band never comes back the same way twice in a row. The slam on the beat is always there; around it: a tom fill into it, a swell into it, or a second landing two beats later.
+// Gold rings a bell on your note. A big room adds a low boom, and the hit comes back off the far wall.
+let inLast = "", inLog = null;
+function bandIn(info, t, T, tail) { const p = hall(), lead = t - ctx.currentTime, ok2 = tail > 2 * T + 0.6;
+  const can = (lead >= 0.26 ? ["fill", "swell", "double", "slam"] : ["double", "slam"]).filter(x => x !== inLast && (x !== "double" || ok2)), style = can[Math.floor(Math.random() * can.length)] || "slam"; inLast = style;
+  crash(t, master, 0.13); kick(t, master); snare(t, master, 0.12);
+  if (style === "fill") { const n = Math.min(4, Math.floor(lead / 0.085)), st = Math.min(T / 4, lead / (n + 0.2)); for (let i = 0; i < n; i++) tom(t - (n - i) * st, 196 - 30 * i, 0.15 + 0.03 * i); }
+  if (style === "swell") { swell(Math.max(ctx.currentTime, t - Math.min(lead, 0.7)), t, 0.09); subBoom(t, 0.16); }
+  if (style === "double") { kick(t + 2 * T, master); snare(t + 2 * T, master, 0.1); crash(t + 2 * T, master, 0.1); }
+  if (p.sub) subBoom(t, 0.16 * p.sub);
+  if (p.slap) { const w = ctx.createGain(), lp = ctx.createBiquadFilter(), d = p.slap > 0.3 ? 0.23 : 0.17; w.gain.value = p.slap; lp.type = "lowpass"; lp.frequency.value = 2200; w.connect(lp); lp.connect(master); lp.connect(revSend); snare(t + d, w, 0.22); kick(t + d, w); }
+  if (info.gold && isFinite(info.sungMidi)) { bell(info.sungMidi + 12, t, 0.045); bell(info.sungMidi + 24, t + T / 2, 0.028); }
+  inLog = { style, lead: +lead.toFixed(2), gold: !!info.gold, hall: mode === "tour" ? spot().vi : 2 }; SIH.track("room", "in-" + style); }
 function payoffAudio(info) {
   const h = (info.phrase || phrase).audio, A = AUD[h.id], t = info.t || ctx.currentTime + 0.03, tail = h.dur - h.cut, on = info.onBeat ? h.tg[0][2] : h.cut;
   grooveStop(t); stemFrom(A.backing, t, on, h.dur, 1.0); // the band comes back on the beat, full: everything at once
-  crash(t, master, 0.13); kick(t, master); snare(t, master, 0.12); roomHit(info, t, tail + 1);
+  hallT = grooveFor(h).T; bandIn(info, t, hallT, h.dur - on); roomHit(info, t, tail + 1);
   playVoice(lastVoice, t, 0.95);
   if (info.gold) { const g = stemFrom(A.vocal, t + 0.02, on, h.dur, 0.28); const s = ctx.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(revSend); } // gold: the singer joins you
   if (info.streak >= 3 || isHeadliner() || bigRoom()) crowdSings(info.sungMidi, t + Math.min(1.3, tail), 1);
@@ -544,7 +578,7 @@ const EARLY = 0.15; // the singer stops this much before your beat, so the speak
 let roundDropT = 0, closeRetry = false, encoreCount = 0, goldsEver = 0, best = null, track = [], provisional = false;
 try { encoreCount = +(SIH.ls("sih-encores") || 0); goldsEver = +(SIH.ls("sih-golds") || 0); } catch (e) {}
 function startSet() { mode = "tour"; setNo = Math.min(setNo, FLAT.length - 1); if (!unlocked(spot().vi)) setNo = 0; // a locked venue sends you back to the Garage
-  setList = pickSet(); setI = 0; res = []; streak = 0; missRow = 0; best = null; loadRoom(); SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
+  setList = pickSet(); setI = 0; res = []; streak = 0; missRow = 0; best = null; loadRoom(); setHall(); glow(false); SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
   if (setNo === 0) return startRound(false);
   const p = spot(), V = venueOf(); setG(P[setList[0]] ? P[setList[0]].g : "pop", P[setList[0]] ? P[setList[0]].t : null); setStage(""); $("cue").hidden = true; $("verdict").hidden = true; $("pafter").hidden = true; $("pnow").hidden = true; lights(false);
   $("band").hidden = true; $("ptitle").textContent = P[setList[0]] ? P[setList[0]].t : ""; $("psub").textContent = V.n; // the first song's name, not a leftover
@@ -573,7 +607,27 @@ function gc(k) { const ph = P[curSet()[k]] || (String(curSet()[k]).startsWith("c
 function strips() { const el = $("slv"); if (!el) return; const want = res.filter(Boolean).length; if (el.children.length === want) return; el.innerHTML = res.map((r, k) => '<i class="' + r + '" style="background:' + gc(k) + '"></i>').join(""); }
 function setStage(cls) { const p = $("s-play");
   if (cls === "hit") { try { const bx = [...p.querySelectorAll("#vlyr .box, #lyric .box")].find(x => x.offsetWidth), d = bx ? bx.getBoundingClientRect() : { width: 0 }, b = p.getBoundingClientRect(); if (d.width) { p.style.setProperty("--fx", (d.left + d.width / 2 - b.left) + "px"); p.style.setProperty("--fy", (d.top + d.height / 2 - b.top) + "px"); } } catch (e) {} } // color floods out from the end of your line
-  p.classList.remove("turn", "hit", "miss", "close", "hot"); if (cls) p.classList.add(cls); strips(); }
+  p.classList.remove("turn", "hit", "miss", "close", "hot", "count"); if (cls) p.classList.add(cls); if (cls !== "hit" && $("wecho")) $("wecho").textContent = ""; strips(); }
+// the room answers on the screen too: your word comes back under itself, in time with the echo of your voice. None in the Garage, four in the Arena; each copy flatter and fainter.
+function wordEcho() { const host = $("wecho"), p = hall(); host.textContent = ""; if (!p.rep || mode !== "tour") return; const dly = hallDelay();
+  requestAnimationFrame(() => requestAnimationFrame(() => { const S = $("s-play"); if (!S.classList.contains("hit") || $("verdict").hidden) return;
+    const box = [...$("vlyr").querySelectorAll(".box")].pop(); if (!box || !box.offsetWidth) return;
+    const sr = S.getBoundingClientRect(), v = $("verdict").getBoundingClientRect(), kids = [...$("pafter").children].filter(x => x.offsetHeight), a = kids.length ? Math.min(...kids.map(x => x.getBoundingClientRect().top)) : sr.bottom;
+    const top = v.bottom + 14, gap = a - top - 16, h0 = box.offsetHeight, H = h0 * (parseFloat(box.style.getPropertyValue("--sy")) || 1), cs = getComputedStyle(box), SP = 7;
+    let n = p.rep, hs = []; for (; n > 0; n--) { hs = [0.3, 0.2, 0.135, 0.09].slice(0, n).map(x => x * H); const sum = hs.reduce((q, x) => q + x, 0), f = Math.min(1, (gap - SP * n) / sum); hs = hs.map(x => x * f); if (hs[0] >= 24 && hs[n - 1] >= 10) break; } // a tight gap gets fewer copies, never thin smears
+    if (!n) return;
+    host.style.top = (top - sr.top + S.scrollTop) + "px"; host.style.fontSize = cs.fontSize; host.style.fontFamily = cs.fontFamily; host.style.fontVariationSettings = cs.fontVariationSettings; host.style.letterSpacing = cs.letterSpacing; host.style.lineHeight = cs.lineHeight;
+    hs.forEach((h, i) => { const d = document.createElement("div"), sp = document.createElement("span"); sp.textContent = box.textContent; sp.style.transform = "scaleY(" + (h / h0).toFixed(3) + ")";
+      d.style.height = h.toFixed(1) + "px"; d.style.marginTop = SP + "px"; d.style.setProperty("--o", [0.5, 0.34, 0.22, 0.14][i]); d.style.setProperty("--d", ((i + 1) * dly).toFixed(2) + "s"); d.appendChild(sp); host.appendChild(d); });
+  })); }
+// one surprise per set: on the Headliner the room lights up. A handful of lights in the Garage, a sea of them in the Arena.
+// They sway while the singer sings, dim on the count, go dark while you sing, and jump with the band when you land it.
+let glowT = 0;
+function glow(on) { const el = $("glow"); if (!el) return; if (!on) { el.classList.remove("on", "lit"); clearTimeout(glowT); return; } if (el.classList.contains("on")) return;
+  const n = [9, 16, 26, 42, 64][spot().vi] || 16; let h = "";
+  for (let i = 0; i < n; i++) { const y = 1 - Math.pow(Math.random(), 1.3), near = 1 - y; // nearer the stage: lower, bigger, brighter; the back rows are many and small
+    h += '<i style="left:' + (2 + Math.random() * 96).toFixed(1) + "%;bottom:" + (y * 92).toFixed(1) + "%;--s:" + (2.5 + 4.5 * near * (0.6 + 0.4 * Math.random())).toFixed(1) + "px;--o:" + (0.28 + 0.62 * near).toFixed(2) + ";--d:" + (Math.random() * 2.4).toFixed(2) + "s;--w:" + (1.8 + Math.random() * 1.6).toFixed(2) + 's"></i>'; }
+  el.innerHTML = h; el.classList.add("on"); glowT = setTimeout(() => el.classList.add("lit"), 3300); SIH.track("room", "lights-" + n); } // once every light is on, it stays on: a hit only changes how they move
 // lyric: one span per sung syllable; the player's syllables are empty boxes until they land
 // Elastic, big: the word you sing is as wide as the screen at its heaviest, and stretched to take the height that is left.
 // A drop of several words (the last line of a chorus) is broken into lines here, so it never runs off the screen.
@@ -620,7 +674,7 @@ function startRound(again) {
   const cid = curId();
   if (String(cid).startsWith("c:")) { // the Headliner is a chorus: you and the singer take turns
     clearTimers(); grooveStop(); state = "play"; const [, c, n] = cid.split(":"); lights(true); setG("pop", "Finale");
-    titleCard("Last line of the night", "Headliner"); drumRoll(ctx.currentTime + 0.1, 1.6);
+    titleCard("Last line of the night", "Headliner"); drumRoll(ctx.currentTime + 0.1, 1.6); later(() => glow(true), 1500);
     const ready = chReady ? Promise.resolve(true) : Promise.race([decodeChoruses(), new Promise(r => setTimeout(() => r(false), 4000))]);
     return later(async () => { if (await ready) return startChorus(CH.find(x => x.id === c), { drops: +n, inSet: true });
       setList[setI] = spot().S.head.alt; startRound(false); }, 1900);
@@ -638,7 +692,7 @@ function startRound(again) {
   $("tallytxt").textContent = "Listen"; $("pstatus").textContent = "Don't sing yet"; $("pstatus").classList.remove("cdn"); renderLyric(); lightWord(-1);
   SIH.track("round", again ? (closeRetry ? "comeback" : "retry") : "start");
   let lead = 0;
-  if (isHeadliner() && !again) { lead = 1900; titleCard("Last line of the night", "Headliner"); drumRoll(ctx.currentTime + 0.1, 1.6); }
+  if (isHeadliner() && !again) { lead = 1900; titleCard("Last line of the night", "Headliner"); drumRoll(ctx.currentTime + 0.1, 1.6); later(() => glow(true), 1500); } else if (!isHeadliner()) glow(false);
   later(() => {
     const heardKey = "sih-heard-" + (phrase.audio ? phrase.audio.f : ""), heard = phrase.audio && SIH.ls(heardKey) === "1" && !phrase.line && mode !== "daily";
     // the very first line ever goes straight to your turn (it is almost sure to land), so the first win comes in about 5 s; if it misses, the retry plays the whole line first
@@ -773,6 +827,7 @@ function finishRound(j, cand) {
       showBand(joined);
       $("btnHear").textContent = "Hear my take"; $("pafter").hidden = false;
       if (mode !== "daily" && $("vs").hidden) { const h = phrase.audio, tail = h ? (h.dur - h.tg[0][2]) * 1000 : 2600; autoNext(encore ? 5600 : Math.min(4800, Math.max(2600, tail + 400))); }
+      wordEcho();
     });
     if (encore) { encoreCount++; SIH.ls("sih-encores", encoreCount); SIH.track("encore", "shown"); atAudio(tHit + 2.6, () => { $("stamp").className = "stamp on"; $("vp").textContent = j.gold ? "Gold on the headliner. The room wants more." : "Five for five. One more, just for you."; }); }
     if (streak >= 2) FX.streak(api(), { n: streak });
@@ -836,9 +891,10 @@ function grabVoice(fromIdx, sec) {
   const k = Math.min(8, 0.6 / peak); for (let i = 0; i < len; i++) { const fi = Math.min(1, i / (0.02 * sr), (len - i) / (0.12 * sr)); d[i] *= k * fi; }
   return b;
 }
-let echoIn = null;
-function echo() { if (echoIn) return echoIn; echoIn = ctx.createGain(); const d = ctx.createDelay(2); d.delayTime.value = BEAT * 0.75; const fb = ctx.createGain(); fb.gain.value = 0.38; const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3200;
-  echoIn.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(master); lp.connect(revSend); return echoIn; }
+let echoIn = null, echoD = null, echoFb = null;
+function echo() { if (!echoIn) { echoIn = ctx.createGain(); const d = ctx.createDelay(2), fb = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3200;
+    echoIn.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(master); lp.connect(revSend); echoD = d; echoFb = fb; }
+  echoD.delayTime.value = hallDelay(); echoFb.gain.value = hall().fb; return echoIn; } // the room decides when your voice comes back and how many times
 let polish = null;
 function studio() { // gentle "studio" chain for the player's voice: low cut, a little warmth, a compressor
   if (polish) return polish; const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 110;
@@ -849,8 +905,8 @@ function studio() { // gentle "studio" chain for the player's voice: low cut, a 
 // every copy plays at the original speed, so the pitch never changes (no "chipmunk")
 function voiceCopy(buf, t, g, pan, toEcho) { const s = ctx.createBufferSource(); s.buffer = buf; const gg = ctx.createGain(); gg.gain.value = g;
   let node = gg; if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; gg.connect(p); node = p; }
-  s.connect(gg); node.connect(studio()); const send = ctx.createGain(); send.gain.value = g * 0.7; gg.connect(send); send.connect(revSend);
-  if (toEcho) { const e = ctx.createGain(); e.gain.value = 0.45 * g; gg.connect(e); e.connect(echo()); } s.start(t); }
+  s.connect(gg); node.connect(studio()); const send = ctx.createGain(); send.gain.value = g * hall().wet; gg.connect(send); send.connect(revSend);
+  if (toEcho) { const e = ctx.createGain(); e.gain.value = hall().ech * g; gg.connect(e); e.connect(echo()); } s.start(t); }
 function playVoice(buf, t, vol = 0.9) { voiceCopy(buf, t, vol, 0, true); voiceCopy(buf, t + 0.019, vol * 0.3, -0.7); voiceCopy(buf, t + 0.033, vol * 0.3, 0.7); } // a double-track: same voice, a few ms late, left and right
 function backing(m, t, ch) { // gold: two backing singers on the chord tones just above your note, third then fifth
   const pcs = ch.map(x => ((x % 12) + 12) % 12), up = []; for (let k = 1; k <= 12 && up.length < 2; k++) if (pcs.includes(((Math.round(m) + k) % 12 + 12) % 12)) up.push(Math.round(m) + k);
@@ -870,7 +926,7 @@ function payoff(info) {
   kick(t, bus); crash(t, bus, 0.14); pad(ch.concat([ch[0] + 12]), t, 3.2, 0.09, bus); bass(tonic - 24 + lc[0], t, 3.2, 0.22, bus);
   if (lvl >= 3) drums(t, 6, bus, 0.9);
   if (lvl >= 4) choir(ch, t + 0.1, 2.6, bus, 0.04);
-  roomHit(info, t, 2.6);
+  roomHit(info, t, 2.6); hallT = BEAT;
   bell(info.sungMidi + 12, t, 0.07);
   playVoice(lastVoice, t, 0.9);
   if (info.gold) backing(info.sungMidi, t, ch);
@@ -1059,7 +1115,7 @@ function startChorus(c, opt = {}) {
     breath(t0 + cut + 0.02); handoffEcho(A.vocal, cut, t0 + cut);
     if (resume !== null) { vg.gain.setValueAtTime(0, t0 + resume - 0.03); vg.gain.linearRampToValueAtTime(1, t0 + resume); }
     atAudio(t0 + cut, () => chorusDrop(k));
-    [3, 2, 1].forEach(n => { if (cut - n * cT > 0.3) atAudio(t0 + cut - n * cT, () => { if (state !== "chorus" || ch.k >= k) return; const el = $("pstatus"); el.classList.add("cdn"); el.innerHTML = '<span class="cd" aria-label="' + n + '">' + "<i></i>".repeat(n) + "</span>"; }); });
+    [3, 2, 1].forEach(n => { if (cut - n * cT > 0.3) atAudio(t0 + cut - n * cT, () => { if (state !== "chorus" || ch.k >= k) return; const el = $("pstatus"); el.classList.add("cdn"); $("s-play").classList.add("count"); el.innerHTML = '<span class="cd" aria-label="' + n + '">' + "<i></i>".repeat(n) + "</span>"; }); });
   });
   atAudio(t0 + c.dur + 0.2, chorusEnd);
 }
@@ -1200,7 +1256,7 @@ async function startDaily() {
   $("syll").textContent = "Sound on. Today's line is loading…"; $("tallytxt").textContent = "Daily Drop #" + d.day; $("lights").innerHTML = ""; $("roundno").textContent = "";
   measureRoom(async () => { const ok = await loadOne(dailyId()); state = "ready";
     if (!ok) { $("syll").textContent = "Couldn't load today's line. Check your connection and try again."; return later(landing, 2500); }
-    mode = "daily"; setList = [dailyId()]; setI = 0; res = []; streak = 0; missRow = 0; best = null; loadRoom(); SIH.track("daily", "start", { day: d.day }); startRound(false); }, 500);
+    mode = "daily"; setList = [dailyId()]; setI = 0; res = []; streak = 0; missRow = 0; best = null; loadRoom(); setHall(); glow(false); SIH.track("daily", "start", { day: d.day }); startRound(false); }, 500);
 }
 function dailyAfter(kind, heard) { // called after every try in daily mode
   const d = dailyState(); if (d.done) return; if (heard) d.tries.push(kind === "c" ? "m" : kind);
@@ -1239,5 +1295,5 @@ if (TQ.has("daily")) { const l = document.querySelector("#s-land .lead"); if (l)
 landing();
 
 // test hook
-window.__sih = { claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
+window.__sih = { claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();
