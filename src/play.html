@@ -388,6 +388,16 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 /* 29.11 more wow, part 2: the word rocks on the beat, a miss shows how close, band name, poster */
 .lyr .box.fill{animation:slamE .38s cubic-bezier(.2,1.6,.4,1),beatE var(--beat,.5s) cubic-bezier(.2,.7,.3,1) var(--beat,.5s) infinite}
 @keyframes beatE{0%{transform:scale(var(--bk,1.03)) scaleY(var(--sy,1))}100%{transform:scaleY(var(--sy,1))}}
+/* variety, part 1: lights blink on the beat from four in a row; a soft way in (count-in dots, "your word") */
+.play.hot .flood{animation:hotE var(--beat,.5s) cubic-bezier(.2,.7,.3,1) var(--beat,.5s) infinite}
+@keyframes hotE{0%{filter:brightness(1.28) saturate(1.2)}100%{filter:none}}
+.play .status.cdn{opacity:.95}
+.status .cd{display:flex;gap:.34em;align-items:center;height:.9em}
+.status .cd i{width:.5em;height:.5em;border-radius:50%;background:currentColor;animation:cdE .22s cubic-bezier(.2,1.5,.4,1)}
+@keyframes cdE{0%{transform:scale(1.5)}100%{transform:none}}
+.lyr .yours{display:block;font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-variation-settings:normal;line-height:1.2;opacity:.85;margin:12px 0 0}
+#vlyr .yours{display:none}
+.cue.first .syll{font-size:14px;line-height:1.35;opacity:1;font-weight:500;max-width:21em}
 .play.miss .verdict #vlyr .box,.play.close .verdict #vlyr .box{animation:none;font-variation-settings:"wght" var(--nw,220),"wdth" var(--nd,30),"opsz" 144;opacity:var(--no,.45)!important}
 #s-sum .bandname{display:block;width:100%;margin:8px 0 10px;padding:0 0 3px;border:0;border-bottom:2px dashed currentColor;border-radius:0;background:none;color:var(--on);font-family:var(--display);font-size:20px;line-height:1.1;letter-spacing:.02em;text-transform:uppercase;font-variation-settings:"wght" 800,"wdth" 112,"opsz" 144;outline:0;-webkit-appearance:none;appearance:none}
 #s-sum .bandname::placeholder{color:var(--on);opacity:.6}
@@ -407,7 +417,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #s-sum .tourline{margin-top:12px}
 #s-sum .linkrow{display:flex;justify-content:center;gap:4px;flex-wrap:nowrap}
 #s-sum .linkrow .link{width:auto;font-weight:600;font-size:14px;padding:12px 7px 4px;white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.lyr .box.fill{animation:none}}
+@media (prefers-reduced-motion:reduce){.lyr .box.fill,.play.hot .flood,.status .cd i{animation:none}}
 </style>
 </head>
 <body>

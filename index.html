@@ -388,6 +388,16 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 /* 29.11 more wow, part 2: the word rocks on the beat, a miss shows how close, band name, poster */
 .lyr .box.fill{animation:slamE .38s cubic-bezier(.2,1.6,.4,1),beatE var(--beat,.5s) cubic-bezier(.2,.7,.3,1) var(--beat,.5s) infinite}
 @keyframes beatE{0%{transform:scale(var(--bk,1.03)) scaleY(var(--sy,1))}100%{transform:scaleY(var(--sy,1))}}
+/* variety, part 1: lights blink on the beat from four in a row; a soft way in (count-in dots, "your word") */
+.play.hot .flood{animation:hotE var(--beat,.5s) cubic-bezier(.2,.7,.3,1) var(--beat,.5s) infinite}
+@keyframes hotE{0%{filter:brightness(1.28) saturate(1.2)}100%{filter:none}}
+.play .status.cdn{opacity:.95}
+.status .cd{display:flex;gap:.34em;align-items:center;height:.9em}
+.status .cd i{width:.5em;height:.5em;border-radius:50%;background:currentColor;animation:cdE .22s cubic-bezier(.2,1.5,.4,1)}
+@keyframes cdE{0%{transform:scale(1.5)}100%{transform:none}}
+.lyr .yours{display:block;font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-variation-settings:normal;line-height:1.2;opacity:.85;margin:12px 0 0}
+#vlyr .yours{display:none}
+.cue.first .syll{font-size:14px;line-height:1.35;opacity:1;font-weight:500;max-width:21em}
 .play.miss .verdict #vlyr .box,.play.close .verdict #vlyr .box{animation:none;font-variation-settings:"wght" var(--nw,220),"wdth" var(--nd,30),"opsz" 144;opacity:var(--no,.45)!important}
 #s-sum .bandname{display:block;width:100%;margin:8px 0 10px;padding:0 0 3px;border:0;border-bottom:2px dashed currentColor;border-radius:0;background:none;color:var(--on);font-family:var(--display);font-size:20px;line-height:1.1;letter-spacing:.02em;text-transform:uppercase;font-variation-settings:"wght" 800,"wdth" 112,"opsz" 144;outline:0;-webkit-appearance:none;appearance:none}
 #s-sum .bandname::placeholder{color:var(--on);opacity:.6}
@@ -407,7 +417,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #s-sum .tourline{margin-top:12px}
 #s-sum .linkrow{display:flex;justify-content:center;gap:4px;flex-wrap:nowrap}
 #s-sum .linkrow .link{width:auto;font-weight:600;font-size:14px;padding:12px 7px 4px;white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.lyr .box.fill{animation:none}}
+@media (prefers-reduced-motion:reduce){.lyr .box.fill,.play.hot .flood,.status .cd i{animation:none}}
 </style>
 </head>
 <body>
@@ -854,10 +864,13 @@ function geomAudio(ph) {
   const last = h.tg[h.tg.length - 1];
   return { ns: [[last[0] + last[1] / 100 - ref, 1]], starts, total, dropBeat, xOf, yOf, pitchAt, blind: false, ref };
 }
-function scheduleAudio(withDrop, from = 0) { // from > 0: a retry starts a couple of seconds before the cut, not from the top
-  const h = phrase.audio, A = AUD[h.id], tp = grooveFor(h); let t0 = ctx.currentTime + 0.12;
+let lastT0 = 0, nextT0 = 0;
+function scheduleAudio(withDrop, from = 0, countIn = false, at = 0, loop = false) { // from > 0: a retry starts a couple of seconds before the cut, not from the top. at: start exactly then. loop: this is the listen-through, the drop pass follows on the beat
+  const h = phrase.audio, A = AUD[h.id], tp = grooveFor(h); let t0 = at || ctx.currentTime + 0.12;
+  if (countIn) { const a = tp.anchor % tp.T; t0 += 4 * tp.T + 0.05; for (let k = 4; k >= 1; k--) stick(t0 + a - k * tp.T, k === 1 ? 0.6 : 0.45); entryLog = { countIn: +(4 * tp.T).toFixed(2), T: +tp.T.toFixed(3) }; } // a soft way in: the drummer counts four on the sticks, in the song's tempo, then the singer starts
   if (groove.on && from > 0) { const off = tp.anchor - from; t0 = grooveBeat(t0 + off) - off; } // a retry joins the beat that is still playing
-  const stopT = withDrop ? t0 + h.cut - from : t0 + h.dur - from;
+  let stopT = withDrop ? t0 + h.cut - from : t0 + h.dur - from; lastT0 = t0;
+  if (loop) { const end = h.tg[h.tg.length - 1][3]; nextT0 = t0 + Math.ceil((end + 0.25) / tp.T) * tp.T; stopT = Math.min(stopT, nextT0 + 0.1); } // no dead air between the two passes: the second starts on the first beat after the last sung note
   grooveStop(t0); const bus = ctx.createGain(), vb = ctx.createGain(); bus.gain.value = 1; vb.gain.value = 1; bus.connect(master); vb.connect(master);
   if (from > 0) { [bus, vb].forEach(g => { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, t0 + 0.04); }); }
   [[A.backing, bus], [A.vocal, vb]].forEach(([b, out]) => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(out); s.start(t0, from); s.stop(stopT + 0.12); });
@@ -866,32 +879,55 @@ function scheduleAudio(withDrop, from = 0) { // from > 0: a retry starts a coupl
     vb.gain.setValueAtTime(1, stopT - 0.05); vb.gain.linearRampToValueAtTime(0, stopT + 0.03);
     breath(stopT + 0.02); handoffEcho(A.vocal, h.cut, stopT);
     const anchor = t0 + tp.anchor - from; grooveStart(anchor, tp.T, stopT - 0.01);
-  } else { bus.gain.setValueAtTime(1, stopT - 0.008); bus.gain.linearRampToValueAtTime(0, stopT + 0.004); vb.gain.setValueAtTime(1, stopT - 0.008); vb.gain.linearRampToValueAtTime(0, stopT + 0.004); }
+  } else { const f = loop ? 0.12 : 0.008; [bus, vb].forEach(g => { g.gain.setValueAtTime(1, stopT - f); g.gain.linearRampToValueAtTime(0, stopT + 0.004); }); }
   if (withDrop) roundDropT = t0 + h.cut - from;
   clapLog = null; if (mode === "tour" && streak >= 2 && !isHeadliner()) clapAlong(t0 + tp.anchor - from, tp.T, t0 + 0.2, stopT - 0.08, bus); // also under the first full listen of a line
   return (stopT - ctx.currentTime) * 1000;
 }
 // a streak you can hear: from two hits in a row the room claps along on the beat while the singer sings. A miss and it is gone.
 let clapNoise = null;
-function clapAlong(anchor, T, from, to, out) { if (!clapNoise) clapNoise = noiseBuf(0.12);
+function clapAlong(anchor, T, from, to, out) {
   const people = [3, 5, 8, 12, 16][spot().vi] || 5, vol = Math.min(0.12, (0.035 + 0.02 * (streak - 1)) * (0.6 + 0.4 * crowdK())); let n = 0; // louder with the streak and with the room
   for (let k = Math.ceil((from - anchor) / T); anchor + k * T < to; k++) { if (T < 0.45 && (k % 2 + 2) % 2 !== 1) continue; const tb = anchor + k * T; n++; // every beat; only 2 and 4 when the song is fast
-    for (let i = 0; i < people; i++) { const src = ctx.createBufferSource(); src.buffer = clapNoise; const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 900 + Math.random() * 1500; bp.Q.value = 1.2;
-      const g = ctx.createGain(), tt = Math.max(ctx.currentTime, tb + Math.random() * 0.04 - 0.012), v = vol * (0.5 + Math.random() * 0.5) / Math.sqrt(people / 3);
-      g.gain.setValueAtTime(v, tt); g.gain.exponentialRampToValueAtTime(0.001, tt + 0.09); src.connect(bp); bp.connect(g); g.connect(out); src.start(tt); src.stop(tt + 0.12); } }
-  clapLog = { streak, beats: n, people, vol: +vol.toFixed(3) }; SIH.track("streak", "claps-" + Math.min(streak, 5)); }
-let clapLog = null;
+    for (let i = 0; i < people; i++) clapOne(tb + Math.random() * 0.04 - 0.012, vol * (0.5 + Math.random() * 0.5) / Math.sqrt(people / 3), out); }
+  clapLog = { streak, beats: n, people, vol: +vol.toFixed(3), real: !!roomBuf[roomSize()] }; SIH.track("streak", "claps-" + Math.min(streak, 5)); }
+function clapOne(t, v, out) { const tt = Math.max(ctx.currentTime, t), tk = roomTake("clap"), src = ctx.createBufferSource(), g = ctx.createGain(); // a real hand clap, each one pitched a little differently; a noise burst until the takes load
+  if (tk) { src.buffer = tk.b; src.playbackRate.value = 0.8 + Math.random() * 0.45; g.gain.value = v * 2.4; src.connect(g); g.connect(out); src.start(tt, tk.at, tk.dur); return; }
+  if (!clapNoise) clapNoise = noiseBuf(0.12); src.buffer = clapNoise; const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 900 + Math.random() * 1500; bp.Q.value = 1.2;
+  g.gain.setValueAtTime(v, tt); g.gain.exponentialRampToValueAtTime(0.001, tt + 0.09); src.connect(bp); bp.connect(g); g.connect(out); src.start(tt); src.stop(tt + 0.12); }
+// misses are not all the same: silence gets no sound at all, a near one a kind "ooh" from the room, a far one the record scratch, and a second miss in a row gets the room clapping you back in
+let missRow = 0, missLog = "";
+function missSound(heard, near, j) { const t = ctx.currentTime + 0.02; let k = !heard ? "quiet" : missRow >= 2 ? "encourage" : near >= 0.4 ? "ooh" : "scratch";
+  if (k === "ooh" && !room("ooh", t + 0.05, 0.5 * (0.7 + 0.3 * crowdK()))) k = "scratch";
+  if (k === "scratch") FX.miss(api(), { phrase, judge: j }); if (k === "encourage") encourage();
+  missLog = k; SIH.track("room", "miss-" + k); }
+function encourage() { const T0 = groove.on ? groove.T : BEAT, T = T0 < 0.45 ? T0 * 2 : T0, a = groove.on ? grooveBeat(ctx.currentTime + 0.3) : ctx.currentTime + 0.35, people = [3, 5, 8, 12, 16][mode === "tour" ? spot().vi : 1] || 5;
+  for (let k = 0; k < 8; k++) for (let i = 0; i < people; i++) clapOne(a + k * T + Math.random() * 0.04 - 0.012, (0.03 + 0.006 * k) * (0.6 + 0.4 * crowdK()) * (0.5 + Math.random() * 0.5) / Math.sqrt(people / 3), master); }
+let clapLog = null, entryLog = null;
+function stick(t, v = 0.45) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(2300, t); o.frequency.exponentialRampToValueAtTime(1500, t + 0.035);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.5, t + 0.002); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.09);
+  if (!clapNoise) clapNoise = noiseBuf(0.12); const n = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), ng = ctx.createGain(); n.buffer = clapNoise; hp.type = "highpass"; hp.frequency.value = 3500;
+  ng.gain.setValueAtTime(v * 0.35, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.025); n.connect(hp); hp.connect(ng); ng.connect(master); n.start(t); n.stop(t + 0.04); }
+// three dots before your turn go out on the beat, so SING NOW is never a surprise
+function runUp(ms, T) { const el = $("pstatus"), n = Math.min(3, Math.floor((ms - 120) / (T * 1000)));
+  for (let k = n; k >= 1; k--) later(() => { if (state !== "play") return; el.classList.add("cdn"); el.innerHTML = '<span class="cd" aria-label="' + k + '">' + "<i></i>".repeat(k) + "</span>"; }, ms - k * T * 1000); }
 function stemFrom(buf, t, from, to, vol, out = master) { const s = ctx.createBufferSource(); s.buffer = buf; const g = ctx.createGain(); g.gain.value = vol;
   g.gain.setValueAtTime(vol, t + Math.max(0.05, (to - from) - 0.3)); g.gain.linearRampToValueAtTime(0, t + (to - from)); s.connect(g); g.connect(out); s.start(t, from, to - from + 0.05); return g; }
 function payoffAudio(info) {
   const h = (info.phrase || phrase).audio, A = AUD[h.id], t = info.t || ctx.currentTime + 0.03, tail = h.dur - h.cut, on = info.onBeat ? h.tg[0][2] : h.cut;
   grooveStop(t); stemFrom(A.backing, t, on, h.dur, 1.0); // the band comes back on the beat, full: everything at once
-  crash(t, master, 0.13); kick(t, master); snare(t, master, 0.12); crowd(t + 0.05, tail + 1, Math.min(0.15, (0.008 + 0.012 * (info.streak + (isHeadliner() ? 3 : 0))) * crowdK()));
+  crash(t, master, 0.13); kick(t, master); snare(t, master, 0.12); roomHit(info, t, tail + 1);
   playVoice(lastVoice, t, 0.95);
   if (info.gold) { const g = stemFrom(A.vocal, t + 0.02, on, h.dur, 0.28); const s = ctx.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(revSend); } // gold: the singer joins you
   if (info.streak >= 3 || isHeadliner() || bigRoom()) crowdSings(info.sungMidi, t + Math.min(1.3, tail), 1);
   if (info.encore) { stemFrom(A.backing, t + tail + 0.2, Math.max(0, h.cut - 2), h.dur, 0.9); crowdSings(info.sungMidi, t + tail + 0.4, 3); }
 }
+// every hit in a row brings a new thing, not the same thing louder: 1 a cheer, 2 the room claps along on the next line, 3 the crowd sings your note back,
+// 4 whistles and shouts (and the lights blink on the beat), 5 / encore the roar. The takes are real and rotate; until they load, the old noise swell stands in.
+let hitLog = null;
+function roomHit(info, t, dur) { const head = isHeadliner(), n = info.streak + (head ? 2 : 0), kind = info.encore ? "roar" : info.streak >= 4 || head ? "whistle" : "cheer";
+  const real = room(kind, t + 0.04, roomVol(n)); if (!real) crowd(t + 0.05, dur, Math.min(0.15, (0.008 + 0.012 * (info.streak + (head ? 3 : 0))) * crowdK()));
+  hitLog = { streak: info.streak, kind, real, take: real ? roomLog[roomLog.length - 1] : "" }; SIH.track("room", kind + (real ? "" : "-noise")); }
 function closeAudio() { // so close: the band slips back in quietly under a soft hint, then waits for the second go
   const h = phrase.audio, A = AUD[h.id], t = groove.on ? grooveBeat(ctx.currentTime + 0.03) : ctx.currentTime + 0.05; grooveStop(t + 0.5);
   const g = stemFrom(A.backing, t, h.tg[0][2], Math.min(h.dur, h.tg[0][2] + 2.4), 0.32); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.32, t + 0.5);
@@ -1146,6 +1182,23 @@ function crowd(t, dur, vol) { // soft "room cheer" swell: band-passed noise
   s.connect(bp); bp.connect(g); g.connect(master); g.connect(revSend); s.start(t);
 }
 
+// ---------- the room: real crowd takes in three room sizes (audio/crowd/s|m|l.mp3, each one file of takes) ----------
+// A take is never played twice in a row, and every play is pitched a hair differently, so no two hits sound the same.
+const ROOM = {s:{cheer:[[0.18,1.413],[1.773,3.0],[4.953,3.0],[8.133,3.0]],whistle:[[11.313,2.967],[14.46,3.0]],roar:[[17.64,4.367],[22.187,4.995]],ooh:[[27.363,2.0]],clap:[[29.543,0.22],[29.943,0.22],[30.343,0.22]]},m:{cheer:[[0.18,2.632],[2.992,3.0],[6.172,2.885]],whistle:[[9.237,3.0],[12.417,3.0]],roar:[[15.597,5.0],[20.777,5.0]],ooh:[[25.957,2.0],[28.137,1.938]],clap:[[30.255,0.22],[30.655,0.22],[31.055,0.22]]},l:{cheer:[[0.18,3.0],[3.36,2.855],[6.395,3.0]],whistle:[[9.575,3.0],[12.755,3.0]],roar:[[15.935,5.0],[21.115,5.0]],ooh:[[26.295,2.0],[28.475,1.567]],clap:[[30.222,0.22],[30.622,0.22],[31.022,0.22]]}};
+const ROOM_BASE = (location.pathname.includes("/play") ? "../" : "") + "audio/crowd/", roomRaw = {}, roomBuf = {}, roomDec = {}, roomLast = {}; let roomLog = [];
+function roomSize() { return mode === "tour" ? "smmll"[spot().vi] || "m" : "m"; } // Garage / Bar, Club / Theater, Arena
+function prefetchRoom(k = roomSize()) { return roomRaw[k] || (roomRaw[k] = fetch(ROOM_BASE + k + ".mp3").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => { roomRaw[k] = null; return null; })); }
+function loadRoom(k = roomSize()) { if (!ctx) return prefetchRoom(k);
+  return roomDec[k] || (roomDec[k] = prefetchRoom(k).then(b => b ? new Promise((ok, no) => ctx.decodeAudioData(b.slice(0), ok, no)) : null).then(b => { if (b) roomBuf[k] = b; else roomDec[k] = null; return !!b; }).catch(() => { roomDec[k] = null; return false; })); }
+function roomTake(kind, k = roomSize()) { const list = ROOM[k] && ROOM[k][kind], b = roomBuf[k]; if (!list || !b) { loadRoom(k); return null; }
+  let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === roomLast[k + kind]) i = (i + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length; roomLast[k + kind] = i; return { b, at: list[i][0], dur: list[i][1], i, k }; }
+function room(kind, t, vol, o = {}) { // false when the takes are not loaded (yet): the caller falls back to the old noise swell
+  const tk = roomTake(kind, o.size); if (!tk) return false;
+  const len = Math.min(tk.dur, o.max || tk.dur), tt = Math.max(ctx.currentTime + 0.005, t), s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = tk.b; s.playbackRate.value = 0.97 + Math.random() * 0.06;
+  g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(vol, tt + 0.03); if (len < tk.dur - 0.05) { g.gain.setValueAtTime(vol, tt + Math.max(0.05, len - 0.35)); g.gain.linearRampToValueAtTime(0, tt + len); }
+  s.connect(g); g.connect(o.out || master); s.start(tt, tk.at, len); roomLog.push(kind + "-" + tk.k + (tk.i + 1) + "@" + vol.toFixed(2)); if (roomLog.length > 40) roomLog.shift(); return true; }
+function roomVol(n) { return Math.min(1, (0.38 + 0.08 * Math.min(6, n)) * (0.7 + 0.3 * crowdK())); } // louder with the streak and with the venue
+
 // ---------- mic frames ----------
 let cal = null;
 function onFrame(x) {
@@ -1226,11 +1279,11 @@ const EARLY = 0.15; // the singer stops this much before your beat, so the speak
 let roundDropT = 0, closeRetry = false, encoreCount = 0, goldsEver = 0, best = null, track = [], provisional = false;
 try { encoreCount = +(SIH.ls("sih-encores") || 0); goldsEver = +(SIH.ls("sih-golds") || 0); } catch (e) {}
 function startSet() { mode = "tour"; setNo = Math.min(setNo, FLAT.length - 1); if (!unlocked(spot().vi)) setNo = 0; // a locked venue sends you back to the Garage
-  setList = pickSet(); setI = 0; res = []; streak = 0; best = null; SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
+  setList = pickSet(); setI = 0; res = []; streak = 0; missRow = 0; best = null; loadRoom(); SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
   if (setNo === 0) return startRound(false);
   const p = spot(), V = venueOf(); setG(P[setList[0]] ? P[setList[0]].g : "pop", P[setList[0]] ? P[setList[0]].t : null); setStage(""); $("cue").hidden = true; $("verdict").hidden = true; $("pafter").hidden = true; $("pnow").hidden = true; lights(false);
   $("band").hidden = true; $("ptitle").textContent = P[setList[0]] ? P[setList[0]].t : ""; $("psub").textContent = V.n; // the first song's name, not a leftover
-  titleCard((bandName() ? bandName() + " · " : "") + (p.si === 0 ? "Next stop" : "Set " + (p.si + 1)), "The " + V.n, 1800); crowd(ctx.currentTime + 0.05, 2.2, 0.05 * crowdK()); // a new venue gets its own entrance
+  titleCard((bandName() ? bandName() + " · " : "") + (p.si === 0 ? "Next stop" : "Set " + (p.si + 1)), "The " + V.n, 1800); loadRoom().then(() => { if (!room("cheer", ctx.currentTime + 0.05, 0.3 * (0.7 + 0.3 * crowdK()), { max: 2.2 })) crowd(ctx.currentTime + 0.05, 2.2, 0.05 * crowdK()); }); // a new venue gets its own entrance
   later(() => { $("cue").hidden = false; $("pnow").hidden = false; startRound(false); }, 2000); }
 function titleCard(label, big, ms = 1700) { const h = $("headliner"); h.querySelector(".label").textContent = label; h.querySelector(".disp").textContent = big; h.classList.add("on"); later(() => h.classList.remove("on"), ms); }
 // ?song=neon-mile (or h1, or a title like paper-lanterns): a TikTok link opens that same song as the first line
@@ -1255,7 +1308,7 @@ function gc(k) { const ph = P[curSet()[k]] || (String(curSet()[k]).startsWith("c
 function strips() { const el = $("slv"); if (!el) return; const want = res.filter(Boolean).length; if (el.children.length === want) return; el.innerHTML = res.map((r, k) => '<i class="' + r + '" style="background:' + gc(k) + '"></i>').join(""); }
 function setStage(cls) { const p = $("s-play");
   if (cls === "hit") { try { const bx = [...p.querySelectorAll("#vlyr .box, #lyric .box")].find(x => x.offsetWidth), d = bx ? bx.getBoundingClientRect() : { width: 0 }, b = p.getBoundingClientRect(); if (d.width) { p.style.setProperty("--fx", (d.left + d.width / 2 - b.left) + "px"); p.style.setProperty("--fy", (d.top + d.height / 2 - b.top) + "px"); } } catch (e) {} } // color floods out from the end of your line
-  p.classList.remove("turn", "hit", "miss", "close"); if (cls) p.classList.add(cls); strips(); }
+  p.classList.remove("turn", "hit", "miss", "close", "hot"); if (cls) p.classList.add(cls); strips(); }
 // lyric: one span per sung syllable; the player's syllables are empty boxes until they land
 // Elastic, big: the word you sing is as wide as the screen at its heaviest, and stretched to take the height that is left.
 // A drop of several words (the last line of a chorus) is broken into lines here, so it never runs off the screen.
@@ -1283,9 +1336,10 @@ function fitWords(root) { requestAnimationFrame(() => {
   root.classList.add("notrans"); root.classList.remove("fitmax"); void root.offsetWidth; root.classList.remove("notrans");
 }); }
 function renderLyric() {
-  const L = $("lyric"); L.textContent = ""; const ns = phrase.notes, nPre = ns.length - phrase.user;
+  const L = $("lyric"); L.textContent = ""; const ns = phrase.notes, nPre = ns.length - phrase.user; $("cue").classList.toggle("first", firstEver && mode === "tour");
   if (!phrase.w) { const b = document.createElement("span"); b.className = "box"; b.dataset.w = "home"; b.textContent = "home"; L.appendChild(b); fitWords(L); return; }
   phrase.w.forEach((w, i) => { const s = document.createElement("span");
+    if (i === nPre && firstEver && mode === "tour") { const y = document.createElement("span"); y.className = "yours"; y.textContent = "Your word"; L.appendChild(y); } // until the first line ever lands, the word you sing is named
     if (i >= nPre) { s.className = "box"; s.dataset.w = w; s.textContent = w; /* the word is shown: we test the note, not memory of the lyric */ } else { s.className = "w"; s.textContent = w; }
     const next = phrase.w[i + 1]; L.appendChild(s); if (next !== undefined && !(isPart(w, next))) L.appendChild(document.createTextNode(" ")); });
   fitWords(L);
@@ -1316,7 +1370,7 @@ function startRound(again) {
   $("homedot").style.visibility = "hidden";
   ["gpath", "ypath", "tpath"].forEach(i => setPath(i, ""));
   $("cue").hidden = false; $("verdict").hidden = true; $("pnow").hidden = false; $("pafter").hidden = true; $("btnSkip").hidden = true;
-  $("tallytxt").textContent = "Listen"; $("pstatus").textContent = "Don't sing yet"; renderLyric(); lightWord(-1);
+  $("tallytxt").textContent = "Listen"; $("pstatus").textContent = "Don't sing yet"; $("pstatus").classList.remove("cdn"); renderLyric(); lightWord(-1);
   SIH.track("round", again ? (closeRetry ? "comeback" : "retry") : "start");
   let lead = 0;
   if (isHeadliner() && !again) { lead = 1900; titleCard("Last line of the night", "Headliner"); drumRoll(ctx.currentTime + 0.1, 1.6); }
@@ -1327,24 +1381,29 @@ function startRound(again) {
     if (quick) { fullOwed = true; quickRound = true; SIH.track("round", "first-quick"); }
     if (phrase.audio && !heard && !quick && (!again || fullOwed)) { // first time: the singer sings the whole line once, then drops out on the next pass
       fullOwed = false; SIH.ls(heardKey, "1");
-      $("syll").textContent = "Hear it once first.";
-      const ms = scheduleAudio(false); drawGuide(ms - (phrase.audio.dur - phrase.audio.cut) * 1000, G.total); later(() => { setPath("gpath", ""); lightWord(-1); go(); }, ms + 700);
+      $("syll").textContent = again ? "Hear it once more. Then sing the last word." : "Hear it once first.";
+      scheduleAudio(false, 0, !again && setI === 0 && mode === "tour", 0, true); drawGuide((lastT0 + phrase.audio.cut - ctx.currentTime) * 1000, G.total); // the set opens with a count-in
+      const t1 = nextT0; later(() => { setPath("gpath", ""); lightWord(-1); go(t1); }, (t1 - ctx.currentTime) * 1000 - 180); // straight into the second pass, in time
     } else if (phrase.hook && !again && !phrase.audio) {
       $("syll").textContent = "Hear the whole hook first. Next time the singer stops early.";
       fillBoxes(true); const ms = schedule(false); drawGuide(ms, G.total); later(() => { setPath("gpath", ""); fillBoxes(false); lightWord(-1); go(); }, ms + 900);
-    } else { go(); if (quick) $("syll").textContent = "The singer stops. You sing the last word."; }
+    } else { go(0); if (quick) $("syll").textContent = "The singer stops. You sing the last word."; }
   }, lead);
-  function go() {
-    if (phrase.audio) { $("syll").textContent = ""; const from = again ? Math.max(0, phrase.audio.cut - 2.5) : 0; const ms = scheduleAudio(true, from); drawGuide(ms, G.dropBeat, from / BEAT); later(cut, ms); later(startListen, ms + 60); return; }
+  function go(at = 0) {
+    if (phrase.audio) { $("syll").textContent = ""; const from = again && !at ? Math.max(0, phrase.audio.cut - 2.5) : 0, T = grooveFor(phrase.audio).T;
+      const countIn = !again && setI === 0 && mode === "tour" && !from && !at; // the first line of a set that goes straight to your turn gets a count-in, so nobody is thrown in cold
+      const ms = scheduleAudio(true, from, countIn, at && at > ctx.currentTime + 0.03 ? at : 0); drawGuide(ms, G.dropBeat, from / BEAT); runUp(ms, T); later(cut, ms); later(startListen, ms + 60);
+      if (countIn) { $("tallytxt").textContent = "Get ready"; later(() => { if (state === "play") $("tallytxt").textContent = "Listen"; }, 4 * T * 1000); }
+      return; }
     $("syll").textContent = phrase.guide === false ? "No singer this time." : "";
-    const ms = schedule(true); drawGuide(ms, G.dropBeat - EARLY / BEAT);
+    const ms = schedule(true); drawGuide(ms, G.dropBeat - EARLY / BEAT); runUp(ms - EARLY * 1000, BEAT);
     later(cut, ms - EARLY * 1000); later(startListen, ms);
   }
 }
 function drumRoll(t, dur) { const n = Math.floor(dur / 0.06); for (let i = 0; i < n; i++) snare(t + i * 0.06, master, 0.03 + 0.12 * i / n); crowd(t, dur + 0.3, 0.03); crash(t + dur, master, 0.12); }
 function drawGuide(ms, endBeat, fromBeat = 0) { const t0 = performance.now(), dur = (endBeat - fromBeat) * BEAT * 1000, lead = ms - ((G.dropBeat - fromBeat) * BEAT * 1000);
   const f = now => { const el = now - t0 - Math.max(0, lead), b = Math.max(0.02, Math.min(endBeat, fromBeat + el / (BEAT * 1000))); setPath("gpath", melPath(0, b));
-    if (phrase.w) { let i = 0; while (i + 1 < G.starts.length && G.starts[i + 1] <= b) i++; lightWord(i); }
+    if (phrase.w) { let i = 0; while (i + 1 < G.starts.length && G.starts[i + 1] <= b) i++; lightWord(now - t0 < lead - 60 ? -1 : i); } // nothing lights up during the count-in
     if (el < dur) raf = requestAnimationFrame(f); }; cancelAnimationFrame(raf); raf = requestAnimationFrame(f); }
 function schedule(withDrop) {
   const t0 = ctx.currentTime + 0.12, ns = phrase.notes, nPre = withDrop ? ns.length - phrase.user : ns.length;
@@ -1360,7 +1419,7 @@ function schedule(withDrop) {
 }
 function cut() {
   setStage("turn"); cancelAnimationFrame(raf); setPath("gpath", melPath(0, G.dropBeat - (phrase.audio ? 0 : EARLY / BEAT))); lightWord(99);
-  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = "Sing it or hum it."; $("pstatus").textContent = "Sing now";
+  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = "Sing it or hum it."; $("pstatus").classList.remove("cdn"); $("pstatus").textContent = "Sing now";
   turnFlash(); FX.cut(api());
 }
 function startListen() {
@@ -1413,7 +1472,10 @@ function finishRound(j, cand) {
   if (DEBUG) dbg(logRows[logRows.length - 1]);
   if (!againFlag || closeRetry) res[setI] = kind;
   SIH.track("result", { g: "gold", s: "landed", m: !heard ? "unheard" : close ? "close" : "miss" }[kind] + (closeRetry ? "-comeback" : ""));
-  if (quickRound) { quickRound = false; SIH.track("first", "quick-" + (j.ok ? "landed" : heard ? "miss" : "unheard")); }
+  const wasQuick = quickRound; if (quickRound) { quickRound = false; SIH.track("first", "quick-" + (j.ok ? "landed" : heard ? "miss" : "unheard")); }
+  if (wasQuick && !heard && !j.ok) { // the very first try and no voice came: not a miss. No scratch, no verdict: the line plays once more, whole, and the turn comes round again
+    res[setI] = undefined; setStage(""); $("tallytxt").textContent = "No rush"; $("syll").textContent = "Hear it once more. Then sing the last word."; $("pstatus").textContent = "Don't sing yet"; $("pstatus").classList.remove("cdn");
+    SIH.track("first", "calm-repeat"); later(() => { againFlag = false; startRound(true); }, 1500); return; }
   if (provisional && heard) retune(j, notes);
   lights(false);
   if (!j.ok) $("cue").hidden = true; $("pnow").hidden = true; $("where").hidden = true; $("vstreak").hidden = true; // a hit keeps your word on screen until the band lands
@@ -1424,7 +1486,7 @@ function finishRound(j, cand) {
   showVs(j, kind, heard && notes[0] ? grabVoice(Math.max(notes[0].idx0, total - Math.floor(1.6 * ctx.sampleRate)), 1.6) : null);
   if (heard && notes[0]) thenNow(curId(), j, grabVoice(Math.max(notes[0].idx0, total - Math.floor(1.6 * ctx.sampleRate)), 1.6)); else $("thennow").hidden = true;
   if (j.ok) {
-    streak++; if (j.gold) { goldsEver++; SIH.ls("sih-golds", goldsEver); } if (firstEver) { firstEver = false; SIH.ls("sih-landed", "1"); }
+    streak++; missRow = 0; if (j.gold) { goldsEver++; SIH.ls("sih-golds", goldsEver); } if (firstEver) { firstEver = false; SIH.ls("sih-landed", "1"); }
     const now = ctx.currentTime, tHit = groove.on ? grooveBeat(now + 0.03) : onBeat(now); grooveStop(tHit);
     lastVoice = grabVoice(Math.max(notes[0].idx0, total - Math.floor(1.6 * ctx.sampleRate)), 1.6);
     const encore = isHeadliner() && (j.gold || curSet().every((_, k) => k === setI || (res[k] && res[k] !== "m"))); // earned: a gold Headliner or a perfect set
@@ -1437,7 +1499,7 @@ function finishRound(j, cand) {
       $("phone").classList.remove("shake"); void $("phone").offsetWidth; $("phone").classList.add("shake");
       if (navigator.vibrate) try { navigator.vibrate([18, 40, 260]); } catch (e) {}
       $("verdict").hidden = false; $("verdict").className = "verdict fly";
-      setStage("hit"); // the song's color floods out from your word
+      setStage("hit"); $("s-play").classList.toggle("hot", streak >= 4 || encore); // the song's color floods out from your word; from four in a row the lights blink on the beat
       $("vt").textContent = wasRetry ? "Comeback" : j.gold ? "Gold" : "Landed";
       $("vp").textContent = wasRetry ? "Streak saved." : ""; // a hit needs no sentence: the word and the band say it
       const joined = bandLevel() - 1;
@@ -1462,12 +1524,18 @@ function finishRound(j, cand) {
     $("vt").textContent = "So close"; $("vp").textContent = "Just a hair " + (off > 0 ? "high" : "low") + ". One more go, right now." + (keep ? " Your streak waits." : "");
     $("btnHear").hidden = true; $("btnMoveOn").hidden = false; $("btnNext").textContent = "Try again now"; $("btnNext").dataset.mode = "close";
     SIH.track("round", "close");
+    room("ooh", ctx.currentTime + 0.25, 0.4 * (0.7 + 0.3 * crowdK())); // so close: the room feels it with you
     if (phrase.audio) closeAudio(); else { FX.close(api(), { phrase, judge: j, hintMidi: target[j.worst.i] / 100 + j.shift / 100 }); grooveStop(ctx.currentTime + 1.6); }
+    if (mode !== "daily") autoNext(3000); // no tap needed: the second go comes by itself
     return;
   }
   setStage("miss"); showBand(-1); $("btnAgain").hidden = false; $("btnHear").textContent = "Hear the difference";
-  FX.miss(api(), { phrase, judge: j }); if (groove.on) later(() => grooveStop(), 9000); // the beat keeps going: "Try again" joins it in time
-  if (!heard) { $("vt").textContent = "Didn't catch that"; $("vp").textContent = "Sing a bit louder and hold each note for half a second."; $("btnHear").hidden = true; return; }
+  if (heard) missRow++; missSound(heard, near, j); if (groove.on) later(() => grooveStop(), 9000); // the beat keeps going: "Try again" joins it in time
+  const second = againFlag, hands = () => { if (mode === "daily") return; // hands-free: after a first miss the line comes round again by itself; after a second one the set moves on by itself. Any other tap stops that.
+    if (second) { $("btnNext").textContent = isHeadliner() ? "See the set" : "Next line"; $("btnNext").dataset.mode = ""; $("btnAgain").hidden = false; $("btnMoveOn").hidden = true; }
+    else { $("btnNext").textContent = "Try again"; $("btnNext").dataset.mode = "again"; $("btnAgain").hidden = true; $("btnMoveOn").hidden = false; }
+    autoNext(second ? 3400 : 3800); };
+  if (!heard) { $("vt").textContent = "Didn't catch that"; $("vp").textContent = "Sing a bit louder and hold each note for half a second."; $("btnHear").hidden = true; hands(); return; }
   const w = j.worst, off = w.off, a = Math.abs(off), how = a < 150 ? "a little" : a < 350 ? "" : "way";
   const fix = off > 0 ? (a < 150 ? "Bring it down a touch." : a < 350 ? "Bring it down." : "Bring it down a lot.") : (a < 150 ? "Go a little higher." : a < 350 ? "Go higher." : "Go much higher.");
   const dir = off > 0 ? "high" : "low", amt = a < 150 ? "a bit " : a < 350 ? "" : "way ";
@@ -1475,11 +1543,12 @@ function finishRound(j, cand) {
   if (target.length > 1 && w.i > 0) { const need = target[w.i] - target[w.i - 1], got = notes[w.i].cents - notes[w.i - 1].cents; if (Math.sign(need) !== Math.sign(got) && Math.abs(got) > 50) txt = "That step goes " + (need > 0 ? "up" : "down") + ", you went " + (got > 0 ? "up" : "down") + "."; }
   $("vt").textContent = "Not quite"; $("vp").textContent = txt;
   $("btnNext").textContent = "Try again"; $("btnNext").dataset.mode = "again"; $("btnAgain").hidden = true; $("btnMoveOn").hidden = false; // the retry comes first, no shame
+  hands();
   if (!phrase.audio) later(hearDiff, 700); // AI songs: the beat keeps going instead; "Hear the difference" is one tap away
 }
 // after a hit the game moves on by itself once the band has played it out; any other tap on the screen stops that
 function autoNext(ms) { const b = $("btnNext"); b.classList.remove("auto"); void b.offsetWidth; b.style.setProperty("--auto", ms + "ms"); b.classList.add("auto");
-  later(() => { if (state === "done" && b.classList.contains("auto") && !$("s-play").hidden) { b.classList.remove("auto"); nextLine(); } }, ms); }
+  later(() => { if (state === "done" && b.classList.contains("auto") && !$("s-play").hidden) { b.classList.remove("auto"); b.click(); } }, ms); } // the button's own action: next line, or one more go after a miss
 function stopAuto() { $("btnNext").classList.remove("auto"); }
 $("pafter").addEventListener("click", e => { if (!e.target.closest("#btnNext")) stopAuto(); }, true);
 function retune(j, notes) { // first round with a guessed key: move every song to where this voice actually sits
@@ -1536,14 +1605,14 @@ function payoff(info) {
   kick(t, bus); crash(t, bus, 0.14); pad(ch.concat([ch[0] + 12]), t, 3.2, 0.09, bus); bass(tonic - 24 + lc[0], t, 3.2, 0.22, bus);
   if (lvl >= 3) drums(t, 6, bus, 0.9);
   if (lvl >= 4) choir(ch, t + 0.1, 2.6, bus, 0.04);
-  crowd(t + 0.05, 2.6, Math.min(0.15, (0.008 + 0.012 * (info.streak + (isHeadliner() ? 3 : 0))) * crowdK()));
+  roomHit(info, t, 2.6);
   bell(info.sungMidi + 12, t, 0.07);
   playVoice(lastVoice, t, 0.9);
   if (info.gold) backing(info.sungMidi, t, ch);
   if (info.streak >= 3 || isHeadliner() || bigRoom()) crowdSings(info.sungMidi, t + 1.3, 1);
   if (info.encore) { bandBed(5, t + 2.6, [[5, "M", 2], [7, "M", 2], [0, "M", 4]], bus); crowdSings(info.sungMidi, t + 2.6 + 4 * BEAT, 3); }
 }
-function api() { return { ctx, master, revSend, tonic, BEAT, pad, bass, bell, kick, crash, drums, choir, guide, scratch, crowd, crowdSings, backing, payoff, playVoice, voice: () => lastVoice, chordMidis }; }
+function api() { return { ctx, master, revSend, tonic, BEAT, pad, bass, bell, kick, crash, drums, choir, guide, scratch, crowd, room, crowdSings, backing, payoff, playVoice, voice: () => lastVoice, chordMidis }; }
 
 // ---------- summary + share ----------
 function summary() {
@@ -1676,7 +1745,7 @@ $("btnPlay").onclick = async () => {
 };
 SIH.view(location.pathname.includes("/play") ? "play" : "landing");
 if (VS) { const l = document.querySelector("#s-land .lead"); if (l) l.textContent = "A friend sang one line and dares you to beat it. Same song, same line. Then hear your voices together."; SIH.track("vs", "open"); }
-setTimeout(prefetchHooks, 300); setTimeout(prefetchChoruses, 1500);
+setTimeout(prefetchHooks, 300); setTimeout(prefetchChoruses, 1500); setTimeout(() => prefetchRoom(), 2500);
 // ---------- Finale: one continuous chorus, the singer and you take turns (4 drops, the band never stops) ----------
 // d: [line, dropWords, cut, resume|null, targets [[midi,cents,t0,t1]]]. Drop 4 is the whole last line: judged on its last note.
 const CH = [
@@ -1715,7 +1784,7 @@ function startChorus(c, opt = {}) {
   ["gpath", "ypath", "tpath"].forEach(i => setPath(i, "")); $("homedot").style.visibility = "hidden"; $("band").hidden = true;
   $("cue").hidden = false; $("verdict").hidden = true; $("pnow").hidden = false; $("pafter").hidden = true; $("btnSkip").hidden = true; $("stamp").className = "stamp";
   $("tallytxt").textContent = "Finale"; $("pstatus").textContent = "Don't sing yet"; $("syll").textContent = ["", "One turn", "Two turns", "Three turns", "Four turns"][d.length] + ". The band never stops."; chorusLyric(0); chorusLights(0);
-  const t0 = ctx.currentTime + 0.25; ch.t0 = t0;
+  const t0 = ctx.currentTime + 0.25; ch.t0 = t0; const cT = c.bpm ? 60 / c.bpm : (A.T || (A.T = tempoOf(A.backing, 0).T));
   const bus = ctx.createGain(); bus.connect(master); ch.bus = bus;
   const bk = ctx.createBufferSource(); bk.buffer = A.backing; bk.connect(bus); bk.start(t0);
   const vg = ctx.createGain(); vg.connect(bus); const vo = ctx.createBufferSource(); vo.buffer = A.vocal; vo.connect(vg); vo.start(t0); ch.vg = vg; ch.srcs = [bk, vo];
@@ -1725,6 +1794,7 @@ function startChorus(c, opt = {}) {
     breath(t0 + cut + 0.02); handoffEcho(A.vocal, cut, t0 + cut);
     if (resume !== null) { vg.gain.setValueAtTime(0, t0 + resume - 0.03); vg.gain.linearRampToValueAtTime(1, t0 + resume); }
     atAudio(t0 + cut, () => chorusDrop(k));
+    [3, 2, 1].forEach(n => { if (cut - n * cT > 0.3) atAudio(t0 + cut - n * cT, () => { if (state !== "chorus" || ch.k >= k) return; const el = $("pstatus"); el.classList.add("cdn"); el.innerHTML = '<span class="cd" aria-label="' + n + '">' + "<i></i>".repeat(n) + "</span>"; }); });
   });
   atAudio(t0 + c.dur + 0.2, chorusEnd);
 }
@@ -1732,7 +1802,7 @@ function chorusDrop(k) {
   if (state === "chorusListen") chorusJudge(true);
   const [li, dw, cut, resume, tg] = ch.d[k], last = dw.includes(" "); ch.k = k; // last: the whole last line is yours
   chorusLyric(k); chorusLights(k); setStage("turn");
-  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = last ? "The last line is all yours." : "Sing it or hum it."; $("pstatus").textContent = "Sing now";
+  $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = last ? "The last line is all yours." : "Sing it or hum it."; $("pstatus").classList.remove("cdn"); $("pstatus").textContent = "Sing now";
   ch.bus.gain.setTargetAtTime(0.65, ctx.currentTime, 0.05); // the band a little lower while you sing
   seg = new E.Segmenter(); seg.noiseFloor = noiseFloor; state = "chorusListen"; listenT0 = total / ctx.sampleRate;
   ch.target = (last ? tg.slice(-1) : tg).map(x => x[0] * 100 + x[1]); ch.waitAll = last;
@@ -1753,9 +1823,9 @@ function chorusJudge(timeUp) {
   logRows.push([ch.id + "." + (ch.k + 1), { g: "gold", s: "landed", m: "miss" }[kind], "sang " + cand.slice(-ch.target.length).map(x => E.nameOf(x.cents / 100)).join(" "), "need " + ch.target.map(c => E.nameOf(c / 100)).join(" "), "off " + (j.per ? j.per.map(p => Math.round(p.off)).join(",") : "-")].join(" | "));
   if (DEBUG) dbg(logRows[logRows.length - 1]);
   ch.bus.gain.setTargetAtTime(1, ctx.currentTime, 0.08); chorusLights(ch.k); fillBoxes(j.ok);
-  $("tallytxt").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Missed it"; $("pstatus").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Keep going";
+  $("tallytxt").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Missed it"; $("pstatus").classList.remove("cdn"); $("pstatus").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Keep going";
   $("syll").textContent = j.ok ? (ch.k === ch.d.length - 1 ? (ch.d[ch.k][1].includes(" ") ? "You finished the song." : "Now the singer brings it home with you.") : "The singer takes it back. Get ready.") : "Shake it off. The next one is coming.";
-  if (j.ok) { setStage("hit"); crash(ctx.currentTime + 0.02, master, 0.08); crowd(ctx.currentTime + 0.05, 1.6, (0.03 + 0.01 * ch.res.filter(r => r !== "m").length) * crowdK()); if (navigator.vibrate) try { navigator.vibrate([18, 40, 120]); } catch (e) {} }
+  if (j.ok) { setStage("hit"); crash(ctx.currentTime + 0.02, master, 0.08); const nh = ch.res.filter(r => r !== "m").length; if (!room(nh >= 3 ? "whistle" : "cheer", ctx.currentTime + 0.05, roomVol(nh + 1), { max: 1.8 })) crowd(ctx.currentTime + 0.05, 1.6, (0.03 + 0.01 * nh) * crowdK()); if (navigator.vibrate) try { navigator.vibrate([18, 40, 120]); } catch (e) {} }
   else setStage("miss");
   later(() => { if (state === "chorus" && ch.k < ch.d.length - 1) { setStage(""); chorusLyric(ch.k + 1); fillBoxes(false); lightWord(-1); $("tallytxt").textContent = "Finale"; $("pstatus").textContent = "Don't sing yet"; } }, 1300);
 }
@@ -1778,8 +1848,8 @@ function chorusInSetEnd(r, n, home) { // the Headliner chorus counts as one line
   SIH.track("result", { g: "gold", s: "landed", m: "miss" }[kind] + "-chorus");
   const encore = kind === "g" || curSet().every((_, k) => res[k] && res[k] !== "m");
   if (encore) { encoreCount++; SIH.ls("sih-encores", encoreCount); SIH.track("encore", "shown");
-    const t = ctx.currentTime + 0.05, m = ch.d[n - 1][4].slice(-1)[0][0]; crowdSings(m, t, 3); crash(t, master, 0.12); crowd(t, 3, 0.06);
-    setStage("hit"); $("tallytxt").textContent = "Encore"; $("syll").textContent = kind === "g" ? "Every turn landed. The room wants more." : "Five for five. The room sings it back.";
+    const t = ctx.currentTime + 0.05, m = ch.d[n - 1][4].slice(-1)[0][0]; crowdSings(m, t, 3); crash(t, master, 0.12); if (!room("roar", t, roomVol(6))) crowd(t, 3, 0.06);
+    setStage("hit"); $("s-play").classList.add("hot"); $("tallytxt").textContent = "Encore"; $("syll").textContent = kind === "g" ? "Every turn landed. The room wants more." : "Five for five. The room sings it back.";
     $("stamp").className = "stamp on low"; return later(afterChorus, 3400); }
   later(afterChorus, 700);
 }
@@ -1791,7 +1861,7 @@ function yourChorus(done) {
   const lat = Math.max(0, Math.min(0.25, (ctx.baseLatency || 0) + (ctx.outputLatency || 0))); // your take reached the mic this much after the band left the speaker
   setStage(""); $("stamp").className = "stamp"; $("cue").hidden = false; $("verdict").hidden = true; $("pafter").hidden = true; $("pnow").hidden = false;
   $("psub").textContent = "Your chorus"; $("pstatus").textContent = "Listen back"; $("syll").textContent = ""; chorusLyric(-1); $("lights").innerHTML = ""; $("roundno").textContent = "";
-  titleCard("Listen back", "Your chorus", 1800); crowd(ctx.currentTime + 0.1, 2, 0.04 * crowdK());
+  titleCard("Listen back", "Your chorus", 1800); if (!room("cheer", ctx.currentTime + 0.1, 0.25 * (0.7 + 0.3 * crowdK()), { max: 2 })) crowd(ctx.currentTime + 0.1, 2, 0.04 * crowdK());
   const t0 = ctx.currentTime + 2.0, bus = ctx.createGain(); bus.connect(master);
   const bk = ctx.createBufferSource(); bk.buffer = A.backing; bk.connect(bus); bk.start(t0);
   const vg = ctx.createGain(); vg.connect(bus); const vo = ctx.createBufferSource(); vo.buffer = A.vocal; vo.connect(vg); vo.start(t0); vg.gain.setValueAtTime(1, t0);
@@ -1801,7 +1871,7 @@ function yourChorus(done) {
     if (mine) { vg.gain.setValueAtTime(1, t0 + cut - 0.05); vg.gain.linearRampToValueAtTime(0, t0 + cut + 0.03);
       if (resume !== null) { vg.gain.setValueAtTime(0, t0 + resume - 0.03); vg.gain.linearRampToValueAtTime(1, t0 + resume); }
       playVoice(tk.buf, t0 + cut + tk.late - lat, 0.95); } // a line you missed is sung by the singer
-    atAudio(t0 + cut, () => { chorusLyric(k); fillBoxes(true); setStage(mine ? "hit" : ""); $("pstatus").textContent = mine ? "That's you" : "The singer"; if (mine) crowd(ctx.currentTime + 0.3, 1.6, 0.035 * crowdK()); });
+    atAudio(t0 + cut, () => { chorusLyric(k); fillBoxes(true); setStage(mine ? "hit" : ""); $("pstatus").textContent = mine ? "That's you" : "The singer"; if (mine && !room("cheer", ctx.currentTime + 0.3, 0.22 * (0.7 + 0.3 * crowdK()), { max: 1.6 })) crowd(ctx.currentTime + 0.3, 1.6, 0.035 * crowdK()); });
     if (c.d[k + 1]) atAudio(t0 + c.d[k + 1][2] - 1.6, () => { setStage(""); chorusLyric(k + 1); fillBoxes(false); $("pstatus").textContent = "Listen back"; });
     else if (resume !== null) { const full = CH.find(x => x.id === c.id), rest = full.lines.slice(li + 1); // the singer finishes the song: show the lines they sing
       atAudio(t0 + resume - 0.2, () => { setStage(""); $("pstatus").textContent = "The singer"; const L = $("lyric"); L.innerHTML = rest.map(x => '<span class="w on">' + x + "</span>").join("<br>"); }); } });
@@ -1865,7 +1935,7 @@ async function startDaily() {
   $("syll").textContent = "Sound on. Today's line is loading…"; $("tallytxt").textContent = "Daily Drop #" + d.day; $("lights").innerHTML = ""; $("roundno").textContent = "";
   measureRoom(async () => { const ok = await loadOne(dailyId()); state = "ready";
     if (!ok) { $("syll").textContent = "Couldn't load today's line. Check your connection and try again."; return later(landing, 2500); }
-    mode = "daily"; setList = [dailyId()]; setI = 0; res = []; streak = 0; best = null; SIH.track("daily", "start", { day: d.day }); startRound(false); }, 500);
+    mode = "daily"; setList = [dailyId()]; setI = 0; res = []; streak = 0; missRow = 0; best = null; loadRoom(); SIH.track("daily", "start", { day: d.day }); startRound(false); }, 500);
 }
 function dailyAfter(kind, heard) { // called after every try in daily mode
   const d = dailyState(); if (d.done) return; if (heard) d.tries.push(kind === "c" ? "m" : kind);
@@ -1904,7 +1974,7 @@ if (TQ.has("daily")) { const l = document.querySelector("#s-land .lead"); if (l)
 landing();
 
 // test hook
-window.__sih = { claps: () => clapLog, poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
+window.__sih = { claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();
 </script>
 </body></html>
