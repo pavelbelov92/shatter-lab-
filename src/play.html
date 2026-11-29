@@ -284,6 +284,9 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #s-play{position:relative}
 #s-play.flash::after{content:"";position:absolute;inset:0;background:var(--g);pointer-events:none;animation:turnflash .45s ease-out forwards;z-index:5}
 @keyframes turnflash{0%{opacity:.55}100%{opacity:0}}
+.thennow{margin:0 0 10px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}.thennow .link{font-weight:700;text-decoration:underline;padding:0}.thennow small{opacity:.8;font-size:13px}
+.vs{margin:0 0 10px;align-self:stretch;display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:10px 12px;border:2px solid currentColor;border-radius:6px}.vs small{font-size:13px;opacity:.85}.vs .link{font-weight:700;text-decoration:underline;padding:0;margin-right:14px}
+.best .clip{display:block;width:auto;height:auto;border-radius:999px;margin-top:10px;padding:6px 14px;font-size:13px;font-weight:700;background:var(--ink,#111);color:var(--light,#fff)}
 </style>
 </head>
 <body>
@@ -335,6 +338,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="headliner" id="headliner"><div><div class="label">Last line of the night</div><div class="disp">Headliner</div></div></div>
     <div class="controls" id="pnow"><div class="status" id="pstatus">Don't sing yet</div><button class="link" id="btnSkip" style="padding:8px" hidden>Skip this line</button></div>
     <div class="controls" id="pafter" hidden>
+      <div class="vs" id="vs" hidden><b id="vsT"></b><small id="vsP"></small><span><button class="link" id="btnDuet">Hear the duet ▸</button> <button class="link" id="btnBack">Challenge back</button></span></div><div class="thennow" id="thennow" hidden><button class="link" id="btnThen">Then / Now ▸</button><small id="thenTxt"></small></div>
       <button class="pill" id="btnNext">Next line</button>
       <div class="links"><button class="link" id="btnAgain">Try again</button><button class="link" id="btnHear">Hear my take</button><button class="link" id="btnMoveOn" hidden>Next line</button></div>
     </div>
@@ -346,7 +350,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <h2 class="disp d1" id="sumH">4 of 5 home</h2>
     <p class="lead" id="sumP">You sang it with no singer to lean on.</p>
     <div class="biglights" id="biglights"></div>
-    <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small><div class="seg" id="bestMode" role="group" aria-label="Play version"><button data-m="solo">Just me</button><button data-m="band" class="on">With band</button></div></div></div>
+    <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small><div class="seg" id="bestMode" role="group" aria-label="Play version"><button data-m="solo">Just me</button><button data-m="band" class="on">With band</button></div><button class="mini clip" id="btnClip" hidden>Make a 6-second clip</button></div></div>
     <div class="grow" style="min-height:24px"></div>
     <div class="stack">
       <button class="pill" id="btnFinale" hidden>Sing the finale: a whole chorus</button>
