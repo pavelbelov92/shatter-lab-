@@ -188,7 +188,9 @@ const HALL = [
   { ir: 1.8, wet: 0.68, dly: 0.5, fb: 0.3, ech: 0.45, rep: 2, sub: 0.5, slap: 0 },
   { ir: 2.6, wet: 0.85, dly: 0.75, fb: 0.4, ech: 0.5, rep: 3, sub: 0.75, slap: 0.22 },
   { ir: 4.0, wet: 1.0, dly: 1, fb: 0.5, ech: 0.55, rep: 4, sub: 1, slap: 0.32 }];
-function hall() { return HALL[mode === "tour" ? spot().vi : 2] || HALL[2]; }
+let hallForce = -1; // the tour pass lets you hear your best line in the Arena before you get there
+function hallNo() { return hallForce >= 0 ? hallForce : mode === "tour" ? spot().vi : -1; }
+function hall() { return HALL[hallNo()] || HALL[2]; }
 const hallIR = {}; let hallT = 0.5;
 function hallDelay() { const p = hall(); return p.dly < 0.3 ? p.dly : Math.min(1.9, p.dly * hallT); }
 function setHall() { if (!ctx || !reverb) return; const p = hall(); reverb.buffer = hallIR[p.ir] || (hallIR[p.ir] = makeIR(p.ir)); }
@@ -211,7 +213,7 @@ function bandIn(info, t, T, tail) { const p = hall(), lead = t - ctx.currentTime
   if (p.sub) subBoom(t, 0.16 * p.sub);
   if (p.slap) { const w = ctx.createGain(), lp = ctx.createBiquadFilter(), d = p.slap > 0.3 ? 0.23 : 0.17; w.gain.value = p.slap; lp.type = "lowpass"; lp.frequency.value = 2200; w.connect(lp); lp.connect(master); lp.connect(revSend); snare(t + d, w, 0.22); kick(t + d, w); }
   if (info.gold && isFinite(info.sungMidi)) { bell(info.sungMidi + 12, t, 0.045); bell(info.sungMidi + 24, t + T / 2, 0.028); }
-  inLog = { style, lead: +lead.toFixed(2), gold: !!info.gold, hall: mode === "tour" ? spot().vi : 2 }; SIH.track("room", "in-" + style); }
+  inLog = { style, lead: +lead.toFixed(2), gold: !!info.gold, hall: hallNo() }; SIH.track("room", "in-" + style); }
 function payoffAudio(info) {
   const h = (info.phrase || phrase).audio, A = AUD[h.id], t = info.t || ctx.currentTime + 0.03, tail = h.dur - h.cut, on = info.onBeat ? h.tg[0][2] : h.cut;
   grooveStop(t); stemFrom(A.backing, t, on, h.dur, 1.0); // the band comes back on the beat, full: everything at once
@@ -224,7 +226,7 @@ function payoffAudio(info) {
 // every hit in a row brings a new thing, not the same thing louder: 1 a cheer, 2 the room claps along on the next line, 3 the crowd sings your note back,
 // 4 whistles and shouts (and the lights blink on the beat), 5 / encore the roar. The takes are real and rotate; until they load, the old noise swell stands in.
 let hitLog = null;
-function roomHit(info, t, dur) { const head = isHeadliner(), n = info.streak + (head ? 2 : 0), kind = info.encore ? "roar" : info.streak >= 4 || head ? "whistle" : "cheer";
+function roomHit(info, t, dur) { const taste = hallForce >= 0, head = isHeadliner(), n = taste ? 5 : info.streak + (head ? 2 : 0), kind = info.encore || taste ? "roar" : info.streak >= 4 || head ? "whistle" : "cheer"; // the Arena taste on the tour pass gets the whole room
   const real = room(kind, t + 0.04, roomVol(n)); if (!real) crowd(t + 0.05, dur, Math.min(0.15, (0.008 + 0.012 * (info.streak + (head ? 3 : 0))) * crowdK()));
   hitLog = { streak: info.streak, kind, real, take: real ? roomLog[roomLog.length - 1] : "" }; SIH.track("room", kind + (real ? "" : "-noise")); }
 function closeAudio() { // so close: the band slips back in quietly under a soft hint, then waits for the second go
@@ -485,7 +487,7 @@ function crowd(t, dur, vol) { // soft "room cheer" swell: band-passed noise
 // A take is never played twice in a row, and every play is pitched a hair differently, so no two hits sound the same.
 const ROOM = {s:{cheer:[[0.18,1.413],[1.773,3.0],[4.953,3.0],[8.133,3.0]],whistle:[[11.313,2.967],[14.46,3.0]],roar:[[17.64,4.367],[22.187,4.995]],ooh:[[27.363,2.0]],clap:[[29.543,0.22],[29.943,0.22],[30.343,0.22]]},m:{cheer:[[0.18,2.632],[2.992,3.0],[6.172,2.885]],whistle:[[9.237,3.0],[12.417,3.0]],roar:[[15.597,5.0],[20.777,5.0]],ooh:[[25.957,2.0],[28.137,1.938]],clap:[[30.255,0.22],[30.655,0.22],[31.055,0.22]]},l:{cheer:[[0.18,3.0],[3.36,2.855],[6.395,3.0]],whistle:[[9.575,3.0],[12.755,3.0]],roar:[[15.935,5.0],[21.115,5.0]],ooh:[[26.295,2.0],[28.475,1.567]],clap:[[30.222,0.22],[30.622,0.22],[31.022,0.22]]}};
 const ROOM_BASE = (location.pathname.includes("/play") ? "../" : "") + "audio/crowd/", roomRaw = {}, roomBuf = {}, roomDec = {}, roomLast = {}; let roomLog = [];
-function roomSize() { return mode === "tour" ? "smmll"[spot().vi] || "m" : "m"; } // Garage / Bar, Club / Theater, Arena
+function roomSize() { return "smmll"[hallNo()] || "m"; } // Garage / Bar, Club / Theater, Arena
 function prefetchRoom(k = roomSize()) { return roomRaw[k] || (roomRaw[k] = fetch(ROOM_BASE + k + ".mp3").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => { roomRaw[k] = null; return null; })); }
 function loadRoom(k = roomSize()) { if (!ctx) return prefetchRoom(k);
   return roomDec[k] || (roomDec[k] = prefetchRoom(k).then(b => b ? new Promise((ok, no) => ctx.decodeAudioData(b.slice(0), ok, no)) : null).then(b => { if (b) roomBuf[k] = b; else roomDec[k] = null; return !!b; }).catch(() => { roomDec[k] = null; return false; })); }
@@ -554,8 +556,8 @@ function finishCal(c) {
 // ---------- band layers (grow with the streak) ----------
 const LAYERS = ["Keys", "Bass", "Drums", "Choir", "Crowd"];
 // the crowd grows with the venue: a few friends in the Garage, a stadium in the Arena
-function crowdK() { return mode === "tour" ? [0.45, 0.75, 1, 1.35, 1.8][spot().vi] || 1 : 1; }
-function bigRoom() { return mode === "tour" && spot().vi >= 3; }
+function crowdK() { return [0.45, 0.75, 1, 1.35, 1.8][hallNo()] || 1; }
+function bigRoom() { return hallNo() >= 3; }
 function bandLevel() { return isHeadliner() ? 5 : Math.min(5, 1 + streak); } // Keys always; each hit in a row adds one
 function showBand(popIdx) { [...$("band").children].forEach((el, i) => { el.classList.toggle("on", i < bandLevel()); el.classList.remove("pop"); if (i === popIdx) { void el.offsetWidth; el.classList.add("pop"); } }); }
 function hat(t, out, vol = 0.05) { const s = ctx.createBufferSource(); s.buffer = noiseBuf(0.06); const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 7000; const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); s.connect(hp); hp.connect(g); g.connect(out); s.start(t); }
@@ -1220,13 +1222,19 @@ function openPay(from) {
   $("payPlans").innerHTML = plans.map(pl => '<button class="plan" data-p="' + pl.id + '" role="radio"><span class="pn">' + pl.n + '</span><span class="pp">' + pl.p + ' <small>' + pl.per + '</small></span><span class="ps">' + pl.s + "</span></button>").join("");
   $("payPlans").querySelectorAll(".plan").forEach(b => b.onclick = () => { payPlan = b.dataset.p; SIH.track("pay", "plan-" + ab + "-" + payPlan); payPick(); });
   $("payVenues").className = "venues row"; $("payVenues").innerHTML = "<li><b>" + TOUR.slice(1).map(v => v.n).join(" → ") + "</b></li>"; // one line, so the pass fits one screen
+  const mine = !!(ctx && best && best.voice && P[best.id].audio && AUD[P[best.id].audio.id]); $("btnPayHear").hidden = !mine; $("btnPayHear").textContent = "Hear yourself in the Arena ▸"; if (mine) prefetchRoom("l"); // your own best line of tonight, in the biggest room
   $("payDoor").hidden = true; payPick(); setG("pop", "Finale"); show("s-pay"); $("s-pay").scrollTop = 0;
   SIH.track("pay", "view-" + ab, { from }); SIH.track("funnel", "paywall-view");
 }
 function payPick() { const pl = PLANS[SIH.ab].find(x => x.id === payPlan) || PLANS[SIH.ab][0];
   $("payPlans").querySelectorAll(".plan").forEach(b => { const on = b.dataset.p === pl.id; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
   $("btnPayGo").textContent = pl.cta; }
-function closePay(how) { SIH.track("pay", how + "-" + SIH.ab); if (payBack === "s-sum") setG(best ? P[best.id].g : "pop", best ? P[best.id].t : null); else setG("pop"); payBack === "s-land" ? landing() : show(payBack); }
+// the tour pass sells with your own voice: your best line of tonight, played the way the Arena would answer it (long room, four echoes, the big crowd)
+let payHearT = 0;
+function hearArena() { if (!best || !best.voice || Date.now() < payHearT) return; payHearT = Date.now() + 7000; clearTimers(); grooveStop(); SIH.track("pay", "hear-arena-" + SIH.ab);
+  Promise.race([loadRoom("l"), new Promise(r => setTimeout(r, 1500))]).then(() => { if ($("s-pay").hidden) return; hallForce = 4; setHall(); try { playBestAudio(); } finally { hallForce = -1; } $("btnPayHear").textContent = "That's you in the Arena ▸"; }); }
+$("btnPayHear").onclick = hearArena;
+function closePay(how) { setHall(); SIH.track("pay", how + "-" + SIH.ab); if (payBack === "s-sum") setG(best ? P[best.id].g : "pop", best ? P[best.id].t : null); else setG("pop"); payBack === "s-land" ? landing() : show(payBack); }
 $("btnPayX").onclick = () => closePay("close"); $("lnkPayLater").onclick = () => closePay("later");
 $("btnPayGo").onclick = () => { SIH.track("pay", "tap-" + SIH.ab + "-" + payPlan, { plan: payPlan, from: payFrom }); SIH.track("funnel", "plan-tap"); $("payDoor").hidden = false; };
 $("btnDoorOk").onclick = () => closePay("door-ok");
@@ -1295,5 +1303,5 @@ if (TQ.has("daily")) { const l = document.querySelector("#s-land .lead"); if (l)
 landing();
 
 // test hook
-window.__sih = { claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
+window.__sih = { hearArena, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();

@@ -402,6 +402,8 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 .wecho div{opacity:0;overflow:hidden;animation:wechoE .5s cubic-bezier(.2,.8,.2,1) var(--d,0s) forwards}
 .wecho span{display:block;white-space:pre;transform-origin:0 0}
 @keyframes wechoE{0%{opacity:0;transform:translateY(-10px)}100%{opacity:var(--o,.4);transform:none}}
+@media (max-height:720px){.pay .d1{font-size:clamp(34px,11vw,44px)}.pay .payhear{padding-top:12px}.pay .plans{margin-top:14px}}
+.pay .payhear{width:auto;align-self:flex-start;text-align:left;padding:16px 0 2px;font-size:16px;font-weight:600;text-decoration:underline;text-underline-offset:4px;opacity:1}
 /* the Headliner: the room lights up */
 .play .glow{position:absolute;left:0;right:0;bottom:0;top:auto;height:34%;z-index:0;pointer-events:none;opacity:0;transition:opacity .6s}
 .play .glow.on{opacity:1}
@@ -521,6 +523,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <h2 class="disp d1">The Garage is yours.</h2>
     <p class="lead">Four more stages, whole choruses, a bigger crowd.</p>
     <ol class="venues" id="payVenues"></ol>
+    <button class="link payhear" id="btnPayHear" hidden>Hear yourself in the Arena ▸</button>
     <div class="plans" id="payPlans" role="radiogroup" aria-label="Plans"></div>
     <div class="grow" style="min-height:16px"></div>
     <button class="pill" id="btnPayGo">Start 7 days free</button>
