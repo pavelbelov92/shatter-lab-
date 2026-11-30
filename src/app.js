@@ -514,6 +514,7 @@ function onFrame(x) {
     if (DEBUG) dbg(fr.voiced ? "hear " + E.nameOf(fr.cents / 100) + " " + fr.f.toFixed(1) + "Hz conf " + fr.conf.toFixed(2) : "quiet/noise " + (20 * Math.log10(Math.max(r, 1e-5))).toFixed(0) + "dB gate " + (20 * Math.log10(seg.gate())).toFixed(0));
     if (state === "calRange") onCalFrame(t); else onListenFrame(t, fr);
   }
+  if (state === "warm") { const fr = seg.analyse(x, ctx.sampleRate); seg.push(fr, t, start); onWarmFrame(t, fr); }
   if (state === "chorusListen") { const fr = seg.analyse(x, ctx.sampleRate); seg.push(fr, t, start); if (DEBUG) dbg(fr.voiced ? "hear " + E.nameOf(fr.cents / 100) : "quiet"); if (ch && !ch.judged) voiceType(fr, ch.target); onChorusFrame(); }
 }
 
@@ -552,6 +553,42 @@ function finishCal(c) {
   const zone = comfy < 52 ? 0 : comfy < 62 ? 1 : 2; [...$("range").children].forEach((el, i) => el.classList.toggle("on", i === zone)); $("range").hidden = false;
   $("btnHumNext").hidden = false;
 }
+
+// warm-up: once a day, before the first set, for players who have already landed a line (the very first visit stays fast).
+// Hum and hold, slide up like a siren, slide back down. About 20 seconds, Skip any time. It also tells you early if the mic can't hear you.
+let warm = null;
+function needWarm() { return mode !== "daily" && !VS && !SONGQ && !TQ.has("daily") && !!SIH.ls("sih-landed") && SIH.ls("sih-warm") !== String(dayNo()); }
+const WARM = [
+  { h: "Hum one easy note. Hold it.", p: "Your voice wakes up first.", ring: "Hum" },
+  { h: "Now slide up slowly.", p: "Like a siren, low to high. Don't push.", ring: "Up" },
+  { h: "And slide back down.", p: "High to low, soft and smooth.", ring: "Down" }];
+function startWarm(then) {
+  SIH.ls("sih-warm", String(dayNo())); SIH.track("warm", "start");
+  warm = { then, step: -1, t0: 0, all: 0 }; show("s-hum"); clearTimers(); $("btnHumNext").hidden = true; $("range").hidden = true; $("btnWarmSkip").hidden = false;
+  $("humLbl").textContent = "Warm up · 20 s"; const r = $("humring"); r.classList.remove("on", "full"); r.style.setProperty("--p", "0%");
+  $("humH").textContent = "Stay quiet for a second."; $("humP").textContent = "Then a 20-second warm-up."; $("humtxt").textContent = "Shh…";
+  measureRoom(() => { seg = new E.Segmenter(); seg.noiseFloor = noiseFloor; warm.all = total / ctx.sampleRate; warmStep(0); }, 700);
+}
+function warmStep(i) { warm.step = i; warm.t0 = total / ctx.sampleRate; warm.lo = null; warm.hi = null; warm.held = 0; warm.hint = false; state = "warm";
+  const s = WARM[i]; $("humH").textContent = s.h; $("humP").textContent = s.p; $("humtxt").textContent = s.ring; $("humring").style.setProperty("--p", "0%"); $("humring").classList.remove("full"); }
+function onWarmFrame(t, fr) {
+  const w = warm, r = $("humring"); r.classList.toggle("on", !!fr.voiced); let p = 0;
+  const dt = w.lt ? Math.min(0.1, t - w.lt) : 0; w.lt = t;
+  if (w.step === 0) { if (fr.voiced) w.held += dt; p = Math.min(1, w.held / 1.1); } // about a second of humming
+  else if (fr.voiced) { const c = fr.cents; // the slide: how far the voice travelled in the asked direction from its lowest (or highest) point so far
+    if (w.step === 1) { if (w.lo === null || c < w.lo) { w.lo = c; w.hi = c; } if (c > w.hi) w.hi = c; p = Math.min(1, (w.hi - w.lo) / 600); }
+    else { if (w.hi === null || c > w.hi) { w.hi = c; w.lo = c; } if (c < w.lo) w.lo = c; p = Math.min(1, (w.hi - w.lo) / 600); } }
+  w.p = Math.max(w.p && w.step === w.ps ? w.p : 0, p); w.ps = w.step; r.style.setProperty("--p", (w.p * 100).toFixed(0) + "%");
+  if (w.p >= 1) { state = "warmGap"; r.classList.add("full"); SIH.track("warm", "step-" + (w.step + 1)); return later(() => w.step < 2 ? warmStep(w.step + 1) : warmDone(true), 450); }
+  if (!w.hint && t - w.t0 > 8) { w.hint = true; $("humP").textContent = fr.voiced || w.held ? "A little longer. Keep it smooth." : "Can't hear you yet. Hum louder, closer to the phone."; }
+  if (t - w.all > 30) warmDone(false); // never longer than half a minute
+}
+function warmDone(ok) { if (!warm) return; const then0 = warm.then, then = () => { $("humLbl").textContent = "Find your key"; then0(); }; warm = null; state = "ready"; $("btnWarmSkip").hidden = true;
+  SIH.track("warm", ok ? "done" : "timeout");
+  if (!ok) return then();
+  $("humring").classList.add("full"); $("humtxt").textContent = "Ready"; $("humH").textContent = "Voice awake."; $("humP").textContent = "Your first line is coming.";
+  later(then, 1100); }
+$("btnWarmSkip").onclick = () => { if (!warm) return; SIH.track("warm", "skip"); clearTimers(); const then = warm.then; warm = null; state = "ready"; $("btnWarmSkip").hidden = true; $("humLbl").textContent = "Find your key"; then(); };
 
 // ---------- band layers (grow with the streak) ----------
 const LAYERS = ["Keys", "Bass", "Drums", "Choir", "Crowd"];
@@ -793,6 +830,7 @@ function finishRound(j, cand) {
   logRows.push([curId(), { g: "gold", s: "landed", m: close ? "close" : "miss" }[kind], "tol" + tol(), "key " + E.nameOf(tonic), "sang " + notes.map(x => E.nameOf(x.cents / 100)).join(" "), "need " + target.map(c => E.nameOf(c / 100)).join(" "), "off " + (j.per ? j.per.map(p => Math.round(p.off)).join(",") : "-"), "streak " + streak].join(" | "));
   if (DEBUG) dbg(logRows[logRows.length - 1]);
   if (!againFlag || closeRetry) res[setI] = kind;
+  if (heard) recordEar(j, notes, target);
   SIH.track("result", { g: "gold", s: "landed", m: !heard ? "unheard" : close ? "close" : "miss" }[kind] + (closeRetry ? "-comeback" : ""));
   const wasQuick = quickRound; if (quickRound) { quickRound = false; SIH.track("first", "quick-" + (j.ok ? "landed" : heard ? "miss" : "unheard")); }
   if (wasQuick && !heard && !j.ok) { // the very first try and no voice came: not a miss. No scratch, no verdict: the line plays once more, whole, and the turn comes round again
@@ -942,6 +980,59 @@ function payoff(info) {
 }
 function api() { return { ctx, master, revSend, tonic, BEAT, pad, bass, bell, kick, crash, drums, choir, guide, scratch, crowd, room, crowdSings, backing, payoff, playVoice, voice: () => lastVoice, chordMidis }; }
 
+// ---------- your ear: real progress over days, one honest tip, a short warm-up ----------
+// Each judged line keeps how far your home note (the last one) was from the note, in cents (octave folded, capped).
+// Only the home note counts, so a long line and a one-word drop weigh the same, and stricter venues don't change the number:
+// the tolerance decides hit or miss, the distance is measured the same way everywhere.
+const EAR_CAP = 400;
+function earLoad() { let e = null; try { e = JSON.parse(SIH.ls("sih-ear") || "null"); } catch (x) {} return e && e.d ? e : { d: {}, r: [] }; }
+function earSave(e) { try { SIH.ls("sih-ear", JSON.stringify(e)); } catch (x) {} }
+function recordEar(j, notes, tg) {
+  if (!j || !j.per || !j.per.length || !notes || notes.length < tg.length) return;
+  const k = j.per.length - 1, off = Math.max(-EAR_CAP, Math.min(EAR_CAP, j.per[k].off)), err = Math.round(Math.abs(off));
+  const e = earLoad(), day = dayNo(); (e.d[day] = e.d[day] || []).push(err); if (e.d[day].length > 60) e.d[day].shift();
+  const days = Object.keys(e.d).map(Number).sort((a, b) => a - b); while (days.length > 21) delete e.d[days.shift()];
+  let st = 0; // 1 = the last step went the right way, -1 = the wrong way, 0 = one-note line
+  if (tg.length > 1) { const need = tg[k] - tg[k - 1], got = notes[k].cents - notes[k - 1].cents; if (Math.abs(need) >= 100) st = Math.sign(need) === Math.sign(got) && Math.abs(got) > 40 ? 1 : -1; }
+  e.r.push({ o: Math.round(off), ok: j.ok ? 1 : 0, p: Math.round(notes[k].cents - j.shift), st }); if (e.r.length > 30) e.r.shift();
+  earSave(e);
+}
+function med(a) { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+// days with at least 4 judged lines count. Your first two such days are the baseline; the last three after them are "now".
+function earTrend() {
+  const e = earLoad(), days = Object.keys(e.d).map(Number).sort((a, b) => a - b).filter(d => e.d[d].length >= 4), today = dayNo();
+  const bars = days.slice(-7).map(d => ({ d, v: med(e.d[d]) }));
+  if (days.length < 2) return { ready: false, n: days.length, bars, today: !!e.d[today] };
+  const base = days.slice(0, Math.min(2, days.length - 1)), now = days.slice(base.length).slice(-3);
+  const b = med(base.flatMap(d => e.d[d])), r = med(now.flatMap(d => e.d[d]));
+  return { ready: true, pct: Math.round((b - r) / Math.max(b, 20) * 100), b, r, bars, n: days.length };
+}
+// one tip, only when a mistake repeats. No tip beats a wrong tip.
+function earTip() {
+  const R = earLoad().r.slice(-24); if (R.length < 8) return null;
+  const S = R.filter(x => x.st); if (S.length >= 6) { const bad = S.filter(x => x.st < 0).length; if (bad >= 3 && bad / S.length >= 0.34) return { k: "step", t: "Before you sing, listen: does the last word go up or down from the one before?" }; }
+  const miss = R.filter(x => Math.abs(x.o) >= 40), m = miss.length ? miss.reduce((s, x) => s + x.o, 0) / miss.length : 0, same = miss.filter(x => Math.sign(x.o) === Math.sign(m)).length;
+  if (miss.length >= 6 && Math.abs(m) >= 35 && same / miss.length >= 0.7) return m < 0 ? { k: "low", t: "You often land a touch low. Aim a little higher than feels right." } : { k: "high", t: "You often land a touch high. Relax and aim a little lower." };
+  const mid = med(R.map(x => x.p)), hi = R.filter(x => x.p >= mid + 400), lo = R.filter(x => x.p <= mid - 400), rest = R.filter(x => x.p < mid + 400 && x.p > mid - 400);
+  const rate = a => a.filter(x => !x.ok).length / a.length, base = rest.length ? rate(rest) : 0;
+  if (hi.length >= 3 && rate(hi) - base >= 0.3) return { k: "hiword", t: "High words are your tricky spot. Breathe in before them and sing lighter, not louder." };
+  if (lo.length >= 3 && rate(lo) - base >= 0.3) return { k: "loword", t: "Low words are your tricky spot. Don't push. Let them come out quiet." };
+  return null;
+}
+function earBars(bars) { if (bars.length < 2) return ""; const w = bars.map(x => Math.max(0.12, Math.min(1, 1 - x.v / 260)));
+  return '<span class="earbars" aria-hidden="true">' + w.map((v, i) => '<i style="height:' + Math.round(6 + 22 * v) + 'px"' + (i === w.length - 1 ? ' class="now"' : "") + '></i>').join("") + "</span>"; }
+function earLine(t) { // one plain sentence, no music words
+  if (!t.ready) return t.n ? "Day " + t.n + " of 2. Play again tomorrow and you'll see your ear change." : "";
+  if (t.pct >= 8) return t.pct + "% closer to the note than on your first days.";
+  if (t.pct > -8) return "Steady. As close to the note as on your first days.";
+  return "A tougher night than usual. That happens. Your ear is still there.";
+}
+function earBlock() { const t = earTrend(), tip = earTip(), line = earLine(t), el = $("ear"); if (!el) return;
+  if (!line && !tip) { el.hidden = true; return; }
+  $("earLine").innerHTML = line ? earBars(t.bars) + "<span>" + line + "</span>" : ""; $("earLine").hidden = !line;
+  $("earTip").textContent = tip ? tip.t : ""; $("earTip").hidden = !tip; el.hidden = false;
+  if (t.ready) SIH.track("ear", t.pct >= 8 ? "closer" : t.pct > -8 ? "steady" : "tougher"); if (tip) SIH.track("tip", tip.k); }
+
 // ---------- summary + share ----------
 function summary() {
   const n = res.length, home = res.filter(r => r !== "m").length, gold = res.filter(r => r === "g").length;
@@ -957,6 +1048,7 @@ function summary() {
   $("best").hidden = !best; if (best) $("bestSub").textContent = P[best.id].t + " · " + (best.gold ? "gold" : "landed") + (best.streak >= 2 ? " · " + best.streak + " in a row" : "");
   setG(best ? P[best.id].g : "pop", best ? P[best.id].t : null);
   $("sumP").hidden = !(mode === "tour" && setNo === 0); // one warm sentence after the very first set; later the words say it
+  if ($("sumP").hidden) earBlock(); else $("ear").hidden = true; // after that: how your ear is doing over the days, and one tip when a mistake repeats
   show("s-sum"); finaleBtn(); $("btnClip").hidden = !(chClip || chRec || (best && P[best.id].audio && clipSupported())); $("btnClip").textContent = chClip || chRec ? "Chorus video" : "Make clip"; // a set with a chorus hands you the whole chorus as a video
   if (best && !replayed) { setBestMode(true); later(() => playBest(true), 600); }
   // what's next: the next set, the next venue, or (after the Garage) the tour pass
@@ -1100,6 +1192,8 @@ $("btnPlay").onclick = async () => {
   async function go() {
     if (!(await startMic())) return;
     if (!tonic) { tonic = 55; provisional = true; } // a guess; the first line is any-octave, and the key is set from how you sing it
+    if (needWarm()) return startWarm(playOn); playOn(); }
+  function playOn() {
     show("s-play"); setStage(""); $("cue").hidden = false; $("verdict").hidden = true; $("lyric").textContent = ""; $("syll").textContent = "Sound on. Get ready…"; $("tallytxt").textContent = "Starting";
     ["gpath", "ypath", "tpath"].forEach(i => setPath(i, "")); $("homedot").style.visibility = "hidden"; $("pafter").hidden = true; $("pnow").hidden = false; $("pstatus").textContent = "Don't sing yet";
     const needMore = setNo > 0 || SONGS.some(x => AH_MORE.some(h => h.id === x)); // night 2+ or a ?song= link to a newer song
@@ -1184,7 +1278,7 @@ function onChorusFrame() {
 function chorusJudge(timeUp) {
   if (!ch || ch.judged) return; ch.judged = true; state = "chorus";
   const cand = seg.notes.concat(seg.live() ? [seg.live()] : []), j = cand.length ? E.judge(cand, ch.target, 75) : { ok: false };
-  const kind = j.ok ? (j.gold ? "g" : "s") : "m"; ch.res[ch.k] = kind;
+  const kind = j.ok ? (j.gold ? "g" : "s") : "m"; ch.res[ch.k] = kind; if (j.per && cand.length >= ch.target.length) recordEar(j, cand.slice(-ch.target.length), ch.target);
   logRows.push([ch.id + "." + (ch.k + 1), { g: "gold", s: "landed", m: "miss" }[kind], "sang " + cand.slice(-ch.target.length).map(x => E.nameOf(x.cents / 100)).join(" "), "need " + ch.target.map(c => E.nameOf(c / 100)).join(" "), "off " + (j.per ? j.per.map(p => Math.round(p.off)).join(",") : "-")].join(" | "));
   if (DEBUG) dbg(logRows[logRows.length - 1]);
   ch.bus.gain.setTargetAtTime(1, ctx.currentTime, 0.08); chorusLights(ch.k); fillBoxes(j.ok);
@@ -1202,7 +1296,7 @@ function chorusEnd() {
   $("sumLbl").textContent = "Finale · " + ch.t; $("sumH").textContent = home + " of " + n + " home"; $("sumP").hidden = false;
   $("sumP").textContent = home === n ? "A whole chorus, every turn. That was a real performance." : home >= 2 ? "You traded lines with the singer and kept up." : "Choruses are harder. Your ear gets there with a few more nights.";
   $("biglights").className = "biglights"; $("biglights").innerHTML = r.map(x => '<i class="' + x + '" style="background:' + (x === "m" ? "transparent" : "var(--on)") + ';color:' + (x === "m" ? "var(--on)" : "var(--g)") + '">' + { g: "GOLD", s: "HOME", m: "MISS" }[x] + "</i>").join("");
-  $("best").hidden = true; $("btnFinale").hidden = true; show("s-sum");
+  $("best").hidden = true; $("btnFinale").hidden = true; $("ear").hidden = true; show("s-sum");
 }
 function finaleFor() { return CH.find(c => SONGQ && (slug(c.f.replace(/^\d+-/, "")) === SONGQ || slug(c.t) === SONGQ)) || CH[setNo % CH.length]; }
 function finaleBtn() { const b = $("btnFinale"); if (b) b.hidden = true; } // choruses are now the Headliner of a set; ?song=lights-up still opens one alone
@@ -1339,7 +1433,7 @@ function dailyRun(mark) { // days in a row you played the Daily Drop (playing co
   let r = null; try { r = JSON.parse(SIH.ls("sih-drun") || "null"); } catch (e) {} r = r && r.n ? r : { last: 0, n: 0 }; const day = dayNo();
   if (mark && r.last !== day) { r = { last: day, n: r.last === day - 1 ? r.n + 1 : 1 }; SIH.ls("sih-drun", JSON.stringify(r)); if (r.n >= 2) SIH.track("daily", "run-" + Math.min(r.n, 7)); }
   return r.last === day || r.last === day - 1 ? r.n : 0; }
-function landing() { const d = dailyState(), p = spot(); $("playTxt").textContent = setNo > 0 || SIH.ls("sih-landed") ? "Play · " + TOUR[p.vi].n + (TOUR[p.vi].sets.length > 1 ? " " + (p.si + 1) : "") : "Play"; $("btnDaily").textContent = d.done ? "Today's Drop #" + d.day + " · " + d.tries.map(k => SQ[k]).join("") : "Today's Drop #" + d.day; setG("pop"); show("s-land"); homeView(); }
+function landing() { const d = dailyState(), p = spot(); try { const t = earTrend(); $("earHome").hidden = !(t.ready && t.pct >= 8); if (t.ready && t.pct >= 8) $("earHome").textContent = "Your ear: " + t.pct + "% closer to the note"; } catch (e) {} $("playTxt").textContent = setNo > 0 || SIH.ls("sih-landed") ? "Play · " + TOUR[p.vi].n + (TOUR[p.vi].sets.length > 1 ? " " + (p.si + 1) : "") : "Play"; $("btnDaily").textContent = d.done ? "Today's Drop #" + d.day + " · " + d.tries.map(k => SQ[k]).join("") : "Today's Drop #" + d.day; setG("pop"); show("s-land"); homeView(); }
 async function loadOne(id) { const h = AH.find(x => x.id === id); if (!h || AUD[id]) return !!AUD[id];
   try { const dec = b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no));
     const [bk, vo] = await Promise.all(["backing", "vocal"].map(k => fetch(AUDIO_BASE + h.f + "-" + k + ".mp3").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(dec)));
@@ -1510,5 +1604,5 @@ $("btnCoverX").onclick = () => { $("cover").hidden = true; };
 landing();
 
 // test hook
-window.__sih = { hearArena, openEnd, venue: setVenue, home: homeView, wallAdd, rare: rr => { const R = RARE.find(x => x.k === rr) || RARE[0]; $("rareT").textContent = R.t; $("rareS").textContent = R.s; $("rareC").innerHTML = "<span>Neon Mile</span><small>Rare poster<br>Garage · " + posterDate() + "</small>"; $("rare").classList.add("on"); }, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
+window.__sih = { ear: { trend: earTrend, tip: earTip, day: dayNo, landing, warm: () => warm && warm.step, sum: () => { clearTimers(); res = ["s", "m", "g", "s", "s"]; best = null; setNo = Math.max(setNo, 1); summary(); } }, hearArena, openEnd, venue: setVenue, home: homeView, wallAdd, rare: rr => { const R = RARE.find(x => x.k === rr) || RARE[0]; $("rareT").textContent = R.t; $("rareS").textContent = R.s; $("rareC").innerHTML = "<span>Neon Mile</span><small>Rare poster<br>Garage · " + posterDate() + "</small>"; $("rare").classList.add("on"); }, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();
