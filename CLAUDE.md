@@ -69,7 +69,7 @@ How each feature works (localStorage keys, events, test links): see `README.md`.
 3. Buy domain (e.g. singithome.app; none bought), Apple developer account ($99/yr).
 
 **App Store blockers (gap audit 30.11, none built):**
-1. No native iOS app (web only). Needs a wrapper (likely Capacitor) + StoreKit.
+1. The first iPhone build is in `ios/SingItHome.xcodeproj`. A Swift host runs the shared game locally in WKWebView with bundled songs and fonts. See `ios/README.md` for simulator and device testing. The development build was signed and installed on an iPhone 13. Live singing and speaker timing still require a player check. TestFlight and StoreKit are pending.
 2. Real in-app purchases (likely RevenueCat), Restore Purchases, trial reminder, subscription terms on paywall.
 3. Privacy Policy, Terms/EULA, Support page/email, App Privacy labels, 13+ age decision.
 4. Progress lives only in localStorage (Safari can wipe it): need iCloud/account sync, reset / delete my data.
