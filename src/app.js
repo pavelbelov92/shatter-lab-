@@ -617,7 +617,7 @@ const EARLY = 0.15; // the singer stops this much before your beat, so the speak
 let roundDropT = 0, closeRetry = false, encoreCount = 0, goldsEver = 0, best = null, track = [], provisional = false;
 try { encoreCount = +(SIH.ls("sih-encores") || 0); goldsEver = +(SIH.ls("sih-golds") || 0); } catch (e) {}
 function startSet() { mode = "tour"; setNo = Math.min(setNo, FLAT.length - 1); if (!unlocked(spot().vi)) setNo = 0; // a locked venue sends you back to the Garage
-  setList = pickSet(); setI = 0; res = []; streak = 0; missRow = 0; best = null; chClip = null; loadRoom(); setHall(); glow(false); SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
+  setList = pickSet(); setI = 0; res = []; streak = 0; missRow = 0; best = null; chClip = null; loadRoom(); setHall(); glow(false); setVenue(venueOf().id); nightsMark(); tonightFans = 0; rareThisSet = false; wallTok++; SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
   if (setNo === 0) return startRound(false);
   const p = spot(), V = venueOf(); setG(P[setList[0]] ? P[setList[0]].g : "pop", P[setList[0]] ? P[setList[0]].t : null); setStage(""); $("cue").hidden = true; $("verdict").hidden = true; $("pafter").hidden = true; $("pnow").hidden = true; lights(false);
   $("band").hidden = true; $("ptitle").textContent = P[setList[0]] ? P[setList[0]].t : ""; $("psub").textContent = V.n; // the first song's name, not a leftover
@@ -707,7 +707,7 @@ function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one wor
 function lightWord(i) { [...$("lyric").querySelectorAll(".w")].forEach((el, k) => el.classList.toggle("on", k <= i)); }
 function beatVars() { const st = $("s-play").style, T = phrase && phrase.audio && AUD[phrase.audio.id] ? grooveFor(phrase.audio).T : BEAT; // after a hit the word rocks on the beat, a little harder with every hit in a row
   st.setProperty("--beat", T.toFixed(3) + "s"); st.setProperty("--bk", (1.018 + 0.008 * Math.min(4, streak)).toFixed(3)); }
-function fillBoxes(on) { vType = 0; if ($("vmeter")) $("vmeter").style.transform = "scaleX(0)"; $("lyric").querySelectorAll(".box").forEach(b => { if (!b.classList.contains("multi")) b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
+function fillBoxes(on) { vType = 0; unlean(); $("s-play").style.setProperty("--lit", on ? 1 : 0.5); if ($("vmeter")) $("vmeter").style.transform = "scaleX(0)"; $("lyric").querySelectorAll(".box").forEach(b => { if (!b.classList.contains("multi")) b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
 function slotKind() { if (mode === "daily") return "Daily Drop"; if (isHeadliner()) return "Headliner"; const S = spot().S, id = curId(); return id === S.line ? "Line" : "Quick drop"; }
 function startRound(again) {
   const cid = curId();
@@ -788,12 +788,13 @@ function startListen() {
 // Elastic: the word you sing gets heavier and wider as your voice settles on the note (presentation only; judging is untouched)
 let vType = 0;
 function voiceType(fr, tgs) {
-  let v = 0; tgs = tgs || target;
-  if (fr && fr.voiced && tgs && tgs.length) { const tg = tgs[Math.min(tgs.length - 1, seg.notes.length)], d = ((((fr.cents - tg) % 1200) + 1800) % 1200) - 600; v = 0.35 + 0.65 * Math.max(0, 1 - Math.abs(d) / 300); }
+  let v = 0, dd = null; tgs = tgs || target;
+  if (fr && fr.voiced && tgs && tgs.length) { const tg = tgs[Math.min(tgs.length - 1, seg.notes.length)], d = ((((fr.cents - tg) % 1200) + 1800) % 1200) - 600; dd = d; v = 0.35 + 0.65 * Math.max(0, 1 - Math.abs(d) / 300); }
+  leanWord(dd);
   vType += (v - vType) * (v > vType ? 0.22 : 0.06);
   const w = Math.round(220 + 780 * vType), wd = Math.round(30 + 121 * vType);
   $("lyric").querySelectorAll(".box").forEach(b => { b.style.fontVariationSettings = '"wght" ' + w + ', "wdth" ' + wd + ', "opsz" 144'; });
-  const vm = $("vmeter"); if (vm) vm.style.transform = "scaleX(" + vType.toFixed(3) + ")";
+  const vm = $("vmeter"); if (vm) vm.style.transform = "scaleX(" + vType.toFixed(3) + ")"; $("s-play").style.setProperty("--lit", vType.toFixed(3));
 }
 function onListenFrame(t, fr) {
   const n = target.length, closed = seg.notes, live = seg.live(), el = t - listenT0;
@@ -851,6 +852,7 @@ function finishRound(j, cand) {
     const encore = isHeadliner() && (j.gold || curSet().every((_, k) => k === setI || (res[k] && res[k] !== "m"))); // earned: a gold Headliner or a perfect set
     const info = { gold: j.gold, streak, level: bandLevel(), phrase, judge: j, t: tHit, encore, onBeat: !!phrase.audio, sungMidi: target[target.length - 1] / 100 + j.shift / 100 };
     FX.hit(api(), info);
+    const fg = addFans(fansFor(j.gold, streak, isHeadliner())), rr = rollRare(info), rareMs = rr ? showRare(rr, tHit) : 0;
     const score = (j.gold ? 3 : 2) + streak + (isHeadliner() ? 2 : 0);
     if (!best || score >= best.score) best = { score, id: curId(), voice: lastVoice, gold: j.gold, level: bandLevel(), streak, per: j.per.map(p => p.off), shift: j.shift };
     atAudio(tHit, () => {
@@ -866,8 +868,9 @@ function finishRound(j, cand) {
       else if (streak >= 2) { $("vstreak").hidden = false; $("vstreak").textContent = streak + " in a row"; }
       showBand(joined);
       $("btnHear").textContent = "Hear my take"; $("pafter").hidden = false;
-      if (mode !== "daily" && $("vs").hidden) { const h = phrase.audio, tail = h ? (h.dur - h.tg[0][2]) * 1000 : 2600; autoNext(encore ? 5600 : Math.min(4800, Math.max(2600, tail + 400))); }
+      if (mode !== "daily" && $("vs").hidden) { const h = phrase.audio, tail = h ? (h.dur - h.tg[0][2]) * 1000 : 2600; autoNext((encore ? 5600 : Math.min(4800, Math.max(2600, tail + 400))) + rareMs); }
       wordEcho();
+      requestAnimationFrame(() => requestAnimationFrame(() => shatter([...$("vlyr").querySelectorAll(".box")].pop()))); later(() => fanPop(fg), 420);
     });
     if (encore) { encoreCount++; SIH.ls("sih-encores", encoreCount); SIH.track("encore", "shown"); atAudio(tHit + 2.6, () => { $("stamp").className = "stamp on"; $("vp").textContent = j.gold ? "Gold on the headliner. The room wants more." : "Five for five. One more, just for you."; }); }
     if (streak >= 2) FX.streak(api(), { n: streak });
@@ -881,7 +884,7 @@ function finishRound(j, cand) {
   if (close) {
     setStage("close"); showBand(-1);
     const off = j.worst.off;
-    $("vt").textContent = "So close"; $("vp").textContent = "Just a hair " + (off > 0 ? "high" : "low") + ". One more go, right now." + (keep ? " Your streak waits." : "");
+    $("vlyr").style.setProperty("--mt", (off > 0 ? -3 : 3) + "deg"); $("vt").textContent = "So close"; $("vp").textContent = "Just a hair " + (off > 0 ? "high" : "low") + ". One more go, right now." + (keep ? " Your streak waits." : "");
     $("btnHear").hidden = true; $("btnMoveOn").hidden = false; $("btnNext").textContent = "Try again now"; $("btnNext").dataset.mode = "close";
     SIH.track("round", "close");
     room("ooh", ctx.currentTime + 0.25, 0.4 * (0.7 + 0.3 * crowdK())); // so close: the room feels it with you
@@ -902,6 +905,8 @@ function finishRound(j, cand) {
   let txt = target.length > 1 ? ["The first", "The second", "The third"][w.i] + " note was " + amt + dir + ". " + fix : (amt ? amt[0].toUpperCase() + amt.slice(1) + dir : dir[0].toUpperCase() + dir.slice(1)) + ". " + fix;
   if (target.length > 1 && w.i > 0) { const need = target[w.i] - target[w.i - 1], got = notes[w.i].cents - notes[w.i - 1].cents; if (Math.sign(need) !== Math.sign(got) && Math.abs(got) > 50) txt = "That step goes " + (need > 0 ? "up" : "down") + ", you went " + (got > 0 ? "up" : "down") + "."; }
   $("vt").textContent = "Not quite"; $("vp").textContent = txt;
+  $("vlyr").style.setProperty("--mt", ((off > 0 ? -1 : 1) * Math.min(10, 3 + a / 60)).toFixed(1) + "deg"); // the word shows where you were: tipped up when high, sagging when low
+  $("vt").textContent = (off > 0 ? "↓ " : "↑ ") + (target.length > 1 ? "Not quite" : (a < 150 ? "A bit " : a < 350 ? "" : "Way ") + (a >= 150 && a < 350 ? (off > 0 ? "Lower" : "Higher") : (off > 0 ? "lower" : "higher")));
   $("btnNext").textContent = "Try again"; $("btnNext").dataset.mode = "again"; $("btnAgain").hidden = true; $("btnMoveOn").hidden = false; // the retry comes first, no shame
   hands();
   if (!phrase.audio) later(hearDiff, 700); // AI songs: the beat keeps going instead; "Hear the difference" is one tap away
@@ -1035,6 +1040,7 @@ function summary() {
   SIH.track("set", "done-" + home + "of" + n, { venue: V.id, set: p.si + 1 });
   $("sumLbl").textContent = (V.sets.length > 1 ? V.n + " · Set " + (p.si + 1) + " of " + V.sets.length : V.n) + " · " + posterDate(); $("bandName").value = bandName(); fitBand();
   $("sumH").textContent = home + " of " + n + " home";
+  wallFromSet(); $("sumFans").hidden = mode !== "tour" || !tonightFans; $("sumFans").textContent = "+" + fmt(tonightFans) + " fans this set · " + fmt(fansAll()) + " total";
   $("sumP").textContent = home === n ? "Every line. With no singer to lean on." : home >= 3 ? (gold ? gold + " of them gold. Your ear is better than you think." : "Your ear is better than you think.") : "The first set is the hardest. Your ear warms up fast.";
   $("sumLive").textContent = mode === "tour" ? "Live at the" : "Live"; $("sumVenue").textContent = mode === "tour" ? V.n : "Tonight"; // the venue is the hero: you played a gig there
   $("biglights").className = "biglights marks"; $("biglights").setAttribute("aria-label", home + " of " + n + " home"); $("biglights").innerHTML = res.map(r => '<i class="' + r + '" title="' + { g: "Gold", s: "Home", m: "Miss" }[r] + '"></i>').join(""); // one stroke per line: fat = gold, thin = miss
@@ -1278,7 +1284,7 @@ function chorusJudge(timeUp) {
   ch.bus.gain.setTargetAtTime(1, ctx.currentTime, 0.08); chorusLights(ch.k); fillBoxes(j.ok);
   $("tallytxt").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Missed it"; $("pstatus").classList.remove("cdn"); $("pstatus").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Keep going";
   $("syll").textContent = j.ok ? (ch.k === ch.d.length - 1 ? (ch.d[ch.k][1].includes(" ") ? "You finished the song." : "Now the singer brings it home with you.") : "The singer takes it back. Get ready.") : "Shake it off. The next one is coming.";
-  if (j.ok) { setStage("hit"); crash(ctx.currentTime + 0.02, master, 0.08); const nh = ch.res.filter(r => r !== "m").length; if (!room(nh >= 3 ? "whistle" : "cheer", ctx.currentTime + 0.05, roomVol(nh + 1), { max: 1.8 })) crowd(ctx.currentTime + 0.05, 1.6, (0.03 + 0.01 * nh) * crowdK()); if (navigator.vibrate) try { navigator.vibrate([18, 40, 120]); } catch (e) {} }
+  if (j.ok) { setStage("hit"); crash(ctx.currentTime + 0.02, master, 0.08); const nh = ch.res.filter(r => r !== "m").length; if (!room(nh >= 3 ? "whistle" : "cheer", ctx.currentTime + 0.05, roomVol(nh + 1), { max: 1.8 })) crowd(ctx.currentTime + 0.05, 1.6, (0.03 + 0.01 * nh) * crowdK()); if (navigator.vibrate) try { navigator.vibrate([18, 40, 120]); } catch (e) {} const fg = addFans(fansFor(j.gold, nh, false)); requestAnimationFrame(() => shatter([...$("lyric").querySelectorAll(".box")].pop(), true)); fanPop(fg); }
   else setStage("miss");
   later(() => { if (state === "chorus" && ch.k < ch.d.length - 1) { setStage(""); chorusLyric(ch.k + 1); fillBoxes(false); lightWord(-1); $("tallytxt").textContent = "Finale"; $("pstatus").textContent = "Don't sing yet"; } }, 1300);
 }
@@ -1427,7 +1433,7 @@ function dailyRun(mark) { // days in a row you played the Daily Drop (playing co
   let r = null; try { r = JSON.parse(SIH.ls("sih-drun") || "null"); } catch (e) {} r = r && r.n ? r : { last: 0, n: 0 }; const day = dayNo();
   if (mark && r.last !== day) { r = { last: day, n: r.last === day - 1 ? r.n + 1 : 1 }; SIH.ls("sih-drun", JSON.stringify(r)); if (r.n >= 2) SIH.track("daily", "run-" + Math.min(r.n, 7)); }
   return r.last === day || r.last === day - 1 ? r.n : 0; }
-function landing() { const d = dailyState(), p = spot(); try { const t = earTrend(); $("earHome").hidden = !(t.ready && t.pct >= 8); if (t.ready && t.pct >= 8) $("earHome").textContent = "Your ear: " + t.pct + "% closer to the note"; } catch (e) {} $("playTxt").textContent = setNo > 0 || SIH.ls("sih-landed") ? "Play · " + TOUR[p.vi].n + (TOUR[p.vi].sets.length > 1 ? " " + (p.si + 1) : "") : "Play"; $("btnDaily").textContent = d.done ? "Today's Drop #" + d.day + " · " + d.tries.map(k => SQ[k]).join("") : "Today's Drop #" + d.day; setG("pop"); show("s-land"); }
+function landing() { const d = dailyState(), p = spot(); try { const t = earTrend(); $("earHome").hidden = !(t.ready && t.pct >= 8); if (t.ready && t.pct >= 8) $("earHome").textContent = "Your ear: " + t.pct + "% closer to the note"; } catch (e) {} $("playTxt").textContent = setNo > 0 || SIH.ls("sih-landed") ? "Play · " + TOUR[p.vi].n + (TOUR[p.vi].sets.length > 1 ? " " + (p.si + 1) : "") : "Play"; $("btnDaily").textContent = d.done ? "Today's Drop #" + d.day + " · " + d.tries.map(k => SQ[k]).join("") : "Today's Drop #" + d.day; setG("pop"); show("s-land"); homeView(); }
 async function loadOne(id) { const h = AH.find(x => x.id === id); if (!h || AUD[id]) return !!AUD[id];
   try { const dec = b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no));
     const [bk, vo] = await Promise.all(["backing", "vocal"].map(k => fetch(AUDIO_BASE + h.f + "-" + k + ".mp3").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(dec)));
@@ -1441,12 +1447,12 @@ async function startDaily() {
   $("syll").textContent = "Sound on. Today's line is loading…"; $("tallytxt").textContent = "Daily Drop #" + d.day; $("lights").innerHTML = ""; $("roundno").textContent = "";
   measureRoom(async () => { const ok = await loadOne(dailyId()); state = "ready";
     if (!ok) { $("syll").textContent = "Couldn't load today's line. Check your connection and try again."; return later(landing, 2500); }
-    mode = "daily"; setList = [dailyId()]; setI = 0; res = []; streak = 0; missRow = 0; best = null; loadRoom(); setHall(); glow(false); SIH.track("daily", "start", { day: d.day }); startRound(false); }, 500);
+    mode = "daily"; setVenue(""); nightsMark(); tonightFans = 0; setList = [dailyId()]; setI = 0; res = []; streak = 0; missRow = 0; best = null; loadRoom(); setHall(); glow(false); SIH.track("daily", "start", { day: d.day }); startRound(false); }, 500);
 }
 function dailyAfter(kind, heard) { // called after every try in daily mode
   const d = dailyState(); if (d.done) return; if (heard) d.tries.push(kind === "c" ? "m" : kind);
   const won = kind === "g" || kind === "s", over = won || d.tries.length >= 3; d.done = over; saveDaily(d);
-  if (over) { dailyRun(true); SIH.track("daily", won ? "got" : "miss", { day: d.day, tries: d.tries.length, gold: kind === "g" });
+  if (over) { dailyRun(true); if (won) { const dp = P[dailyId()]; wallAdd({ t: dp.t, v: "Daily #" + d.day, c: colOf(dp.g, dp.t).c, g: kind === "g" ? 1 : 0 }); } SIH.track("daily", won ? "got" : "miss", { day: d.day, tries: d.tries.length, gold: kind === "g" });
     $("btnNext").textContent = "See today's result"; $("btnNext").dataset.mode = "daily"; $("btnMoveOn").hidden = true; $("btnAgain").hidden = true; return; }
   const left = 3 - d.tries.length; if (heard) $("vp").textContent += " " + left + (left === 1 ? " try" : " tries") + " left today.";
   $("btnMoveOn").hidden = false;
@@ -1464,7 +1470,7 @@ async function showDaily() {
   $("dTries").innerHTML = [0, 1, 2].map(i => '<i class="' + (d.tries[i] || "") + '"></i>').join("");
   $("dP").textContent = won ? (d.tries.length === 1 ? "First try." : "On try " + d.tries.length + " of 3.") : (d.tries.length >= 3 ? "Three tries, no luck. " : "") + "Tomorrow's line is a new one.";
   if (run >= 2) $("dP").textContent += " " + run + " days in a row.";
-  $("dStat").textContent = "Counting today's players…"; d.stat = null;
+  $("dStat").textContent = "Counting today's players…"; d.stat = null; tmrwCard($("dTmrw"));
   const st = await SIH.rpc("daily_stats", { p_day: d.day }); dailyStat = st;
   $("dStat").textContent = !st ? "" : !st.players ? "You're the first to finish today's line." : st.players < 10 ? st.got + " of " + st.players + " players got it so far today." : Math.round(100 * st.got / st.players) + "% got it today.";
 }
@@ -1477,8 +1483,126 @@ $("btnDShare").onclick = () => { const d = dailyState(), last = d.tries[d.tries.
 $("btnDTour").onclick = () => { mode = "tour"; if (ctx) { SIH.track("play", "from-daily"); return startSet(); } $("btnPlay").click(); };
 $("lnkDBack").onclick = e => { e.preventDefault(); landing(); };
 if (TQ.has("daily")) { const l = document.querySelector("#s-land .lead"); if (l) l.textContent = "Today's line is the same for everyone. Three tries to sing the last word home. Free, every day."; }
+// ---------- 30.11: every venue its own world, the hit bursts, the word leans with your voice ----------
+const REDUCED = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
+function setVenue(v) { // garage | bar | club | theater | arena, or "" for the Daily Drop (the plain look)
+  const ph = $("phone"); if (ph.dataset.v === v) return; ph.dataset.v = v; const d = $("vdeco"); d.textContent = ""; if (!v) return;
+  const add = (cls, css) => { const e = document.createElement("i"); e.className = cls; e.style.cssText = css; d.appendChild(e); return e; };
+  if (v === "garage") { add("tape", "top:22%;left:-14px;transform:rotate(-14deg)"); add("tape", "top:58%;right:-10px;transform:rotate(9deg)"); add("ht", "right:-90px;bottom:16%"); }
+  if (v === "club") [["-26deg", "-8deg", "#3dff8b"], ["14deg", "30deg", "var(--g)"], ["-4deg", "12deg", "#ff0060"]].forEach(([a0, a1, c], i) => add("laser", "--a0:" + a0 + ";--a1:" + a1 + ";--lc:" + c + ";animation-delay:" + (-i * 0.4) + "s"));
+  if (v === "arena") { for (let i = 0; i < 46; i++) add("ph", "left:" + (Math.random() * 100).toFixed(1) + "%;bottom:" + (30 + Math.random() * 120).toFixed(0) + "px;opacity:" + (0.35 + Math.random() * 0.65).toFixed(2) + ";--d:" + (Math.random() * 2).toFixed(2) + "s;--w:" + (1.8 + Math.random() * 1.6).toFixed(2) + "s"); add("crowd", ""); }
+}
+function venueKey() { return mode === "tour" ? TOUR[spot().vi].id : ""; }
+// the hit: a white flash on the downbeat, the word breaks into letters that fly out with a shock ring and land back in place
+function shatter(box, light) {
+  if (!box || !box.offsetWidth || REDUCED()) return; const S = $("s-play"), layer = $("burst"); layer.textContent = "";
+  const anim = box.style.animation; box.style.animation = "none"; const r = box.getBoundingClientRect(), sr = S.getBoundingClientRect(), cs = getComputedStyle(box), sy = parseFloat(box.style.getPropertyValue("--sy")) || 1; box.style.animation = anim;
+  if (!light) { const f = document.createElement("i"); f.className = "bflash"; layer.appendChild(f); }
+  const cx = r.left - sr.left + r.width / 2, cy = r.top - sr.top + r.height / 2;
+  [0, 0.14].forEach((d, i) => { const g = document.createElement("b"); g.className = "bring"; g.style.left = cx + "px"; g.style.top = cy + "px"; g.style.setProperty("--d", d + "s"); g.style.setProperty("--k", light ? 9 : i ? 11 : 18); layer.appendChild(g); });
+  const w = document.createElement("div"); w.className = "bletters";
+  w.style.cssText = "left:" + (r.left - sr.left) + "px;top:" + (r.top - sr.top) + "px;width:" + Math.ceil(r.width + 4) + "px;font-size:" + cs.fontSize + ";font-family:" + cs.fontFamily + ";font-variation-settings:" + cs.fontVariationSettings + ";line-height:" + cs.lineHeight + ";letter-spacing:" + cs.letterSpacing + ";color:" + cs.color + ";text-shadow:" + cs.textShadow + ";transform:scaleY(" + sy + ")";
+  const txt = box.textContent, n = txt.replace(/\s/g, "").length, pick = Math.floor(Math.random() * n); let k = 0;
+  [...txt].forEach(ch => { if (/\s/.test(ch)) { w.appendChild(document.createTextNode(ch)); return; } const s = document.createElement("span"); s.textContent = ch;
+    const a = (k / Math.max(1, n - 1) - 0.5) * 2, F = light ? 0.45 : 1; // letters on the left fly left, on the right fly right, all a little up
+    s.style.setProperty("--tx", Math.round((a * 120 + (Math.random() - 0.5) * 80) * F) + "px"); s.style.setProperty("--ty", Math.round((-60 - Math.random() * 160 + Math.abs(a) * 40) * F / sy) + "px");
+    s.style.setProperty("--r", Math.round((Math.random() - 0.5) * 70 * F) + "deg"); s.style.setProperty("--s", (0.8 + Math.random() * 0.5).toFixed(2));
+    if (k === pick && !light) s.style.color = "#ffe600"; k++; w.appendChild(s); });
+  layer.appendChild(w); const host = box.closest(".lyr"); host && host.classList.add("bhide");
+  later(() => { host && host.classList.remove("bhide"); w.remove(); }, 740); later(() => { if (layer.contains(w) || !layer.querySelector(".bletters")) layer.textContent = ""; }, 1000);
+}
+// the word leans with your voice while you sing: sharp tips it up, flat lets it sag. You see where to go without a word of theory
+let tiltNow = 0;
+function leanWord(d) { const L = $("lyric"); if (!L) return; const want = d === null ? 0 : Math.max(-1, Math.min(1, d / 260)) * -8; tiltNow += (want - tiltNow) * (d === null ? 0.08 : 0.25);
+  L.style.setProperty("--tilt", tiltNow.toFixed(2) + "deg"); L.style.setProperty("--lift", (tiltNow * 1.5).toFixed(1) + "px"); }
+function unlean() { tiltNow = 0; ["lyric", "vlyr"].forEach(id => { const e = $(id); if (e) { e.style.removeProperty("--tilt"); e.style.removeProperty("--lift"); e.style.removeProperty("--mt"); } }); }
+
+// ---------- fans: every hit brings people. The number only grows ----------
+let tonightFans = 0;
+function fansAll() { return +(SIH.ls("sih-fans") || 0) || 0; }
+function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
+function addFans(n) { n = Math.max(0, Math.round(n)); SIH.ls("sih-fans", fansAll() + n); tonightFans += n; return n; }
+function fansFor(gold, st, head) { const vi = mode === "tour" ? spot().vi : 0, K = [1, 2, 4, 7, 12][vi] || 1; return (gold ? 32 : 20) * K * (1 + 0.25 * Math.min(6, Math.max(0, st - 1))) * (head ? 2 : 1) * (mode === "daily" ? 3 : 1); }
+function fanPop(n, extra) { const el = $("fanpop"); if (!el || !n) return; el.innerHTML = "+" + fmt(n) + " fans<small>" + (extra || fmt(fansAll()) + " total") + "</small>"; el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); }
+
+// ---------- rare surprises: now and then a hit turns into a moment you didn't see coming ----------
+const RARE = [
+  { k: "surf", t: "Crowd surf!", s: "They carried you to the back of the room and back." },
+  { k: "mic", t: "Golden mic", s: "The sound guy kept this take. It's yours." },
+  { k: "lighters", t: "Lighters up", s: "The whole room held a light up for that one." },
+  { k: "name", t: "They know your name", s: "The front row is shouting it." }];
+let rareThisSet = false;
+function rollRare(info) { if (mode !== "tour" || rareThisSet) return null;
+  const ever = +(SIH.ls("sih-rares") || 0), p = spot(); if (p.vi === 0 && p.si === 0 && setI < 3) return null; // never in the first minutes: the first set teaches the game
+  const force = !ever && setNo >= 1 && isHeadliner(); if (!force && Math.random() > 1 / 11) return null;
+  const pool = RARE.filter(r => r.k !== "name" || bandName()); return pool[Math.floor(Math.random() * pool.length)]; }
+function showRare(rr, t) { rareThisSet = true; SIH.ls("sih-rares", (+(SIH.ls("sih-rares") || 0) || 0) + 1); SIH.track("rare", rr.k);
+  const bonus = addFans(fansFor(true, 3, true) * 2), title = P[curId()] ? P[curId()].t : "Tonight";
+  wallAdd({ t: rr.t, v: TOUR[spot().vi].n, c: "#ffe600", r: 1 });
+  atAudio(t + 0.9, () => { const R = $("rare"); $("rareT").textContent = rr.t; $("rareS").textContent = rr.k === "name" ? "The front row is shouting “" + bandName() + "”." : rr.s;
+    $("rareC").innerHTML = ""; const b = document.createElement("span"); b.textContent = title; const sm = document.createElement("small"); sm.innerHTML = "Rare poster<br>" + TOUR[spot().vi].n + " · " + posterDate() + "<br>+" + fmt(bonus) + " fans"; $("rareC").append(b, sm);
+    R.classList.add("on"); if (!room("roar", ctx.currentTime + 0.05, 0.75, { max: 2.6 })) crowd(ctx.currentTime + 0.05, 2.4, 0.08); if (navigator.vibrate) try { navigator.vibrate([30, 60, 30, 60, 200]); } catch (e) {}
+    later(() => R.classList.remove("on"), 2300); });
+  return 2400; }
+$("rare").onclick = () => $("rare").classList.remove("on");
+
+// ---------- the wall: one poster for every set you play, gold ones are earned, rare ones are luck ----------
+function wall() { try { return JSON.parse(SIH.ls("sih-wall") || "[]") || []; } catch (e) { return []; } }
+let wallNew = 0;
+function wallAdd(o) { const L = wall(); L.push(Object.assign({ d: posterDate() }, o)); SIH.ls("sih-wall", JSON.stringify(L.slice(-80))); wallNew++; }
+let wallTok = 0, wallDone = -1;
+function wallFromSet() { if (wallDone === wallTok || mode !== "tour") return; wallDone = wallTok;
+  const n = res.length, home = res.filter(r => r !== "m").length, gold = home === n || res[n - 1] === "g", id = best ? best.id : curSet()[0], ph = P[id];
+  wallAdd({ t: ph ? ph.t : "Finale", v: TOUR[spot().vi].n, c: ph ? colOf(ph.g, ph.t).c : "#7b2cff", g: gold ? 1 : 0, h: home + "/" + n }); }
+function wallHtml(max = 8) { const L = wall().slice().reverse(), out = [], fresh = wallNew; wallNew = 0;
+  for (let i = 0; i < max; i++) { const e = L[i]; if (!e) { out.push('<i class="empty"></i>'); continue; }
+    const cls = (e.r ? "rp" : e.g ? "gold" : "") + (i < fresh ? " new" : ""), on = e.c ? contrastOn(e.c) : "#fff";
+    out.push('<i class="' + cls + '" style="--pb:' + (e.c || "#111") + ";--pc:" + on + ";--rot:" + (((i * 37) % 7) - 3) * 0.6 + 'deg">' + esc(e.r ? e.t : e.t) + "<small>" + esc(e.v) + "<br>" + esc(e.d) + (e.g && !e.r ? " ★" : "") + "</small></i>"); }
+  return out.join(""); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function contrastOn(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "#fff"; const v = parseInt(m[1], 16), r = v >> 16, g = (v >> 8) & 255, b = v & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "#141414" : "#f7f7f5"; }
+
+// ---------- nights in a row, and the band covers one missed night a week ----------
+function nights() { try { const r = JSON.parse(SIH.ls("sih-nights") || "null"); if (r && r.n) return Object.assign({ cov: [] }, r); } catch (e) {} return { last: 0, n: 0, cov: [] }; }
+function nightsMark() { const r = nights(), d = dayNo(); if (r.last === d) return r; r.n = r.last === d - 1 ? r.n + 1 : 1; r.last = d; SIH.ls("sih-nights", JSON.stringify(r)); if (r.n >= 2) SIH.track("nights", "run-" + Math.min(r.n, 30)); return r; }
+function nightsNow() { const r = nights(), d = dayNo(); return r.last === d || r.last === d - 1 ? r.n : 0; }
+function nightsCover() { const r = nights(), d = dayNo(); if (r.n < 2 || r.last !== d - 2 || r.cov.some(c => d - c < 7)) return 0;
+  r.last = d - 1; r.cov = r.cov.concat([d - 1]).slice(-6); SIH.ls("sih-nights", JSON.stringify(r)); SIH.track("nights", "covered"); return r.n; }
+
+// ---------- tomorrow: four seconds of tomorrow's Drop that stop right where you'd sing ----------
+function tomorrowId() { const n = dayNo(); return DAILY_POOL[((n) * 7 % DAILY_POOL.length + DAILY_POOL.length) % DAILY_POOL.length]; }
+let tctx = null, tBuf = {}, tSrc = [];
+async function teaser(el) { const id = tomorrowId(), h = AH.find(x => x.id === id); if (!h) return; SIH.track("tomorrow", "play");
+  try { tctx = tctx || (ctx && ctx.state !== "closed" ? ctx : new (window.AudioContext || window.webkitAudioContext)()); await tctx.resume();
+    tSrc.forEach(s => { try { s.stop(); } catch (e) {} }); tSrc = []; el && el.classList.add("playing");
+    if (!tBuf[id]) tBuf[id] = await Promise.all(["backing", "vocal"].map(k => fetch(AUDIO_BASE + h.f + "-" + k + ".mp3").then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => tctx.decodeAudioData(b, ok, no)))));
+    const from = Math.max(0, h.cut - 4), t0 = tctx.currentTime + 0.05, out = tctx.createGain(); out.connect(tctx.destination); out.gain.setValueAtTime(0.9, t0); out.gain.setValueAtTime(0.9, t0 + h.cut - from - 0.03); out.gain.linearRampToValueAtTime(0, t0 + h.cut - from);
+    tBuf[id].forEach(b => { const s = tctx.createBufferSource(); s.buffer = b; s.connect(out); s.start(t0, from, h.cut - from + 0.05); tSrc.push(s); });
+    setTimeout(() => el && el.classList.remove("playing"), (h.cut - from) * 1000 + 200);
+  } catch (e) { el && el.classList.remove("playing"); } }
+function untilMidnight() { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), s = Math.max(0, (m - n) / 1000), hh = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60); return hh ? hh + "h " + mm + "m" : mm + "m"; }
+function remindMe() { const n = new Date(), d = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 19, 0), p = x => String(x).padStart(2, "0"), f = x => x.getFullYear() + p(x.getMonth() + 1) + p(x.getDate()) + "T" + p(x.getHours()) + p(x.getMinutes()) + "00";
+  const e = new Date(d.getTime() + 10 * 60000), url = SIH.home() + "?daily&src=remind";
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sing It Home//EN", "BEGIN:VEVENT", "UID:sih-" + (dayNo() + 1) + "-" + SIH.device.slice(0, 8), "DTSTAMP:" + f(n), "DTSTART:" + f(d), "DTEND:" + f(e), "SUMMARY:Sing It Home · Daily Drop #" + (dayNo() + 1), "DESCRIPTION:The singer stops. You sing it home. " + url, "URL:" + url, "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:Today's Drop is waiting", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = "sing-it-home-drop-" + (dayNo() + 1) + ".ics"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  SIH.track("tomorrow", "remind"); SIH.toast("Added for 7 PM tomorrow."); }
+function tmrwCard(el) { const h = AH.find(x => x.id === tomorrowId()); if (!el || !h) return; el.hidden = false;
+  el.innerHTML = '<button aria-label="Hear 4 seconds of tomorrow\'s Drop"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Tomorrow: ' + esc(h.t) + '</b><small>Drop #' + (dayNo() + 1) + " · opens in " + untilMidnight() + '</small><button class="rem">Remind me at 7 PM</button></div>';
+  el.querySelector("button").onclick = () => teaser(el); el.querySelector(".rem").onclick = remindMe; }
+
+// ---------- home: for anyone who has played, the landing shows their fans and their wall ----------
+function homeView() { const L = wall(), f = fansAll(), played = L.length || f || SIH.ls("sih-landed"); $("home").hidden = !played; document.querySelector("#s-land .hero").hidden = !!played;
+  const cov = played ? nightsCover() : 0, nn = nightsNow(); $("brandR").textContent = played ? (nn >= 2 ? nn + " nights in a row" : "Free · 2 min") : "Free · 2 min";
+  if (!played) return; $("homeFans").textContent = fmt(f); const last = L[L.length - 1];
+  $("homeSub").textContent = last ? "Last gig: " + last.v + " · " + last.d : "Land a line to win your first fans";
+  $("wallL").textContent = "Your wall · " + L.length + (L.length === 1 ? " poster" : " posters"); $("wall").innerHTML = wallHtml(8);
+  const d = dailyState(); if (d.done) tmrwCard($("homeTmrw")); else $("homeTmrw").hidden = true;
+  if (cov) { $("coverL").textContent = cov + " nights in a row"; $("coverP").textContent = "Your " + cov + " nights are safe. The band can cover for you once a week."; $("cover").hidden = false; SIH.track("nights", "cover-shown"); } }
+$("btnCoverGo").onclick = () => { $("cover").hidden = true; $("btnDaily").click(); };
+$("btnCoverX").onclick = () => { $("cover").hidden = true; };
+
 landing();
 
 // test hook
-window.__sih = { hearArena, openEnd, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); }, ear: { trend: earTrend, tip: earTip, day: dayNo, landing, warm: () => warm && warm.step, sum: () => { clearTimers(); res = ["s", "m", "g", "s", "s"]; best = null; setNo = Math.max(setNo, 1); summary(); } } };
+window.__sih = { ear: { trend: earTrend, tip: earTip, day: dayNo, landing, warm: () => warm && warm.step, sum: () => { clearTimers(); res = ["s", "m", "g", "s", "s"]; best = null; setNo = Math.max(setNo, 1); summary(); } }, hearArena, openEnd, venue: setVenue, home: homeView, wallAdd, rare: rr => { const R = RARE.find(x => x.k === rr) || RARE[0]; $("rareT").textContent = R.t; $("rareS").textContent = R.s; $("rareC").innerHTML = "<span>Neon Mile</span><small>Rare poster<br>Garage · " + posterDate() + "</small>"; $("rare").classList.add("on"); }, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();
