@@ -94,9 +94,11 @@ const DropEngine = (() => {
     let shift;
     if (n === 1) shift = Math.round((s[0].cents - target[0]) / 1200) * 1200;
     else { const diffs = s.map((x, i) => x.cents - target[i]); shift = Math.round(median(diffs) / 1200) * 1200; }
+    const goldTol = Math.min(50, tol);
     const per = s.map((x, i) => {
       const off = x.cents - shift - target[i], early = x.early - shift - target[i];
-      return { off, early, ok: Math.abs(off) <= tol && x.stable, strike: Math.abs(early) <= tol && Math.abs(x.early - x.cents) < 45 };
+      return { off, early, ok: Math.abs(off) <= tol && x.stable,
+        strike: Math.abs(off) <= goldTol && Math.abs(early) <= goldTol && Math.abs(x.early - x.cents) < 45 };
     });
     // anti-siren: if the first judged note grew straight out of a nearby sound (no gap), it was a slide, so no gold
     const prev = sung.length > n ? sung[sung.length - n - 1] : null;

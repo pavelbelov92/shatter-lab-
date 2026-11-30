@@ -589,6 +589,8 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     </div>
     <button class="pill ink" id="btnPlay"><span id="playTxt">Play</span> <svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px"><path d="M7 4l13 8-13 8z"/></svg></button>
     <button class="pill line" id="btnDaily">Today's Drop</button>
+    <button class="pill quiet" id="btnPractice" hidden>Retry yesterday's line</button>
+    <button class="link" id="btnWarm" hidden>Warm up · 20 s</button>
     <p class="earhome" id="earHome" hidden></p>
     <p class="fine">Sound on. The mic listens only on your turn. Nothing is recorded or uploaded. Humming counts.</p>
   </section>
@@ -656,6 +658,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="venue" id="sumVenue">Garage</div>
     <div class="biglights" id="biglights"></div>
     <h2 class="disp d1" id="sumH">4 of 5 home</h2>
+    <p class="lead" id="sumRetry" hidden></p>
     <p class="sumfans" id="sumFans" hidden></p>
     <p class="lead" id="sumP">You sang it with no singer to lean on.</p>
     <div class="ear" id="ear" hidden><div class="label">Your ear</div><p id="earLine"></p><p id="earTip"></p><p id="earMast" hidden></p></div>

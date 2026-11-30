@@ -1,0 +1,150 @@
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const url = process.env.SIH_URL || "http://127.0.0.1:8765/?nostats";
+
+async function open(browser, returning, width = 390) {
+  const page = await browser.newPage({ viewport: { width, height: 844 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/*", route => {
+    if (new URL(route.request().url()).origin === new URL(url).origin) return route.continue();
+    return route.abort();
+  });
+  await page.addInitScript(isReturning => {
+    if (isReturning) localStorage.setItem("sih-landed", "1");
+    navigator.mediaDevices.getUserMedia = async () => {
+      const audio = new AudioContext();
+      const signal = audio.createOscillator();
+      const gain = audio.createGain();
+      const output = audio.createMediaStreamDestination();
+      gain.gain.value = 0;
+      signal.connect(gain).connect(output);
+      signal.start();
+      await audio.resume();
+      window.singTestNote = midi => {
+        if (midi !== null) signal.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+        gain.gain.value = midi === null ? 0 : 0.12;
+      };
+      return output.stream;
+    };
+  }, returning);
+  return { page, errors };
+}
+
+async function sing(page, midi, nextMidi) {
+  await page.waitForFunction(() => window.__sih.state() === "listen");
+  await page.evaluate(midi => window.singTestNote(midi), midi);
+  if (nextMidi !== undefined) {
+    await page.waitForTimeout(450);
+    await page.evaluate(midi => window.singTestNote(midi), nextMidi);
+  }
+  await page.waitForFunction(() => window.__sih.state() === "done");
+  await page.evaluate(() => window.singTestNote(null));
+  await page.locator("#pafter").waitFor();
+}
+
+async function screenshot(page, name) {
+  if (process.env.SIH_SCREENSHOTS) {
+    await page.screenshot({ path: path.join(process.env.SIH_SCREENSHOTS, name + ".png") });
+  }
+}
+
+async function firstRound(browser) {
+  const { page, errors } = await open(browser, false);
+  try {
+    await page.goto(url);
+    assert.equal(await page.locator("#btnWarm").isVisible(), false);
+    await page.locator("#btnPlay").click();
+    await page.getByText("Listen first. Then finish the line.", { exact: true }).waitFor();
+    assert.equal(await page.locator("#pstatus").textContent(), "Don't sing yet");
+    await sing(page, 64);
+    await sing(page, 64);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("sih-ev"))["round-target-hint"] === 1);
+    await page.locator("#btnAgain").click();
+    await sing(page, 60);
+    assert.equal((await page.evaluate(() => window.__sih.res()))[0], "g");
+
+    for (const notes of [[57], [64], [57, 55], [65]]) {
+      await page.locator("#btnNext").click();
+      await sing(page, ...notes);
+    }
+    await page.locator("#btnNext").click();
+    await page.locator("#s-sum").waitFor();
+    assert.equal(await page.locator("#sumH").textContent(), "5 of 5 home");
+    assert.equal(await page.locator("#sumRetry").textContent(), "1 line landed on a retry.");
+    assert.equal(await page.locator("#biglights i").first().getAttribute("title"), "Gold on a retry");
+    assert.deepEqual(errors, []);
+    await screenshot(page, "set-summary");
+    console.log("OK first listen, two misses play a note, retry counts in the set");
+  } finally {
+    await page.close();
+  }
+}
+
+async function yesterday(browser) {
+  const { page, errors } = await open(browser, true, 360);
+  try {
+    await page.clock.setFixedTime(new Date(2026, 10, 29, 12));
+    await page.goto(url);
+    await page.locator("#btnWarm").click();
+    await page.locator("#s-hum").waitFor();
+    await page.locator("#btnWarmSkip").click();
+    await page.locator("#s-land").waitFor();
+    assert.equal(await page.locator("#btnPractice").isVisible(), false);
+
+    await page.locator("#btnPlay").click();
+    await page.locator("#s-play").waitFor();
+    assert.equal(await page.locator("#s-hum").isVisible(), false);
+    await sing(page, 61);
+    assert.equal(await page.locator("#vt").textContent(), "So close");
+    await page.locator("#btnMoveOn").click();
+    await sing(page, 58);
+    assert.equal(await page.locator("#vt").textContent(), "So close");
+    await page.locator("#btnNext").click();
+    await sing(page, 57);
+    await page.locator("#s-play a.x").click();
+    assert.equal(await page.locator("#btnPractice").isVisible(), false);
+
+    await page.clock.setFixedTime(new Date(2026, 10, 30, 12));
+    await page.reload();
+    await page.locator("#btnPractice").waitFor();
+    await screenshot(page, "returning-home");
+    await page.locator("#btnPractice").click();
+    await sing(page, 60);
+    assert.equal(await page.locator("#ptitle").textContent(), "Neon Mile");
+    assert.equal(await page.locator("#vp").textContent(), "You got yesterday's line.");
+    await page.locator("#btnNext").click();
+    await page.locator("#s-land").waitFor();
+    assert.equal(await page.locator("#btnPractice").isVisible(), false);
+    assert.equal(await page.evaluate(() => localStorage.getItem("sih-daily")), null);
+
+    await page.locator("#btnDaily").click();
+    await sing(page, 59);
+    await page.locator("#btnNext").click();
+    await page.locator("#s-daily").waitFor();
+    assert.equal(await page.locator("#dH").textContent(), "Gold.");
+    assert.deepEqual(await page.evaluate(() => window.__sih.daily().tries), ["g"]);
+    assert.deepEqual(errors, []);
+    console.log("OK optional warm-up, next-day practice, Daily Drop state stays separate");
+  } finally {
+    await page.close();
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch({
+    channel: process.env.SIH_BROWSER_CHANNEL,
+    args: ["--autoplay-policy=no-user-gesture-required"]
+  });
+  try {
+    await firstRound(browser);
+    await yesterday(browser);
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

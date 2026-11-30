@@ -17,7 +17,9 @@ https://pavelbelov92.github.io/shatter-lab-/
 - **Difficulty fits the player:** after the first set, how close you must be depends on your last 12 judged lines: under 40% landed gets +25 cents of room (under 55%: +12), 85%+ landed and close to the note gets 15 less (always 45–115; chorus 55–100). Nothing on screen. Event `diff/easier-N|harder` at set start.
 - **Gold by heart + venue replay:** a gold landing at the "From memory" step marks that song (`sih-mgold`, event `mast/gold-heart`). The tour end screen shows per venue how many of its songs are gold by heart (★ when all) and every played venue is tappable to play it again (`set/replay-<venue>`).
 - **Tonight's progress:** from the first set on, when today has 4+ judged lines and the last ones are 8%+ closer to the note than the first ones, the summary says "Tonight your last lines were N% closer to the note than your first ones." with one bar per line (event `ear/tonight-closer`). The day-by-day line takes over once it has two days.
-- **Warm-up:** once a day, before the first set, for players who already landed a line: hum and hold, slide up, slide down (about 20 s, Skip, never over 30 s). Events `warm/start|step-N|done|skip|timeout`.
+- **The first line:** hear the whole phrase once, then sing the ending. A wide landing window keeps the first turn forgiving. Gold requires both the start and the settled pitch to be within 50 cents. A line landed on a retry counts in the set. After two heard misses on a line, the game plays the target note.
+- **Yesterday's line:** home offers the most recent nearly landed phrase from yesterday. It opens one practice round and disappears after you land that phrase.
+- **Warm-up:** players who have already landed a line can choose a 20-second warm-up from home. It ends back at home. Events `warm/start|step-N|done|skip|timeout`.
 - **Testing links:** `?tour=all` opens every venue, `?tour=all&venue=arena` jumps there. `?song=lights-up` still opens a chorus alone.
 
 ## Analytics

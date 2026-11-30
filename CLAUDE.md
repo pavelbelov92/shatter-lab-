@@ -86,7 +86,9 @@ Nice-to-have: offline cache, accessibility pass, Sentry, Android.
 ## 6. Code map
 
 - `src/` = sources (`shared.js`, `app.js`, `play.html`). Build: `python3 src/build.py` → `index.html` and `play/index.html` (built files are committed). `drop/engine.js` = note parsing and judging.
-- Pitch detection: YIN, window 2048. Tolerance ramps by set (250 → 90 → 75 → 60 cents) and adapts to the player (PR 17).
+- Pitch detection: YIN, window 2048. Landing tolerance ramps by set (250 → 90 → 75 → 60 cents) and adapts to the player (PR 17). Gold uses at most 50 cents, both on entry and after the note settles.
+- First Garage line: hear the demo, then finish the line. Successful retries count in the set and get their own line on the summary. After two heard misses the target plays. On home, a player can retry yesterday's last near miss or choose a warm-up.
+- iPhone playtest: watch whether new players choose Garage set 2. Check days 1 and 7 after the first played day using the existing device ID and play events. To test learning, give a new phrase of comparable difficulty with the same amount of help and compare first-take errors. The `learn/first-take` event has the day, phrase ID, note count, guide step, whether an example played, and largest pitch error. Practice events use `practice/*`.
 - Audio: `audio/hooks/` (voice + backing per hook, `hooks.json` timings/target notes, `choruses.json`), `audio/crowd/` (s/m/l sprites).
 - Analytics: Supabase project "sing-it-home" (us-east-1), table `public.events`, insert-only; schema + RPCs in `tools/supabase-events.sql`; `/stats/` shows the funnel. Off for `?debug` and localhost.
 - Song pipeline scripts: `tools/` (see `tools/README.md`), notes in `handoff/memory/song-pipeline*.md`.
