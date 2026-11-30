@@ -6,13 +6,19 @@ import XCTest
 
 final class GameTests: XCTestCase {
     @MainActor
-    func testFirstGarageRoundSurvivesForegroundAudioInterruption() async throws {
-        let controller = GameViewController(dataStore: .nonPersistent())
+    private func gameWindow(for controller: GameViewController) -> (UIWindow, UIWindow?) {
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         let window = scene.map(UIWindow.init(windowScene:)) ?? UIWindow(frame: UIScreen.main.bounds)
         let previousWindow = scene?.windows.first(where: { $0.isKeyWindow })
         window.rootViewController = controller
         window.makeKeyAndVisible()
+        return (window, previousWindow)
+    }
+
+    @MainActor
+    func testFirstGarageRoundSurvivesForegroundAudioInterruption() async throws {
+        let controller = GameViewController(dataStore: .nonPersistent())
+        let (window, previousWindow) = gameWindow(for: controller)
         defer {
             window.isHidden = true
             previousWindow?.makeKey()
@@ -79,6 +85,38 @@ final class GameTests: XCTestCase {
             """)
         XCTAssertEqual(manualNext as? Bool, true, "On the first Gold the player chooses when to continue.")
         try await attachSnapshot(of: web, name: "First round result")
+    }
+
+    @MainActor
+    func testSavedGigPosterOpensShareSheet() async throws {
+        let controller = GameViewController(dataStore: .nonPersistent())
+        let (window, previousWindow) = gameWindow(for: controller)
+        defer { window.isHidden = true; previousWindow?.makeKey() }
+        let web = controller.webView
+        try await wait(in: web, until: "window.__sih && document.getElementById('btnPoster')")
+        _ = try await web.evaluateJavaScript("""
+            window.__sih.sum();
+            Object.defineProperty(navigator, 'canShare', {value: () => false});
+            document.getElementById('btnShareMore').click();
+            document.getElementById('btnPoster').click();
+            true
+            """)
+        try await wait(in: web, until: "window.__poster?.type === 'image/png'")
+        let size = try await web.callAsyncJavaScript("""
+            const image = new Image(), url = URL.createObjectURL(window.__poster);
+            try {
+                image.src = url;
+                await image.decode();
+                return [image.naturalWidth, image.naturalHeight];
+            } finally { URL.revokeObjectURL(url); }
+            """, arguments: [:], in: nil, contentWorld: .page)
+        XCTAssertEqual(size as? [Int], [1080, 1920])
+        let deadline = Date().addingTimeInterval(10)
+        while controller.presentedViewController == nil && Date() < deadline {
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        XCTAssertTrue(controller.presentedViewController is UIActivityViewController,
+                      "The downloaded poster should open the iOS share sheet.")
     }
 
     @MainActor

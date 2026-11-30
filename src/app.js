@@ -314,15 +314,107 @@ async function shareLink(url, text) {
 }
 
 // ---------- one-tap clip: 6 s, 9:16, your best moment (colour, the drop, your word grows, colour burst), with sound ----------
+const SHARE_DISPLAY = '"Roboto Flex", system-ui, sans-serif';
+const SHARE_MONO = '"IBM Plex Mono", ui-monospace, monospace';
+
+// A second ink impression underneath the sharp type. Distances are in the type's own coordinates.
+function roomImprint(g, room, word, x, y, depth, ink, strength = 1) {
+  if (!room || strength <= 0) return;
+  g.save();
+  const impression = (dx, dy, color, alpha, outline = false) => {
+    g.globalAlpha = strength * alpha;
+    g.fillStyle = g.strokeStyle = color;
+    if (outline) g.strokeText(word, x + dx * depth, y + dy * depth);
+    else g.fillText(word, x + dx * depth, y + dy * depth);
+  };
+  if (room === "club") {
+    // Separate cobalt exposures travel up and right. Ice ink catches the last edge.
+    const blues = ["#a6cbff", "#2441ad", "#89adff", "#1a328d", "#6086ed", "#162a76", "#172363"];
+    for (let i = blues.length; i > 0; i--) {
+      const t = i / blues.length;
+      impression(t * 0.92, -t, blues[i - 1], 0.75 + 0.15 * (1 - t));
+    }
+    impression(0.12, -0.13, "#b0dcff", 0.87);
+  } else if (room === "garage") {
+    impression(-0.15, 0.24, ink, 0.34);
+    // Horizontal gaps give the offset edge the tooth of a worn copier.
+    g.beginPath();
+    for (let row = y - g.canvas.height; row < y + depth; row += 3.8) g.rect(x - depth, row, g.canvas.width + depth, 1.4);
+    g.clip();
+    impression(-0.3, 0.42, ink, 0.55);
+  } else if (room === "bar") {
+    g.lineWidth = Math.max(1, depth * 0.045);
+    impression(0.32, -0.25, "#ff94b2", 0.89, true);
+    impression(0.17, -0.12, ink, 0.54, true);
+  } else if (room === "theater") {
+    impression(0.15, 0.37, "#5e183c", 0.7);
+    impression(0.06, 0.15, "#efb498", 0.72);
+  } else if (room === "arena") {
+    g.setLineDash([depth * 0.07, depth * 0.11]); g.lineWidth = Math.max(2, depth * 0.08);
+    impression(0.26, -0.34, ink, 0.7, true);
+  }
+  g.restore();
+}
+
+// Settle line breaks at the heaviest weight before recording, so a word never reflows with the voice.
+function clipTextBlock(g, text, maxSize, width, height, weight) {
+  const words = text.toUpperCase().trim().split(/\s+/).filter(Boolean);
+  g.font = weight + " " + maxSize + "px " + SHARE_DISPLAY;
+  const widest = Math.max(1, ...words.map(word => g.measureText(word).width));
+  let size = Math.min(maxSize, Math.floor(maxSize * width / widest));
+  while (true) {
+    g.font = weight + " " + size + "px " + SHARE_DISPLAY;
+    const lines = [];
+    for (const word of words) {
+      const last = lines.length - 1, line = last >= 0 ? lines[last] + " " + word : word;
+      if (last < 0 || g.measureText(line).width > width) lines.push(word);
+      else lines[last] = line;
+    }
+    const cap = g.measureText("H").actualBoundingBoxAscent || size * 0.75;
+    const step = size * 0.98;
+    const total = lines.length ? cap + step * (lines.length - 1) : 0;
+    if (total <= height || size <= 1) return { lines, size, cap, step, total };
+    size = Math.max(1, Math.min(size - 1, Math.ceil(size * height / total)));
+  }
+}
+
+function paintClipBlock(g, block, top, weight, ink, room = "", strength = 0) {
+  g.font = weight + " " + block.size + "px " + SHARE_DISPLAY;
+  g.fillStyle = ink;
+  block.lines.forEach((line, i) => {
+    const y = top + block.cap + i * block.step;
+    roomImprint(g, room, line, 55, y, Math.min(42, block.size * 0.19), ink, strength);
+    g.fillText(line, 55, y);
+  });
+}
+
+// The title, current lyric and result all fit left of the social video controls and above captions.
+function clipHeader(g, song, band, venue, ink) {
+  g.fillStyle = ink;
+  g.font = "500 21px " + SHARE_MONO;
+  g.fillText("SING IT HOME", 55, 169);
+  g.font = "850 44px " + SHARE_DISPLAY;
+  g.fillText(song.toUpperCase(), 55, 224, 505);
+  if (band || venue) {
+    g.font = "500 21px " + SHARE_MONO;
+    g.fillText([band, venue && "Live at the " + venue.n].filter(Boolean).join(" · ").toUpperCase(), 55, 262, 505);
+  }
+}
+
+function shareRecorderType() {
+  const types = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
+  return types.find(type => MediaRecorder.isTypeSupported(type)) || "";
+}
 function clipSupported() { return !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream && ctx && ctx.createMediaStreamDestination); }
 async function makeClip() {
   if (!best || !P[best.id].audio || !clipSupported()) return; const btn = $("btnClip"); btn.disabled = true; btn.textContent = "Recording… 6 s";
   SIH.track("clip", "start"); grooveStop(); clearTimers();
   const ph = P[best.id], h = ph.audio, A = AUD[h.id], W = 720, H = 1280, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
-  const css = getComputedStyle(document.documentElement), col = colOf(ph.g, ph.t).c, sil = (css.getPropertyValue("--silence") || "#262626").trim() || "#262626";
-  const font = getComputedStyle($("lyric")).fontFamily || "sans-serif", words = ph.w.slice(0, ph.w.length - ph.user).join(" "), last = ph.w.slice(-ph.user).join(" ");
+  const palette = colOf(ph.g, ph.t), venue = mode === "tour" ? venueOf() : null, band = bandName(), reduced = REDUCED();
+  const lead = clipTextBlock(g, ph.w.slice(0, -ph.user).join(" "), 67, 505, 175, 750);
+  const target = clipTextBlock(g, ph.w.slice(-ph.user).join(" "), 220, 505, 230, 1000);
   const dest = ctx.createMediaStreamDestination(), rg = ctx.createDynamicsCompressor(); rg.threshold.value = -14; rg.ratio.value = 4; const rv = ctx.createGain(); rv.gain.value = 0.7; master.connect(rg); revSend.connect(rg); rg.connect(rv); rv.connect(dest);
-  const types = ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"], type = types.find(t => MediaRecorder.isTypeSupported(t)) || "";
+  const type = shareRecorderType();
   const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]), rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 3e6 } : {}), parts = [];
   rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
   // sound: the last ~2.6 s of the line, the drop, your take alone, then the band slams back
@@ -331,23 +423,27 @@ async function makeClip() {
   breath(drop + 0.02); const sv = ctx.createBufferSource(); sv.buffer = best.voice; sv.connect(studio()); sv.start(mine);
   stemFrom(A.backing, burst, h.tg[0][2], Math.min(h.dur, h.tg[0][2] + (end - burst)), 1.0); crash(burst, master, 0.13); kick(burst, master);
   if (best.gold) { const gg = stemFrom(A.vocal, burst + 0.02, h.tg[0][2], Math.min(h.dur, h.tg[0][2] + (end - burst)), 0.25); gg.connect(revSend); }
-  const env = (() => { const d = best.voice.getChannelData(0), sr = best.voice.sampleRate, hop = Math.floor(sr / 30), out = []; let pk = 1e-4;
-    for (let i = 0; i + hop <= d.length; i += hop) { let e = 0; for (let k = i; k < i + hop; k++) e += d[k] * d[k]; const r = Math.sqrt(e / hop); out.push(r); pk = Math.max(pk, r); } return out.map(r => r / pk); })();
-  const wrap = (text, size, maxW) => { g.font = "800 " + size + "px " + font; const out = []; let line = ""; text.split(" ").forEach(w => { const tt = line ? line + " " + w : w; if (g.measureText(tt).width > maxW && line) { out.push(line); line = w; } else line = tt; }); if (line) out.push(line); return out; };
-  const frame = () => { const now = ctx.currentTime; if (now > end) return;
-    const pre = now < drop, after = now >= burst; g.fillStyle = pre ? col : after ? col : sil; g.fillRect(0, 0, W, H);
-    if (after) { const k = Math.min(1, (now - burst) / 0.35); g.fillStyle = sil; g.globalAlpha = 1 - k; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.fillStyle = col; g.beginPath(); g.arc(W / 2, H * 0.62, k * H * 1.2, 0, 7); g.fill(); }
-    g.fillStyle = pre || after ? "#111" : "#f4f2ee"; g.textBaseline = "alphabetic"; g.textAlign = "left";
-    g.font = "700 30px " + font; g.fillText(ph.t.toUpperCase(), 56, 110);
-    const lines = wrap(words.toUpperCase(), 84, W - 112); lines.forEach((l, i) => { g.font = "800 84px " + font; g.globalAlpha = pre || after ? 1 : 0.55; g.fillText(l, 56, 300 + i * 92); }); g.globalAlpha = 1;
-    const y = 300 + lines.length * 92 + 110, sung = now >= mine && !after ? env[Math.min(env.length - 1, Math.floor((now - mine) * 30))] || 0 : after ? 1 : 0;
-    const size = 96 + 90 * sung; g.font = "900 " + size + "px " + font; const tw = g.measureText(last.toUpperCase()).width;
-    if (after) { g.fillStyle = "#111"; g.fillRect(48, y - size * 0.86, tw + 32, size * 1.05); g.fillStyle = col; g.fillText(last.toUpperCase(), 64, y); }
-    else { g.strokeStyle = pre ? "#111" : "#f4f2ee"; g.lineWidth = 6; g.setLineDash(pre ? [18, 12] : []); g.strokeRect(48, y - size * 0.86, tw + 32, size * 1.05); g.setLineDash([]); g.fillStyle = pre ? "rgba(0,0,0,.35)" : "#f4f2ee"; g.fillText(last.toUpperCase(), 64, y); }
-    if (!pre && !after) { g.font = "700 30px " + font; g.fillStyle = "#f4f2ee"; g.fillText("THE SINGER STOPS. I SING IT HOME.", 56, H - 260); }
-    if (after) { g.font = "900 170px " + font; g.fillStyle = "#111"; g.fillText(best.gold ? "GOLD" : "HOME", 56, H - 300); }
-    g.font = "700 30px " + font; g.fillStyle = pre || after ? "#111" : "#f4f2ee"; g.fillText("SING IT HOME", 56, H - 110); g.font = "400 26px " + font; g.fillText("Can you finish the line?", 56, H - 70);
-    requestAnimationFrame(frame); };
+  const env = envOf(best.voice);
+  const frame = () => {
+    const now = ctx.currentTime; if (now > end) return;
+    const pre = now < drop, after = now >= burst, quiet = !pre && !after && !reduced;
+    const ink = quiet ? "#f5f3f0" : palette.on;
+    g.fillStyle = quiet ? "#262626" : palette.c; g.fillRect(0, 0, W, H);
+    clipHeader(g, ph.t, band, venue, ink);
+    const loudness = now < mine ? 0 : after ? 1 : env[Math.floor((now - mine) * 30)] || 0;
+    paintClipBlock(g, lead, 365, 750, ink);
+    const trail = after && !reduced ? Math.max(0, 1 - (now - burst) / 0.75) : 0;
+    paintClipBlock(g, target, 579, Math.round(200 + 800 * loudness), ink, venue && venue.id, trail);
+    g.fillStyle = ink;
+    if (after) {
+      g.font = "900 58px " + SHARE_DISPLAY;
+      g.fillText(best.gold ? "GOLD" : "HOME", 55, 899);
+    } else if (!pre) {
+      g.font = "500 24px " + SHARE_MONO;
+      g.fillText("THAT'S ME", 55, 899);
+    }
+    requestAnimationFrame(frame);
+  };
   rec.start(); frame();
   await new Promise(r => setTimeout(r, (end - ctx.currentTime) * 1000 + 250)); rec.stop(); await new Promise(r => rec.onstop = r);
   try { master.disconnect(rg); revSend.disconnect(rg); } catch (e) {}
@@ -689,7 +785,7 @@ function setStage(cls) { const p = $("s-play");
   if (cls === "hit") { try { const bx = [...p.querySelectorAll("#vlyr .box, #lyric .box")].find(x => x.offsetWidth), d = bx ? bx.getBoundingClientRect() : { width: 0 }, b = p.getBoundingClientRect(); if (d.width) { p.style.setProperty("--fx", (d.left + d.width / 2 - b.left) + "px"); p.style.setProperty("--fy", (d.top + d.height / 2 - b.top) + "px"); } } catch (e) {} } // color floods out from the end of your line
   p.classList.remove("turn", "hit", "miss", "close", "hot", "count"); if (cls) p.classList.add(cls); if (cls !== "hit" && $("wecho")) $("wecho").textContent = ""; strips(); }
 // the room answers on the screen too: your word comes back under itself, in time with the echo of your voice. None in the Garage, four in the Arena; each copy flatter and fainter.
-function wordEcho() { const host = $("wecho"), p = hall(); host.textContent = ""; if (!p.rep || mode !== "tour") return; const dly = hallDelay();
+function wordEcho() { const host = $("wecho"), p = hall(); host.textContent = ""; if (!p.rep || mode !== "tour" || venueKey() === "club") return; const dly = hallDelay();
   requestAnimationFrame(() => requestAnimationFrame(() => { const S = $("s-play"); if (!S.classList.contains("hit") || $("verdict").hidden) return;
     const box = [...$("vlyr").querySelectorAll(".box")].pop(); if (!box || !box.offsetWidth) return;
     const sr = S.getBoundingClientRect(), v = $("verdict").getBoundingClientRect(), kids = [...$("pafter").children].filter(x => x.offsetHeight), a = kids.length ? Math.min(...kids.map(x => x.getBoundingClientRect().top)) : sr.bottom;
@@ -1216,27 +1312,45 @@ $("bandName").value = bandName(); fitBand();
 $("bandName").oninput = e => { SIH.ls("sih-band", e.target.value.replace(/\s+/g, " ").slice(0, 22).trim()); fitBand(); };
 $("bandName").onchange = () => { if (bandName()) SIH.track("band", "named"); }; // the name itself stays on the phone
 $("bandName").onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
-async function makePoster() { // the summary as a 9:16 gig poster: band, venue, date, the words you sang (fat = gold, thin = miss)
-  SIH.track("poster", "click"); const W = 1080, H = 1920, M = 84, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
-  const cs = getComputedStyle(document.documentElement), bg = cs.getPropertyValue("--g").trim() || "#2f2bff", fg = cs.getPropertyValue("--on").trim() || "#f7f7f5";
-  const disp = '"Roboto Flex", system-ui, sans-serif', mono = getComputedStyle($("sumLbl")).fontFamily || "monospace";
-  try { await Promise.all(["1000", "700", "200"].map(w => document.fonts.load(w + ' 100px "Roboto Flex"'))); } catch (e) {}
-  const setF = (weight, stretch, px) => { g.font = weight + " " + px + "px " + disp; g.font = weight + " " + stretch + " " + px + "px " + disp; }; // the second line is skipped by browsers that don't take a width here
-  const fit = (text, weight, stretch, maxW, maxPx) => { setF(weight, stretch, maxPx); const w = g.measureText(text).width, px = w > maxW ? Math.floor(maxPx * maxW / w) : maxPx; setF(weight, stretch, px); return px; };
-  const small = (text, x, y, align = "left", px = 30) => { g.font = "500 " + px + "px " + mono; g.textAlign = align; g.fillText(text.toUpperCase(), x, y); g.textAlign = "left"; };
-  g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; g.textBaseline = "alphabetic";
-  const V = venueOf(), name = bandName().toUpperCase(), venue = mode === "tour" ? "THE " + V.n.toUpperCase() : "TONIGHT";
-  small("Sing It Home", M, M + 36); small(new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), W - M, M + 36, "right");
-  let y = 190;
-  if (name) { const px = fit(name, 900, "expanded", W - 2 * M, 130); y += px * 0.86; g.fillText(name, M, y); }
-  y += 74; small(mode === "tour" ? "Live at the" : "Live", M, y, "left", 36);
-  const vname = mode === "tour" ? V.n.toUpperCase() : "TONIGHT", top = y + 56; let cap = 0, sy = 1;
-  for (const st of ["extra-expanded", "expanded", "normal"]) { cap = fit(vname, 1000, st, W - 2 * M, 640) * 0.72; sy = 620 / cap; if (sy <= 2.8) break; } sy = Math.max(1, Math.min(2.8, sy)); // a long name gets a narrower cut of the font before it gets stretched
-  g.save(); g.translate(M, top + cap * sy); g.scale(1, sy); g.fillText(vname, 0, 0); g.restore();
-  let x = M; const my = top + cap * sy + 76, mh = Math.max(170, Math.min(380, H - 420 - my)); res.forEach(r => { const w = r === "g" ? 100 : r === "s" ? 38 : 6; g.globalAlpha = r === "m" ? 0.6 : 1; g.fillRect(x, my, w, mh); x += w + 36; }); g.globalAlpha = 1;
-  const hy = my + mh + 130;
-  const head = $("sumH").textContent.toUpperCase().replace(/\.$/, ""); fit(head, 950, "expanded", W - 2 * M, 96); g.fillText(head, M, hy);
-  small("The singer stops. I sing it home.", M, H - 170); small(SIH.home().replace(/^https?:\/\//, "").replace(/\/$/, ""), M, H - 118, "left", 26);
+async function makePoster() {
+  SIH.track("poster", "click");
+  const W = 1080, H = 1920, M = 84, width = 792;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d"), standaloneChorus = ch && !ch.inSet && !$("finaleSummary").hidden;
+  const venue = mode === "tour" && !standaloneChorus ? venueOf() : null;
+  const song = standaloneChorus ? ch : best ? P[best.id] : P[curSet()[0]];
+  const color = song ? colOf(song.g, song === ch ? "Finale" : song.t) : colOf("pop");
+  const date = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const name = bandName().toUpperCase(), room = venue ? venue.n.toUpperCase() : "TONIGHT";
+  try { await Promise.all(['1000 100px "Roboto Flex"', '500 30px "IBM Plex Mono"'].map(f => document.fonts.load(f))); } catch (e) {}
+  const small = (text, x, y, px = 28) => { g.font = "500 " + px + "px " + SHARE_MONO; g.fillText(text.toUpperCase(), x, y); };
+  g.fillStyle = color.c; g.fillRect(0, 0, W, H);
+  g.fillStyle = color.on; small("Sing It Home", M, 275); g.textAlign = "right"; small(date, M + width, 275); g.textAlign = "left";
+  if (name) { g.font = "850 72px " + SHARE_DISPLAY; g.fillText(name, M, 373, width); }
+  small(venue ? "Live at the" : "Live", M, 436, 32);
+
+  // The original stretched venue stays on top of its room's printed impression.
+  g.save();
+  g.font = "1000 240px " + SHARE_DISPLAY;
+  g.font = "1000 expanded 240px " + SHARE_DISPLAY;
+  const metrics = g.measureText(room), cap = metrics.actualBoundingBoxAscent || 175;
+  const sx = width / Math.max(1, metrics.width), sy = 426 / cap;
+  g.translate(M, 952); g.scale(sx, sy);
+  roomImprint(g, venue && venue.id, room, 0, 0, 30, color.on);
+  g.fillText(room, 0, 0); g.restore();
+
+  let x = M;
+  res.forEach(result => {
+    const w = result === "g" ? 93 : result === "s" ? 38 : 7;
+    g.globalAlpha = result === "m" ? 0.62 : 1;
+    g.fillRect(x, 1019, w, 169); x += w + 27;
+  });
+  g.globalAlpha = 1;
+  const score = res.filter(result => result === "s" || result === "g").length + " OF " + res.length + " HOME";
+  g.font = "950 91px " + SHARE_DISPLAY; g.fillText(score, M, 1309, width);
+  if (song) { g.font = "550 42px " + SHARE_DISPLAY; g.fillText(song.t.toUpperCase(), M, 1392, width); }
+  const address = SIH.home().replace(/^https?:\/\//, "").replace(/\/$/, "");
+  g.font = "500 24px " + SHARE_MONO; g.fillText(address.toUpperCase(), M, 1480, width);
   const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) return; window.__poster = blob; SIH.track("poster", "made");
   const file = new File([blob], "sing-it-home-poster.png", { type: "image/png" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); SIH.track("poster", "shared"); return; } catch (e) { if (e && e.name === "AbortError") return; } }
@@ -1265,22 +1379,24 @@ function openEnd() { clearTimers(); grooveStop(); const T = tourTotals();
   if (ctx) loadRoom("l").then(() => { if (!$("s-end").hidden && !room("roar", ctx.currentTime + 0.1, 0.9, { size: "l" })) crowd(ctx.currentTime + 0.1, 3, 0.06); }); } // the biggest room, one last time
 function replayVenue(vi) { const k = FLAT.findIndex(x => x.vi === vi); if (k < 0 || !unlocked(vi)) return; SIH.track("set", "replay-" + TOUR[vi].id); mode = "tour"; setNo = k; rememberSet(k); if (ctx) return startSet(); $("btnPlay").click(); } // no audio yet (a fresh page): the usual way in, which starts the set it was pointed at
 async function makeTourPoster() { // the whole tour as a 9:16 poster: band, five venues, their dates and lines
-  SIH.track("poster", "tour-click"); const W = 1080, H = 1920, M = 84, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), T = tourTotals();
+  SIH.track("poster", "tour-click"); const W = 1080, H = 1920, M = 84, width = 792, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), T = tourTotals();
   const K = colOf("pop", "Finale"), disp = '"Roboto Flex", system-ui, sans-serif', mono = getComputedStyle($("endBand")).fontFamily || "monospace";
   try { await Promise.all(["1000", "900"].map(w => document.fonts.load(w + ' 100px "Roboto Flex"'))); } catch (e) {}
   const setF = (weight, stretch, px) => { g.font = weight + " " + px + "px " + disp; g.font = weight + " " + stretch + " " + px + "px " + disp; };
   const fit = (text, weight, stretch, maxW, maxPx) => { setF(weight, stretch, maxPx); const w = g.measureText(text).width, px = w > maxW ? Math.floor(maxPx * maxW / w) : maxPx; setF(weight, stretch, px); return px; };
   const small = (text, x, y, align = "left", px = 30) => { g.font = "500 " + px + "px " + mono; g.textAlign = align; g.fillText(text.toUpperCase(), x, y); g.textAlign = "left"; };
   g.fillStyle = K.c; g.fillRect(0, 0, W, H); g.fillStyle = K.on; g.textBaseline = "alphabetic";
-  small("Sing It Home", M, M + 36); small(String(new Date().getFullYear()), W - M, M + 36, "right");
-  let y = 200; const name = bandName().toUpperCase(); if (name) { const px = fit(name, 900, "expanded", W - 2 * M, 110); y += px * 0.86; g.fillText(name, M, y); y += 40; }
-  const hp = fit("THE FIRST TOUR", 1000, "extra-expanded", W - 2 * M, 190); y += hp * 0.8; g.fillText("THE FIRST TOUR", M, y); y += 70;
-  const rowH = Math.min(232, (H - 330 - y) / TOUR.length);
-  TOUR.forEach(v => { const e = T.L[v.id]; g.fillRect(M, y, W - 2 * M, 4); setF(1000, "expanded", Math.round(rowH * 0.42)); g.fillText(v.n.toUpperCase(), M, y + rowH * 0.5); small(e ? e.d : "—", W - M, y + rowH * 0.5, "right", 34);
+  small("Sing It Home", M, 275); small(String(new Date().getFullYear()), M + width, 275, "right");
+  let y = 320; const name = bandName().toUpperCase(); if (name) { const px = fit(name, 900, "expanded", width, 110); y += px * 0.86; g.fillText(name, M, y); y += 40; }
+  const hp = fit("THE FIRST TOUR", 1000, "extra-expanded", width, 190); y += hp * 0.8; g.fillText("THE FIRST TOUR", M, y); y += 70;
+  const rowH = Math.min(199, (1320 - y) / TOUR.length);
+  TOUR.forEach(v => { const e = T.L[v.id]; g.fillRect(M, y, width, 4); setF(1000, "expanded", Math.round(rowH * 0.42));
+    if (e) roomImprint(g, v.id, v.n.toUpperCase(), M, y + rowH * 0.5, 6, K.on);
+    g.fillText(v.n.toUpperCase(), M, y + rowH * 0.5); small(e ? e.d : "—", M + width, y + rowH * 0.5, "right", 34);
     if (e) { let x = M; const my = y + rowH * 0.62, mh = rowH * 0.22; e.r.split("").forEach(c => { const w = c === "g" ? 64 : c === "s" ? 24 : 5; g.globalAlpha = c === "m" ? 0.6 : 1; g.fillRect(x, my, w, mh); x += w + 22; }); g.globalAlpha = 1; } y += rowH; });
-  g.fillRect(M, y, W - 2 * M, 4);
-  const tot = T.home + " OF " + T.lines + " HOME · " + T.gold + " GOLD"; fit(tot, 950, "expanded", W - 2 * M, 72); g.fillText(tot, M, y + 110);
-  small("The singer stops. I sing it home.", M, H - 170); small(SIH.home().replace(/^https?:\/\//, "").replace(/\/$/, ""), M, H - 118, "left", 26);
+  g.fillRect(M, y, width, 4);
+  const tot = T.home + " OF " + T.lines + " HOME · " + T.gold + " GOLD"; fit(tot, 950, "expanded", width, 72); g.fillText(tot, M, y + 83);
+  small(SIH.home().replace(/^https?:\/\//, "").replace(/\/$/, ""), M, 1480, "left", 26);
   const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) return; window.__tourposter = blob; SIH.track("poster", "tour-made");
   const file = new File([blob], "sing-it-home-tour.png", { type: "image/png" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); SIH.track("poster", "tour-shared"); return; } catch (e) { if (e && e.name === "AbortError") return; } }
@@ -1487,35 +1603,56 @@ function envOf(buf) { const d = buf.getChannelData(0), hop = Math.floor(buf.samp
   for (let i = 0; i + hop <= d.length; i += hop) { let e = 0; for (let k = i; k < i + hop; k++) e += d[k] * d[k]; const r = Math.sqrt(e / hop); out.push(r); pk = Math.max(pk, r); } return out.map(r => r / pk); }
 function chorusRecStart(c, t0, lat) { chorusRecStop(false); chClip = null; if (!clipSupported()) return;
   try {
-    const W = 720, H = 1280, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), K = colOf(c.g, "Finale"), col = K.c, on = K.on;
-    const css = getComputedStyle(document.documentElement), font = getComputedStyle($("lyric")).fontFamily || "sans-serif", mono = (css.getPropertyValue("--mono") || "").trim() || "monospace";
+    const W = 720, H = 1280, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d"), palette = colOf(c.g, "Finale"), reduced = REDUCED();
+    const venue = mode === "tour" && c.inSet ? venueOf() : null, band = bandName();
     const rg = ctx.createDynamicsCompressor(), rv = ctx.createGain(), dest = ctx.createMediaStreamDestination(); rg.threshold.value = -14; rg.ratio.value = 4; rv.gain.value = 0.7; master.connect(rg); revSend.connect(rg); rg.connect(rv); rv.connect(dest);
-    const types = ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"], type = types.find(t => MediaRecorder.isTypeSupported(t)) || "";
+    const type = shareRecorderType();
     const rec = new MediaRecorder(new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]), type ? { mimeType: type, videoBitsPerSecond: 3e6 } : {}), parts = [];
     rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
-    const R = chRec = { rec, parts, rg, type, t: c.t }, vi = mode === "tour" ? spot().vi : 0, who = bandName() || "My chorus", where = c.t + (mode === "tour" ? " · Live at the " + venueOf().n : "");
-    const L = c.d.map(([li, dw, cut], k) => { const line = c.lines[li], tk = c.takes && c.takes[k], mine = !!(tk && tk.buf && c.res[k] !== "m");
-      return { pre: line.slice(0, line.length - dw.length).trim(), dw, mine, at: cut + (mine ? tk.late - lat : 0), show: k ? cut - 1.6 : -9, env: mine ? envOf(tk.buf) : null }; });
-    const last = c.d[c.d.length - 1], full = CH.find(x => x.id === c.id) || c, rest = last[3] !== null ? full.lines.slice(last[0] + 1) : [], restAt = last[3] !== null ? last[3] - 0.2 : 1e9;
-    const dots = []; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // the room's lights, the same count as on the Headliner
-    for (let i = 0, n = [9, 16, 26, 42, 64][vi] || 16; i < n; i++) { const y = 1 - Math.pow(rnd(), 1.3); dots.push({ x: 20 + rnd() * (W - 40), y: H - 150 - y * 300, r: 2.5 + 5.5 * (1 - y) * (0.6 + 0.4 * rnd()), a: 0.28 + 0.62 * (1 - y), ph: rnd() * 6.28, sp: 1.6 + rnd() * 1.4 }); }
-    const wrap = (text, size, wgt, maxW) => { g.font = wgt + " " + size + "px " + font; const out = []; let line = ""; text.split(" ").forEach(w => { const tt = line ? line + " " + w : w; if (g.measureText(tt).width > maxW && line) { out.push(line); line = w; } else line = tt; }); if (line) out.push(line); return out; };
-    const frame = () => { if (chRec !== R) return; const tt = ctx.currentTime - t0; let k = 0; L.forEach((x, i) => { if (tt >= x.show) k = i; }); const x = L[k], sung = tt >= x.at, since = tt - x.at, tail = tt >= restAt;
-      g.globalAlpha = 1; g.fillStyle = col; g.fillRect(0, 0, W, H);
-      if (!tail && x.mine && sung && since < 0.14) { g.fillStyle = on; g.globalAlpha = 1 - since / 0.14; g.fillRect(0, 0, W, H); g.globalAlpha = 1; } // your word lands: one flash
-      g.fillStyle = on; g.textBaseline = "alphabetic"; g.textAlign = "left";
-      g.font = "900 44px " + font; g.fillText(who.toUpperCase().slice(0, 22), 56, 112); g.font = "500 24px " + mono; g.globalAlpha = 0.85; g.fillText(where.toUpperCase(), 56, 152); g.globalAlpha = 1;
-      const hop = !tail && x.mine && sung ? Math.max(0, 1 - since / 1.4) : 0; // the lights jump when it is you
-      dots.forEach(d => { g.globalAlpha = d.a; g.beginPath(); g.arc(d.x + Math.sin(tt * d.sp + d.ph) * 5, d.y - hop * 16 * Math.abs(Math.sin(tt * 9 + d.ph)), d.r * (1 + 0.3 * hop), 0, 7); g.fill(); }); g.globalAlpha = 1;
-      if (tail) { rest.forEach((l, i) => wrap(l.toUpperCase(), 84, 900, W - 112).forEach((ln, j) => { g.font = "900 84px " + font; g.fillText(ln, 56, 330 + (i * 2 + j) * 96); })); g.font = "500 28px " + mono; g.fillText("THE SINGER BRINGS IT HOME", 56, 330 + rest.length * 2 * 96 + 40); }
-      else { const pre = x.pre ? wrap(x.pre.toUpperCase(), 84, 900, W - 112) : []; pre.forEach((ln, i) => { g.font = "900 84px " + font; g.fillText(ln, 56, 330 + i * 92); });
-        let wgt = 200; if (sung) { if (x.mine) { let m = 0; const n = Math.min(x.env.length, Math.floor(since * 30) + 1); for (let i = 0; i < n; i++) m = Math.max(m, x.env[i]); wgt = Math.round(200 + 800 * Math.min(1, m * 1.15)); } else wgt = 900; }
-        const word = x.dw.toUpperCase(), multi = word.includes(" "); let size = 150, lines = [word];
-        if (multi) { g.font = "1000 100px " + font; size = Math.min(150, Math.floor(100 * (W - 112) / Math.max(1, ...word.split(" ").map(w => g.measureText(w).width)))); lines = wrap(word, size, 1000, W - 112); } else { g.font = "1000 100px " + font; size = Math.max(140, Math.min(430, Math.floor(100 * (W - 112) / Math.max(1, g.measureText(word).width)))); }
-        let y = 330 + pre.length * 92 + size * 0.78; g.globalAlpha = sung && !x.mine ? 0.6 : 1; lines.forEach((ln, i) => { g.font = wgt + " " + size + "px " + font; g.fillText(ln, 56, y + i * size * 0.86); }); g.globalAlpha = 1;
-        if (sung) { g.font = "500 28px " + mono; g.fillText(x.mine ? "THAT'S ME" : "THE SINGER", 56, y + (lines.length - 1) * size * 0.86 + 58); } }
-      g.font = "900 30px " + font; g.fillText("SING IT HOME", 56, H - 110); g.font = "400 26px " + font; g.globalAlpha = 0.85; g.fillText("The singer stops. Can you finish the line?", 56, H - 70); g.globalAlpha = 1;
-      requestAnimationFrame(frame); };
+    const R = chRec = { rec, parts, rg, type, t: c.t };
+    const lines = c.d.map(([li, word, cut], k) => {
+      const text = c.lines[li], tk = c.takes && c.takes[k], mine = !!(tk && tk.buf && c.res[k] !== "m");
+      return {
+        lead: clipTextBlock(g, text.slice(0, text.length - word.length), 67, 505, 175, 750),
+        target: clipTextBlock(g, word, 220, 505, 230, 1000), mine,
+        at: cut + (mine ? tk.late - lat : 0), show: k ? cut - 1.6 : -9,
+        env: mine ? envOf(tk.buf) : null, peak: 0
+      };
+    });
+    const last = c.d[c.d.length - 1], full = CH.find(x => x.id === c.id) || c;
+    const restAt = last[3] !== null ? last[3] - 0.2 : Infinity;
+    const rest = clipTextBlock(g, full.lines.slice(last[0] + 1).join(" "), 80, 505, 341, 800);
+    const dots = []; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const count = [9, 16, 26, 42, 64][venue ? spot().vi : 0];
+    for (let i = 0; i < count; i++) {
+      const z = rnd(); dots.push({ x: rnd() * W, y: 982 + z * 180, radius: 2 + z * 4, phase: rnd() * 6.28 });
+    }
+    const frame = () => {
+      if (chRec !== R) return;
+      const tt = ctx.currentTime - t0;
+      let k = 0; while (k + 1 < lines.length && tt >= lines[k + 1].show) k++;
+      const line = lines[k], since = tt - line.at, sung = since >= 0, tail = tt >= restAt;
+      g.fillStyle = palette.c; g.fillRect(0, 0, W, H);
+      clipHeader(g, c.t, band, venue, palette.on);
+      if (tail) paintClipBlock(g, rest, 399, 800, palette.on);
+      else {
+        paintClipBlock(g, line.lead, 365, 750, palette.on);
+        if (sung && line.mine) line.peak = Math.max(line.peak, line.env[Math.floor(since * 30)] || 0);
+        const weight = !sung ? 200 : line.mine ? Math.round(200 + 800 * Math.min(1, line.peak * 1.15)) : 900;
+        const trail = sung && line.mine && !reduced ? Math.max(0, 1 - since / 0.75) : 0;
+        paintClipBlock(g, line.target, 579, weight, palette.on, venue && venue.id, trail);
+      }
+      g.font = "500 24px " + SHARE_MONO;
+      if (tail || sung) g.fillText(tail ? "THE SINGER BRINGS IT HOME" : line.mine ? "THAT'S ME" : "THE SINGER", 55, 899);
+      g.globalAlpha = 0.34;
+      dots.forEach(d => {
+        const lift = reduced || tail || !line.mine || !sung ? 0 : Math.max(0, 1 - since / 0.8) * 9 * Math.abs(Math.sin(tt * 5 + d.phase));
+        g.beginPath(); g.arc(d.x, d.y - lift, d.radius, 0, Math.PI * 2); g.fill();
+      });
+      g.globalAlpha = 1;
+      requestAnimationFrame(frame);
+    };
     setTimeout(() => { if (chRec !== R) return; try { rec.start(); frame(); } catch (e) { chorusRecStop(false); } }, Math.max(0, (t0 - 0.25 - ctx.currentTime) * 1000));
   } catch (e) { chRec = null; } }
 function chorusRecStop(keep) { const R = chRec; chRec = null; if (!R) return; const fin = () => { try { master.disconnect(R.rg); revSend.disconnect(R.rg); } catch (e) {} };
@@ -1627,6 +1764,24 @@ function dailyAfter(kind, heard) { // called after every try in daily mode
   const left = 3 - d.tries.length; if (heard) $("vp").textContent += " " + left + (left === 1 ? " try" : " tries") + " left today.";
   $("btnMoveOn").hidden = false;
 }
+function fitDailyWord() {
+  const el = $("dWord");
+  if ($("s-daily").hidden) return;
+  el.style.fontSize = "";
+  const available = el.clientWidth;
+  const words = Array.from(el.children);
+  const fits = () => words.every(word => word.getBoundingClientRect().width <= available);
+  if (!available || fits()) return;
+  let low = 1, high = Math.ceil(parseFloat(getComputedStyle(el).fontSize)) - 1;
+  while (low < high) {
+    const size = Math.ceil((low + high) / 2);
+    el.style.fontSize = size + "px";
+    if (fits()) low = size;
+    else high = size - 1;
+  }
+  el.style.fontSize = low + "px";
+}
+window.addEventListener("resize", fitDailyWord);
 async function showDaily() {
   grooveStop(); clearTimers(); state = "done"; const d = dailyState(), id = dailyId(), ph = P[id], last = d.tries[d.tries.length - 1], won = last === "g" || last === "s";
   if (!d.tries.length) return landing();
@@ -1635,7 +1790,15 @@ async function showDaily() {
   setG(ph.g, ph.t); show("s-daily");
   $("dLbl").textContent = "Daily Drop #" + d.day + " · " + new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
   $("dH").textContent = won ? (last === "g" ? "Gold." : "Landed.") : "Not today.";
-  $("dWord").textContent = ph.w.slice(-ph.user).join(" "); $("dWord").className = "dword " + (won ? last : "m");
+  const word = $("dWord");
+  word.textContent = ""; word.className = "dword " + (won ? last : "m");
+  ph.w.slice(-ph.user).join(" ").trim().split(/\s+/).forEach((text, i) => {
+    const span = document.createElement("span"); span.textContent = text;
+    if (i) word.append(" ");
+    word.append(span);
+  });
+  fitDailyWord();
+  if (document.fonts) document.fonts.ready.then(fitDailyWord);
   $("dLine").textContent = ph.t + ": “" + ph.w.join(" ") + "”";
   $("dTries").innerHTML = [0, 1, 2].map(i => '<i class="' + (d.tries[i] || "") + '"></i>').join("");
   $("dP").textContent = won ? (d.tries.length === 1 ? "First try." : "On try " + d.tries.length + " of 3.") : (d.tries.length >= 3 ? "Three tries, no luck. " : "") + "Tomorrow's line is a new one.";
@@ -1666,7 +1829,8 @@ function setVenue(v) { // garage | bar | club | theater | arena, or "" for the D
 function venueKey() { return mode === "tour" ? TOUR[spot().vi].id : ""; }
 // the hit: a white flash on the downbeat, the word breaks into letters that fly out with a shock ring and land back in place
 function shatter(box, light) {
-  if (!box || !box.offsetWidth || REDUCED()) return; const S = $("s-play"), layer = $("burst"); layer.textContent = "";
+  // Club prints the intact glyph on the downbeat using CSS.
+  if (!box || !box.offsetWidth || REDUCED() || venueKey() === "club") return; const S = $("s-play"), layer = $("burst"); layer.textContent = "";
   const anim = box.style.animation; box.style.animation = "none"; const r = box.getBoundingClientRect(), sr = S.getBoundingClientRect(), cs = getComputedStyle(box), sy = parseFloat(box.style.getPropertyValue("--sy")) || 1; box.style.animation = anim;
   if (!light) { const f = document.createElement("i"); f.className = "bflash"; layer.appendChild(f); }
   const cx = r.left - sr.left + r.width / 2, cy = r.top - sr.top + r.height / 2;
@@ -1707,31 +1871,67 @@ function rollRare(info) { if (mode !== "tour" || rareThisSet) return null;
   const ever = +(SIH.ls("sih-rares") || 0), p = spot(); if (p.vi === 0 && p.si === 0 && setI < 3) return null; // never in the first minutes: the first set teaches the game
   const force = !ever && setNo >= 1 && isHeadliner(); if (!force && Math.random() > 1 / 11) return null;
   const pool = RARE.filter(r => r.k !== "name" || bandName()); return pool[Math.floor(Math.random() * pool.length)]; }
-function showRare(rr, t) { rareThisSet = true; SIH.ls("sih-rares", (+(SIH.ls("sih-rares") || 0) || 0) + 1); SIH.track("rare", rr.k);
-  const bonus = addFans(fansFor(true, 3, true) * 2), title = P[curId()] ? P[curId()].t : "Tonight";
-  wallAdd({ t: rr.t, v: TOUR[spot().vi].n, c: "#ffe600", r: 1 });
-  atAudio(t + 0.9, () => { const R = $("rare"); $("rareT").textContent = rr.t; $("rareS").textContent = rr.k === "name" ? "The front row is shouting “" + bandName() + "”." : rr.s;
-    $("rareC").innerHTML = ""; const b = document.createElement("span"); b.textContent = title; const sm = document.createElement("small"); sm.innerHTML = "Rare poster<br>" + TOUR[spot().vi].n + " · " + posterDate() + "<br>+" + fmt(bonus) + " fans"; $("rareC").append(b, sm);
-    R.classList.add("on"); if (!room("roar", ctx.currentTime + 0.05, 0.75, { max: 2.6 })) crowd(ctx.currentTime + 0.05, 2.4, 0.08); if (navigator.vibrate) try { navigator.vibrate([30, 60, 30, 60, 200]); } catch (e) {}
-    later(() => R.classList.remove("on"), 2300); });
-  return 2400; }
+function renderRare(rr, poster, bonus) {
+  $("rareC").innerHTML = posterHtml(poster, true);
+  $("rareS").textContent = rr.k === "name" && bandName() ? "The front row is shouting “" + bandName() + "”." : rr.s;
+  $("rareFans").textContent = "+" + fmt(bonus) + " fans";
+  $("rare").classList.add("on");
+}
+function rarePreview(key) {
+  const rr = RARE.find(r => r.k === key) || RARE[0];
+  const venue = TOUR.find(v => v.id === $("phone").dataset.v) || venueOf();
+  renderRare(rr, { t: rr.t, s: "Neon Mile", c: colOf("pop", "Neon Mile").c, v: venue.n, d: posterDate(), r: 1 }, 192);
+}
+function showRare(rr, t) {
+  rareThisSet = true;
+  SIH.ls("sih-rares", (+(SIH.ls("sih-rares") || 0) || 0) + 1);
+  SIH.track("rare", rr.k);
+  const bonus = addFans(fansFor(true, 3, true) * 2);
+  const song = P[curId()] || phrase;
+  const poster = { t: rr.t, s: song.t, v: venueOf().n, c: colOf(song.g, song.t).c, d: posterDate(), r: 1 };
+  wallAdd(poster);
+  const beat = phrase.audio && AUD[phrase.audio.id] ? grooveFor(phrase.audio).T : BEAT;
+  atAudio(t + 2 * beat, () => {
+    renderRare(rr, poster, bonus);
+    if (!room("roar", ctx.currentTime + 0.05, 0.75, { max: 2.6 })) crowd(ctx.currentTime + 0.05, 2.4, 0.08);
+    if (navigator.vibrate) try { navigator.vibrate([30, 60, 30, 60, 200]); } catch (e) {}
+    setTimeout(() => $("rare").classList.remove("on"), 2300);
+  });
+  return 2400;
+}
 $("rare").onclick = () => $("rare").classList.remove("on");
 
 // ---------- the wall: one poster for every set you play, gold ones are earned, rare ones are luck ----------
 function wall() { try { const saved = JSON.parse(SIH.ls("sih-wall") || "[]"); return Array.isArray(saved) ? saved.filter(poster => poster && typeof poster.t === "string") : []; } catch (e) { return []; } }
-let wallNew = 0;
-function wallAdd(o) { const L = wall(); L.push(Object.assign({ d: posterDate() }, o)); SIH.ls("sih-wall", JSON.stringify(L.slice(-80))); wallNew++; }
+function wallAdd(o) { const L = wall(); L.push(Object.assign({ d: posterDate() }, o)); SIH.ls("sih-wall", JSON.stringify(L.slice(-80))); }
 let wallTok = 0, wallDone = -1;
 function wallFromSet() { if (wallDone === wallTok || mode !== "tour") return; wallDone = wallTok;
   const n = res.length, home = res.filter(r => r !== "m").length, gold = home === n || res[n - 1] === "g", id = best ? best.id : curSet()[0], ph = P[id];
   wallAdd({ t: ph ? ph.t : "Finale", v: TOUR[spot().vi].n, c: ph ? colOf(ph.g, ph.t).c : "#7b2cff", g: gold ? 1 : 0, h: home + "/" + n }); }
-function wallHtml(max = 8) { const L = wall().slice(-max).reverse(), out = [], fresh = wallNew; wallNew = 0;
-  for (let i = 0; i < L.length; i++) { const e = L[i];
-    const cls = (e.r ? "rp" : e.g ? "gold" : "") + (i < fresh ? " new" : ""), on = e.c ? contrastOn(e.c) : "#fff";
-    out.push('<i class="' + cls + '" style="--pb:' + (e.c || "#111") + ";--pc:" + on + ";--rot:" + (((i * 37) % 7) - 3) * 0.6 + 'deg">' + esc(e.r ? e.t : e.t) + "<small>" + esc(e.v) + "<br>" + esc(e.d) + (e.g && !e.r ? " ★" : "") + "</small></i>"); }
-  return out.join(""); }
+function posterHtml(poster, reveal = false) {
+  const venue = TOUR.find(v => v.n === poster.v);
+  const color = /^#[0-9a-f]{6}$/i.test(poster.c) ? poster.c : "#171717";
+  const type = poster.r ? "Rare poster" : venue ? (poster.g ? "Gold set" : "Live set") : (poster.g ? "Gold drop" : "Drop");
+  const song = reveal && poster.s ? '<span class="paper-song">' + esc(poster.s) + '</span>' : "";
+  const long = poster.t.length > 15 ? " paper-long" : "";
+  const words = poster.t.trim().split(/\s+/);
+  const imprint = venue && venue.id === "club" ? ' data-imprint="' + esc(words[words.length - 1]) + '"' : "";
+  const longestWord = words.reduce((width, word) => Math.max(width, word.length), 1);
+  const wordFit = (143 / longestWord).toFixed(1) + "cqw";
+  return '<article class="gig-paper' + long + '" data-venue="' + (venue ? venue.id : "") + '" style="--pb:' + color + ';--pc:' + contrastOn(color) + ';--word-fit:' + wordFit + '">' +
+    '<span class="paper-kind">' + type + '</span><b class="paper-title">' + esc(poster.t) + '</b>' +
+    '<span class="paper-mark" aria-hidden="true"' + imprint + '></span><span class="paper-meta">' + song +
+    '<span class="paper-venue">' + esc(poster.v) + '</span><span>' + esc(poster.d) + '</span></span></article>';
+}
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
-function contrastOn(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "#fff"; const v = parseInt(m[1], 16), r = v >> 16, g = (v >> 8) & 255, b = v & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "#141414" : "#f7f7f5"; }
+function contrastOn(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => {
+    const value = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+  });
+  const luminance = .2126 * r + .7152 * g + .0722 * b;
+  return luminance > .179 ? "#000" : "#fff";
+}
 
 // ---------- nights in a row, and the band covers one missed night a week ----------
 function nights() { try { const r = JSON.parse(SIH.ls("sih-nights") || "null"); if (r && r.n) return Object.assign({ cov: [] }, r); } catch (e) {} return { last: 0, n: 0, cov: [] }; }
@@ -1772,7 +1972,7 @@ function homeView() { const L = wall(), f = fansAll(), played = L.length || f ||
   if (!played) return; $("homeFans").textContent = fmt(f); const last = L[L.length - 1];
   $("homeSub").textContent = last ? "Last gig: " + last.v + " · " + last.d : f > 0 ? "Finish a set to earn your first gig poster." : "Land a line to win your first fans";
   $("wallL").hidden = $("wall").hidden = !L.length;
-  if (L.length) { $("wallL").textContent = "Your wall · " + L.length + (L.length === 1 ? " poster" : " posters"); $("wall").innerHTML = wallHtml(8); }
+  if (L.length) { $("wallL").textContent = "Your wall · " + L.length + (L.length === 1 ? " poster" : " posters"); $("wall").innerHTML = L.slice(-8).reverse().map(poster => posterHtml(poster)).join(""); $("wall").scrollLeft = 0; }
   const d = dailyState(); if (d.done) tmrwCard($("homeTmrw")); else $("homeTmrw").hidden = true;
   if (cov) { $("coverL").textContent = cov + " nights in a row"; $("coverP").textContent = "Your " + cov + " nights are safe. The band can cover for you once a week."; $("cover").hidden = false; SIH.track("nights", "cover-shown"); } }
 $("btnCoverGo").onclick = () => { $("cover").hidden = true; $("btnDaily").click(); };
@@ -1781,5 +1981,5 @@ $("btnCoverX").onclick = () => { $("cover").hidden = true; };
 landing();
 
 // test hook
-window.__sih = { mast: () => ({ step: roundStep, f: mastF, all: mastLoad() }), ear: { trend: earTrend, tip: earTip, today: earToday, day: dayNo, landing, warm: () => warm && warm.step, sum: () => { clearTimers(); res = ["s", "m", "g", "s", "s"]; best = null; setNo = Math.max(setNo, 1); summary(); } }, hearArena, openEnd, venue: setVenue, home: homeView, wallAdd, rare: rr => { const R = RARE.find(x => x.k === rr) || RARE[0]; $("rareT").textContent = R.t; $("rareS").textContent = R.s; $("rareC").innerHTML = "<span>Neon Mile</span><small>Rare poster<br>Garage · " + posterDate() + "</small>"; $("rare").classList.add("on"); }, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
+window.__sih = { mast: () => ({ step: roundStep, f: mastF, all: mastLoad() }), ear: { trend: earTrend, tip: earTip, today: earToday, day: dayNo, landing, warm: () => warm && warm.step, sum: () => { clearTimers(); res = ["s", "m", "g", "s", "s"]; best = null; setNo = Math.max(setNo, 1); summary(); } }, hearArena, openEnd, venue: setVenue, home: homeView, wallAdd, rare: rarePreview, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();

@@ -362,7 +362,8 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 .pay .fine{margin-top:10px}
 .door{position:fixed;top:0;bottom:0;left:50%;width:100%;max-width:440px;transform:translateX(-50%);z-index:30;background:var(--g);color:var(--on);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 60px) 22px calc(env(safe-area-inset-bottom,0px) + 22px)}
 .door .disp{margin-top:10px}
-.dword{font-family:var(--display);text-transform:uppercase;font-size:clamp(84px,26vw,120px);line-height:.82;margin-top:18px;font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144;overflow-wrap:anywhere}
+.dword{font-family:var(--display);text-transform:uppercase;font-size:clamp(84px,26vw,120px);line-height:.82;margin-top:18px;font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144}
+.dword span{white-space:nowrap}
 .dword.s{font-variation-settings:"wght" 720,"wdth" 100,"opsz" 144}.dword.m{font-variation-settings:"wght" 200,"wdth" 28,"opsz" 144;opacity:.6}
 .tries{display:flex;gap:6px;margin-top:20px}
 .tries i{width:52px;height:52px;border-radius:6px;border:2px solid currentColor;opacity:.35}
@@ -452,6 +453,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #s-sum #sumShare{display:contents}#s-sum #sumShare[hidden]{display:none}
 .verdict .streak{border:0;border-radius:0;padding:0;align-self:flex-start;letter-spacing:.06em}
 /* Set results use the same five strokes as the gig poster. */
+#sumH:focus{outline:none} /* Announce the score without drawing a button around the heading. */
 #s-sum .best{display:none!important}
 #s-sum .bandname{font-size:24px;margin:14px 0 0}
 #s-sum .sum-result{margin-block:auto;padding-block:24px 32px}
@@ -488,19 +490,24 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 .play .fanpop small{display:block;font-family:var(--mono);font-variation-settings:normal;font-size:11px;letter-spacing:.06em;margin-top:4px;opacity:.8}
 .play .fanpop.on{animation:fanE 2.4s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes fanE{0%{opacity:0;transform:translateY(14px) scale(.8)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
-.play .rare{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#ffe600;color:#111;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .18s}
-.play .rare.on{opacity:1;pointer-events:auto}
-.rare::before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.38) 0 8deg,transparent 8deg 20deg);animation:spin 9s linear infinite}
-@keyframes spin{to{transform:rotate(1turn)}}
-.rare>*{position:relative}
-.rare .label{color:#111;opacity:.8}
-.rare .rt{font-family:var(--display);text-transform:uppercase;font-variation-settings:"wght" 1000,"wdth" 60,"opsz" 144;font-size:clamp(70px,24vw,104px);line-height:.84;margin:12px 18px 0;text-wrap:balance}
-.rare .rs{font-size:16px;margin:14px 30px 0;max-width:22em}
-.rare .rcard{margin-top:26px;width:150px;height:200px;background:#111;color:#ffe600;transform:rotate(-6deg);padding:14px;text-align:left;box-shadow:10px 10px 0 var(--g);font-family:var(--display);text-transform:uppercase;font-variation-settings:"wght" 1000,"wdth" 50,"opsz" 144;font-size:34px;line-height:.9;display:flex;flex-direction:column}
-.rare .rcard small{margin-top:auto;font-family:var(--mono);font-variation-settings:normal;font-size:10px;line-height:1.3;color:#fff}
-.rare.on .rt{animation:rareIn .5s cubic-bezier(.2,1.6,.4,1)}.rare.on .rcard{animation:rareCard .6s cubic-bezier(.2,1.4,.4,1) .12s both}
-@keyframes rareIn{0%{transform:scale(2.2);opacity:0}100%{transform:none;opacity:1}}
-@keyframes rareCard{0%{transform:rotate(-30deg) translateY(160px);opacity:0}100%{transform:rotate(-6deg);opacity:1}}
+/* A rare is a print from the room where it happened. The mark settles once on the beat. */
+.play .rare{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 18px) 20px calc(env(safe-area-inset-bottom,0px) + 18px);background:#141412;color:#f7f5ed;visibility:hidden;overflow:hidden}
+.play .rare.on{visibility:visible}
+.rare .rare-print{width:min(74vw,29vh,276px);width:min(74vw,39dvh,276px)}
+.rare .rs{font-size:15px;line-height:1.32;text-align:center;max-width:29ch;margin:2px 0 0;text-wrap:balance}
+.rare .rare-fans{font:500 11px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+@media (prefers-reduced-motion:no-preference){
+  .rare.on [data-venue="garage"] .paper-mark{animation:inkRegister .34s cubic-bezier(.2,.8,.2,1) both}
+  .rare.on [data-venue="bar"] .paper-mark{animation:tubeLight .46s ease-out both}
+  .rare.on [data-venue="club"] .paper-mark::after{animation:lightPrint .58s cubic-bezier(.2,.7,.25,1) both}
+  .rare.on [data-venue="theater"] .paper-mark{animation:curtainPrint .48s ease-out both}
+  .rare.on [data-venue="arena"] .paper-mark{animation:matrixPrint .48s ease-out both}
+}
+@keyframes inkRegister{from{transform:translate(-3px,2px)}to{transform:none}}
+@keyframes tubeLight{from{opacity:.15}to{opacity:1}}
+@keyframes lightPrint{from{transform:translate(12px,-3px);opacity:.2}to{transform:translate(3px,-1px);opacity:1}}
+@keyframes curtainPrint{from{clip-path:inset(0 26% 0 26%)}to{clip-path:inset(0)}}
+@keyframes matrixPrint{from{clip-path:inset(0 0 76% 0)}to{clip-path:inset(0)}}
 /* GARAGE: a photocopied zine. Paper grain, tape, a halftone blot, the word cut out a little crooked */
 #phone[data-v="garage"] .play{--tilt0:-2deg}
 #phone[data-v="garage"] .play.turn,#phone[data-v="garage"] .play.miss,#phone[data-v="garage"] .play.close{background:#ece8df!important}
@@ -519,11 +526,22 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #phone[data-v="club"] .play:not(.hit){background:#050505!important;color:#fff!important}
 #phone[data-v="club"] .play .vdeco::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 4px)}
 #phone[data-v="club"] .play:not(.hit) .lyr .box{text-shadow:calc(-3px - 6px * var(--lit,.6)) 0 0 #00f0ff,calc(3px + 6px * var(--lit,.6)) 0 0 #ff0060}
-#phone[data-v="club"] .play.hit .lyr .box{text-shadow:-7px 0 0 rgba(0,240,255,.7),7px 0 0 rgba(255,0,96,.7)}
+/* Club holds the song color behind a single exposure of the player's word. */
+#phone[data-v="club"] .play.hit .lyr .box{
+  --club-ink:1px -1px 0 #92c3ff,3px -2px 0 #385cec,5px -3px 0 #2843bb;
+  text-shadow:var(--club-ink);animation:clubPrint .58s cubic-bezier(.16,.76,.25,1) both;
+}
+@keyframes clubPrint{
+  0%{text-shadow:1px 0 0 #a3d8ff,3px -1px 0 #4775ff,6px -2px 0 #2946be}
+  32%{text-shadow:3px -2px 0 #a3d8ff,9px -5px 0 #4775ff,18px -9px 0 #2946be}
+  100%{text-shadow:var(--club-ink)}
+}
+#phone[data-v="club"].shake,#phone[data-v="club"] .play.hit .verdict .disp,#phone[data-v="club"] .play.hit .flood{animation:none}
+@media(prefers-reduced-motion:reduce){#phone[data-v="club"] .play.hit .lyr .box{animation:none}}
 #phone[data-v="club"] .play.turn .status{color:#3dff8b!important}
 .vdeco .laser{bottom:-30px;left:50%;width:3px;height:140%;transform-origin:50% 100%;background:linear-gradient(transparent,var(--lc,#3dff8b));filter:drop-shadow(0 0 5px var(--lc,#3dff8b));opacity:.75;animation:laser calc(var(--beat,.5s) * 4) ease-in-out infinite alternate}
 @keyframes laser{from{transform:rotate(var(--a0))}to{transform:rotate(var(--a1))}}
-#phone[data-v="club"] .play.hit .vdeco .laser{animation-duration:calc(var(--beat,.5s) * 1);opacity:1}
+#phone[data-v="club"] .play.hit .vdeco .laser{visibility:hidden}
 /* THEATER: red velvet, one warm spotlight, the line in italic serif. Quiet and grand after the club */
 #phone[data-v="theater"] .play:not(.hit){background:repeating-linear-gradient(90deg,#5a0612 0 22px,#3e030b 22px 44px)!important;color:#ffdcb4!important}
 #phone[data-v="theater"] .play:not(.hit) .vdeco::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 30% at 50% 26%,rgba(255,226,180,calc(.32 + .3 * var(--lit,.5))),rgba(255,200,130,.12) 60%,transparent 80%);transition:background .2s}
@@ -547,21 +565,56 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #phone:is([data-v="bar"],[data-v="club"],[data-v="theater"],[data-v="arena"]) .play:not(.hit) .pill{background:#f7f7f5!important;color:#111!important}
 #phone:is([data-v="bar"],[data-v="club"],[data-v="theater"],[data-v="arena"]) .play:not(.hit) .link{color:inherit}
 #phone:is([data-v="bar"],[data-v="club"],[data-v="theater"],[data-v="arena"]) .play.turn .status{animation:singnow 1s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.burst *,.play .fanpop.on,.rare::before,.rare.on .rt,.rare.on .rcard,.vdeco .laser,.vdeco .ph{animation:none!important}.play .fanpop.on{opacity:1}}
+@media (prefers-reduced-motion:reduce){.burst *,.play .fanpop.on,.vdeco .laser,.vdeco .ph{animation:none!important}.play .fanpop.on{opacity:1}}
 /* home: your fans and your wall of posters (for anyone who has landed a line) */
 .home{flex:1;display:flex;flex-direction:column;padding:18px 0 10px}
 .home .home-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .home .home-head .link{width:auto;min-height:44px;padding:0 0 0 12px;font-size:13px;text-decoration:underline;text-underline-offset:4px}
 .home .fansn{font-family:var(--display);font-variation-settings:"wght" 1000,"wdth" 60,"opsz" 144;font-size:clamp(84px,30vw,128px);line-height:.82;letter-spacing:-.02em;margin-top:6px}
 .home .fsub{font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-top:8px;opacity:.85}
-.home .wlabel{margin-top:22px}
-.wall{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
-.wall i{display:flex;flex-direction:column;aspect-ratio:3/4;padding:7px;font-style:normal;font-family:var(--display);text-transform:uppercase;font-variation-settings:"wght" 1000,"wdth" 50,"opsz" 144;font-size:clamp(13px,4vw,16px);line-height:.9;color:var(--pc,#fff);background:var(--pb,#111);overflow:hidden;overflow-wrap:anywhere;transform:rotate(var(--rot,0deg));box-shadow:0 0 0 2px var(--on)}
-.wall i small{margin-top:auto;font-family:var(--mono);font-variation-settings:normal;font-size:8px;line-height:1.2;letter-spacing:.04em;opacity:.85}
-.wall i.gold{background:linear-gradient(135deg,#ffe600,#ff9a00);color:#111;box-shadow:inset 0 0 0 2px #111}
-.wall i.rp{background:#ffe600;color:#111;box-shadow:4px 4px 0 #111}
-.wall i.new{animation:wallIn .6s cubic-bezier(.2,1.5,.4,1)}
-@keyframes wallIn{from{transform:scale(1.6) rotate(-12deg);opacity:0}}
+/* A single shelf keeps the tour button in reach as the collection grows. */
+.home .wlabel{margin-top:clamp(16px,4vh,36px);padding-bottom:7px;border-bottom:1px solid currentColor}
+.wall{--print-height:clamp(138px,26vh,224px);display:flex;align-items:flex-end;gap:12px;min-width:0;max-width:100%;padding:12px 3px 6px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--on) transparent}
+.gig-paper{--title-size:clamp(19px,5.9vw,26px);--paper-pad:8px;position:relative;isolation:isolate;container-type:inline-size;display:flex;flex-direction:column;overflow:hidden;padding:var(--paper-pad);color:var(--pc);background:var(--pb);font-style:normal;text-align:left;text-transform:uppercase;outline:1px solid currentColor;outline-offset:-1px}
+.wall .gig-paper{height:calc(var(--print-height) * .73);width:max(98px,calc(var(--print-height) * .55));flex:none;scroll-snap-align:start}
+.wall .gig-paper:first-child{--title-size:clamp(28px,9vw,42px);--paper-pad:11px;height:var(--print-height);width:auto;aspect-ratio:3/4}
+.paper-title{position:relative;z-index:1;display:block;font-family:var(--display);font-variation-settings:"wght" 880,"wdth" 62,"opsz" 100;font-size:min(var(--title-size),var(--word-fit));font-weight:normal;line-height:.87;letter-spacing:-.035em;overflow-wrap:normal}
+.paper-long .paper-title{font-size:min(calc(var(--title-size) * .83),var(--word-fit))}
+.paper-kind,.paper-meta{font-family:var(--mono);font-size:9px;line-height:1.17;letter-spacing:.025em}
+.paper-kind{display:block;margin-bottom:5px}
+.paper-meta{display:flex;flex-direction:column;position:relative;border-top:1px solid currentColor;padding-top:4px}
+.paper-venue{font-weight:600}
+.paper-mark{position:relative;flex:1;min-height:0;margin:5px calc(-1 * var(--paper-pad)) 4px;overflow:hidden}
+.paper-mark::before,.paper-mark::after{content:"";position:absolute}
+[data-venue="garage"] .paper-mark::before{inset:14% -2% 20%;background:currentColor;clip-path:polygon(0 14%,12% 9%,25% 12%,43% 4%,58% 6%,77% 3%,100% 0,100% 84%,86% 89%,72% 85%,54% 92%,39% 87%,19% 96%,0 100%)}
+[data-venue="garage"] .paper-mark::after{inset:66% 0 8%;background:radial-gradient(currentColor .7px,transparent 1px) 0 0/3px 3px;transform:rotate(-2deg)}
+[data-venue="bar"] .paper-mark::before,[data-venue="bar"] .paper-mark::after{height:46%;width:92%;left:-8%;top:10%;border:2px solid currentColor;border-radius:999px;transform:rotate(-9deg)}
+[data-venue="bar"] .paper-mark::after{top:29%;left:0}
+[data-venue="club"] .paper-mark{background:#101531}
+[data-venue="club"] .paper-mark::before,[data-venue="club"] .paper-mark::after{content:attr(data-imprint);left:-3%;top:50%;margin-top:-.46em;font-family:var(--display);font-variation-settings:"wght" 840,"wdth" 74,"opsz" 110;font-size:clamp(36px,42cqw,116px);letter-spacing:-.055em;line-height:.9;white-space:nowrap;color:#162768;-webkit-text-stroke:1.5px #496cfb}
+[data-venue="club"] .paper-mark::after{color:transparent;-webkit-text-stroke:.8px #b1c6ff;transform:translate(3px,-1px)}
+[data-venue="theater"] .paper-mark::before{inset:0;background:repeating-linear-gradient(96deg,currentColor 0 7%,transparent 7.5% 12%,currentColor 12.5% 14%,transparent 14.5% 20%);clip-path:polygon(0 0,100% 0,100% 100%,70% 70%,50% 30%,30% 70%,0 100%)}
+[data-venue="arena"] .paper-mark::before{inset:0;background:radial-gradient(circle,currentColor 1.4px,transparent 1.7px) 0 0/6px 6px;clip-path:polygon(0 35%,38% 35%,38% 15%,65% 15%,65% 0,100% 0,100% 100%,0 100%)}
+.rare-print .gig-paper{--title-size:clamp(42px,14vw,66px);--paper-pad:17px;width:100%;aspect-ratio:3/4}
+.rare-print .paper-kind,.rare-print .paper-meta{font-size:11px}
+.rare-print .paper-kind{margin-bottom:13px}
+.rare-print .paper-meta{padding-top:7px}
+.rare-print .paper-song{margin-bottom:3px}
+.rare-print .paper-mark{margin-top:12px;margin-bottom:9px}
+.rare-print [data-venue="garage"] .paper-title{text-shadow:.9px .6px var(--pb),1.6px 1.1px currentColor}
+.rare-print [data-venue="club"]{background:#0b0e1c;color:#f7f7f5}
+.rare-print [data-venue="club"] .paper-title{font-variation-settings:"wght" 820,"wdth" 72,"opsz" 100;text-shadow:1px 0 #7398ff,2px 0 #385cf2}
+.rare-print [data-venue="club"] .paper-mark{background:transparent;margin-bottom:0}
+.rare-print [data-venue="club"] .paper-mark::before,.rare-print [data-venue="club"] .paper-mark::after{font-size:clamp(75px,42cqw,116px)}
+.rare-print [data-venue="club"] .paper-meta{margin:0 calc(-1 * var(--paper-pad)) calc(-1 * var(--paper-pad));padding:9px var(--paper-pad) var(--paper-pad);background:var(--pb);color:var(--pc)}
+@media (max-height:680px){
+  .home{padding:10px 0}
+  .home .fansn{font-size:clamp(54px,19vw,72px);line-height:.85;margin-top:1px}
+  .home .wlabel{margin-top:15px}
+  .wall{--print-height:166px}
+  .wall .gig-paper:first-child{--title-size:30px;--paper-pad:8px}
+  .wall .gig-paper:not(:first-child){--title-size:19px;--paper-pad:6px}
+}
 .tmrw{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;margin-top:18px;text-align:left}
 .tmrw>button{width:44px;height:44px;border-radius:50%;background:var(--on);color:var(--g);display:grid;place-items:center}
 .tmrw>button svg{width:16px;height:16px}
@@ -598,14 +651,14 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
       <div class="fansn" id="homeFans">0</div>
       <div class="fsub" id="homeSub"></div>
       <div class="label wlabel" id="wallL">Your wall</div>
-      <div class="wall" id="wall"></div>
-      <div class="tmrw" id="homeTmrw" hidden></div>
+      <div class="wall" id="wall" role="region" aria-labelledby="wallL"></div>
     </div>
     <button class="pill ink" id="btnPlay"><span id="playTxt">Play</span> <svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px"><path d="M7 4l13 8-13 8z"/></svg></button>
     <div class="daily-actions">
       <button class="pill line" id="btnDaily">Today's Drop</button>
       <button class="link" id="btnPractice" hidden>Retry yesterday's line</button>
     </div>
+    <div class="tmrw" id="homeTmrw" hidden></div>
     <p class="earhome" id="earHome" hidden></p>
     <p class="fine">Sound on. The mic listens only on your turn. Nothing is recorded or uploaded. Humming counts.</p>
   </section>
@@ -654,7 +707,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="wecho" id="wecho" aria-hidden="true"></div>
     <div class="burst" id="burst" aria-hidden="true"></div>
     <div class="fanpop" id="fanpop" aria-live="polite"></div>
-    <div class="rare" id="rare"><div class="label" id="rareL">Rare · 1 in 12 nights</div><div class="rt" id="rareT">Crowd surf!</div><p class="rs" id="rareS"></p><div class="rcard" id="rareC"></div></div>
+    <div class="rare" id="rare" role="status"><div class="rare-print" id="rareC"></div><p class="rs" id="rareS"></p><span class="rare-fans" id="rareFans"></span></div>
     <div class="stamp" id="stamp">ENCORE</div>
     <div class="headliner" id="headliner"><div><div class="label">Last line of the night</div><div class="disp">Headliner</div></div></div>
     <div class="controls" id="pnow"><div class="meter" aria-hidden="true"><span id="vmeter"></span></div><div class="status" id="pstatus">Don't sing yet</div><button class="link" id="btnSkip" style="padding:8px" hidden>Skip this line</button></div>

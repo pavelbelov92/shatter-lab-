@@ -142,6 +142,17 @@ async function yesterday(browser) {
     await page.locator("#btnNext").click();
     await page.locator("#s-daily").waitFor();
     assert.equal(await page.locator("#dH").textContent(), "Gold.");
+    assert.equal((await page.locator("#dWord").textContent()).toUpperCase(), "LOUD");
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction(() => {
+        const word = document.getElementById("dWord"), range = document.createRange();
+        range.selectNodeContents(word.firstElementChild || word);
+        const lines = range.getClientRects(), box = word.getBoundingClientRect();
+        return lines.length === 1 && lines[0].left >= box.left - 1 && lines[0].right <= box.right + 1;
+      }, null, { timeout: 5000 });
+    }
     assert.deepEqual(await page.evaluate(() => window.__sih.daily().tries), ["g"]);
     assert.deepEqual(errors, []);
     console.log("OK optional warm-up, next-day practice, Daily Drop state stays separate");
