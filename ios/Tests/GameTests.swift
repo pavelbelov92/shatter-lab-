@@ -62,12 +62,22 @@ final class GameTests: XCTestCase {
         let lyric = try await web.evaluateJavaScript("document.getElementById('lyric').textContent")
         XCTAssertTrue(try XCTUnwrap(lyric as? String).lowercased().contains("neon"),
                       "The round should play the bundled vocal and backing rather than its synthesized fallback.")
+        let cueIsVisible = try await web.evaluateJavaScript("""
+            document.querySelector('#lyric .sing-now')?.getBoundingClientRect().height > 0
+                && !document.getElementById('pstatus').textContent.trim()
+            """)
+        XCTAssertEqual(cueIsVisible as? Bool, true, "Show the singing cue beside the lyric.")
         _ = try await web.evaluateJavaScript("window.singTestNote(); true")
         try await wait(in: web, until: "window.__sih.state() === 'done' && !document.getElementById('pafter').hidden")
         let score = try await web.evaluateJavaScript("window.__sih.res()[0]")
         XCTAssertEqual(score as? String, "g", "The recorded first attempt should land on the target pitch.")
         let verdict = try await web.evaluateJavaScript("document.getElementById('vt').textContent")
         XCTAssertEqual(verdict as? String, "Gold")
+        let manualNext = try await web.evaluateJavaScript("""
+            !document.getElementById('btnNext').classList.contains('auto')
+                && !document.getElementById('btnHear').hidden
+            """)
+        XCTAssertEqual(manualNext as? Bool, true, "On the first Gold the player chooses when to continue.")
         try await attachSnapshot(of: web, name: "First round result")
     }
 

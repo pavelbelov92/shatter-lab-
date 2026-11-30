@@ -66,6 +66,10 @@ async function firstRound(browser) {
     await sing(page, 60);
     assert.equal((await page.evaluate(() => window.__sih.res()))[0], "g");
 
+    assert.equal(await page.locator("#btnNext").evaluate(button => button.classList.contains("auto")), false);
+    await page.locator("#btnHear").click();
+    assert.equal(await page.evaluate(() => window.__sih.state()), "done");
+
     for (const notes of [[57], [64], [57, 55], [65]]) {
       await page.locator("#btnNext").click();
       await sing(page, ...notes);
@@ -76,8 +80,21 @@ async function firstRound(browser) {
     assert.equal(await page.locator("#sumRetry").textContent(), "1 line landed on a retry.");
     assert.equal(await page.locator("#biglights i").first().getAttribute("title"), "Gold on a retry");
     assert.deepEqual(errors, []);
+    assert.equal(await page.locator("#sumDetails").evaluate(details => details.open), false);
+    assert.equal(await page.locator("#sumRetry").isVisible(), false);
     await screenshot(page, "set-summary");
-    console.log("OK first listen, two misses play a note, retry counts in the set");
+    await page.locator("#sumDetails summary").click();
+    assert.equal(await page.locator("#sumRetry").isVisible(), true);
+    await page.locator("#sumDetails summary").click();
+    await page.locator("#s-sum a.x").click();
+    await page.reload();
+    assert.match(await page.locator("#playTxt").textContent(), /Continue.*Garage 2/i);
+    await screenshot(page, "resume-tour");
+    await page.locator("#btnPlay").click();
+    await page.locator("#s-play").waitFor();
+    assert.equal(await page.evaluate(() => window.__sih.setNo()), 1);
+    assert.deepEqual(errors, []);
+    console.log("OK first Gold waits for the player, retry counts, closing a completed set resumes Garage 2");
   } finally {
     await page.close();
   }
