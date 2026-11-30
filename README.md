@@ -31,4 +31,4 @@ Every event is a row in our own Supabase table `public.events` (project "sing-it
 
 ## Project handoff
 
-All notes, decisions and design pages for continuing the project: [handoff/HANDOFF.md](handoff/HANDOFF.md).
+Start with [CLAUDE.md](CLAUDE.md) (current state, decisions, what's next). Older notes, decisions and design pages: [handoff/HANDOFF.md](handoff/HANDOFF.md) and `handoff/memory/`.

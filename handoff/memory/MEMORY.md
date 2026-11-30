@@ -1,20 +1,25 @@
-# Sing It Home (бывш. Hum) — тренажёр «Пой чисто без подсказки»
-- НАЗВАНИЕ УТВЕРЖДЕНО Павлом 28.11: **Sing It Home** (домены .com/.app были свободны, домены ещё не куплены; товарный знак — только базовая проверка USPTO). «The Drop» — имя режима.
-- ТЕКУЩИЙ ВИД ИГРЫ (29.11): **Elastic** без линии мелодии и лишних подписей; слово тонкое, толстеет от голоса; у каждой песни свой цвет (финал — фиолетовый); SING NOW; выложено на сайт (PR #5). Миры: https://claude.ai/artifact/MUAGoqDx2ieWhRSTUQgact, см. [[radical-directions]]. Демо в чате (кнопки вместо микрофона): https://claude.ai/artifact/WLgkt3HkkRJcXstQgVvrLA. Павел хочет видеть результаты прямо в чате, кликабельно и с анимацией, а не только ссылкой на сайт.
-- Механика обрыва (29.11): бит продолжает играть, певец передаёт слово вдохом и эхом, группа возвращается по-разному; первая строчка почти гарантирована; подсказка выше/ниже при промахе; клип 6 с; Then/Now; вызов друга с дуэтом (голос не пересылается, нужен сервер).
-- Отвечать Павлу по-русски, очень простыми словами (он не разбирается в пении); интерфейс продукта на английском. Рынок США, потом ЕС. Павел не любит ИИ-клише и шаблоны в дизайне; референсы искать в Refero и в интернете.
-- Павел хочет, чтобы Claude делал всё сам через коннекторы, без лишних кликов с его стороны. Живого певца нанимать не хочет: вокал делаем ИИ (ElevenLabs Music через Higgsfield). Треды всё равно спрашивают его «да» перед выкладкой на живой сайт.
-- Полный исходный контекст 28.11.2026 был в первом сообщении Павла в старом чате проекта (в новом аккаунте его нет). Это контекст, а не истина.
-- Ядро: «The Drop» — играет хук с голосом-гидом, певец замолкает перед последним словом, допеваешь сам (слово видно, проверяется только нота). Веб-версия https://pavelbelov92.github.io/shatter-lab-/ (ждём теста Павла на iPhone). Спека MVP: https://claude.ai/artifact/A6wSWCaTpFzoBSQ83FssBJ.
-- РЕШЕНО Павлом 28.11 после разбора Gemini: убрать Oh! Susanna и Swing Low, Singin' in the Rain только США; хуки со словами 3–5 слов; без Соло-счёта; Encore только за 5/5 или золотой Headliner; Арена = 4 обрыва в одном припеве; бесплатно навсегда Daily Drop и дуэли, бесплатен весь Гараж; счётчик аналитики подключён.
-- ЦЕНЫ (Павел 28.11): A/B — A: $9.99–12.99 навсегда; B: один экран «$14.99/год (7 дней триал) или $24.99 навсегда».
-- ТЕМП (Павел 28.11): короткие обрывы в начале, первая перекличка 15–20 с в конце бесплатного Гаража перед пейволлом; сет = 3 быстрых обрыва, 1 строчка, Headliner-припев; Try again отматывает на 2–3 с.
-- Открыто: только песни из общественного достояния (совет Gemini) или смесь с нашими ИИ-хуками (мой совет). Длинные припевы Lights Up / River Road ждут, когда Павел перетащит архив в чат.
-- Книга продукта v1: https://claude.ai/artifact/WdBizCb6ZNVyGzSNRWRJvV · кликабельный прототип https://claude.ai/artifact/MnYSvSM4T1KRMLN4ibuERU. Детали в [[product-book-v1]].
-- Песни из общественного достояния: https://claude.ai/artifact/TcT2huokZCajMFTvkmdiV5, см. [[public-domain-songs]].
-- Главный конкурент Sine: https://claude.ai/artifact/Woujpo6Bh6UrG6t13NEju3.
-- Из разборов Gemini взято: пение по очереди без наушников, допуски ±75→±50, только iOS сначала, First-Strike против «сирены», направление интервала для 2+ нот, античит, мычание как старт, App Clip вместо веб-дуэли.
-- Архив: концепт https://claude.ai/artifact/Ckp9VkL937yS52uineiF5U · старая спека https://claude.ai/artifact/XjkaUNXHySiV3tixYVVkzM · аудит конкурентов https://claude.ai/artifact/JyvYzS9uBTuRPrc6bqjBeE · F1/старые варианты https://claude.ai/artifact/KCrLfG2zhizdEqFsFpn324 · визуал v2 https://claude.ai/artifact/2ndj2baavBqaoZqK6oXAcf
-- Repo shatter-lab- (публичный). Артефакты Claude микрофон не дают.
-- Ключ Firecrawl надо перевыпустить (старый засветился в чужом промпте). Значение ключа здесь не хранится.
-- Топ-10 приёмов кайфа: /mnt/project-files/sing-it-home/juice-top10.md, см. [[juice-top10]]; решения после Gemini: [[post-gemini-decisions]].
+# Sing It Home (project context from Pavel, 2026-11-29)
+- RULE (Pavel 29.11): coordinator may pick model (Sonnet / Opus / Fable) and reasoning effort per thread depending on the task.
+- iPhone trainer "sing on pitch without guide", US first then EU. iOS only, 13+, voice processed on-device only. No music theory (unlike Sine).
+- Reply to Pavel in Russian, very simple words (he doesn't know singing). Product UI in English. No AI-cliché design; refs from Refero + web. Do everything via connectors; ask Pavel only "yes" before deploying to live site.
+- Code: github.com/pavelbelov92/shatter-lab- (public). Live: https://pavelbelov92.github.io/shatter-lab-/
+- MARKET RESEARCH: every new thread should first read research/CLAUDE_BRIEF.md and research/apify_market_deep_dive.md in branch research/market-and-product-audit. Brief is partly outdated; Pavel's decisions below override it. Pavel's other AI (Gemini) also pushes research there.
+- Core mode The Drop: hook plays, singer hands off last word (breath+echo), beat continues, user sings it. Word shown, only pitch checked. Hit: band explodes on downbeat. Near: enters quietly. Miss: higher/lower hint + Try again, rewind 2.5s. First line almost always counts.
+- Look "Elastic": NO melody line (confirmed 29.11 over brief); thin word thickens with voice; fill color on hit; each song own color, finale purple; big SING NOW.
+- Already in: 6s TikTok clip, Then/Now, friend duet challenge (notes only; voice needs server), "Sing it or hum it", Solo/With band toggle, ?song=late-bloom link.
+- Venues: Garage→Bar→Club→Theater→Arena (Arena = 4 drops in one chorus). Set: 3 quick drops, line, Headliner chorus. First call-and-response 15–20s at end of free Garage, before paywall.
+- Hooks 3–5 words. No Solo score. Encore only for 5/5 or gold Headliner.
+- Free forever: Daily Drop, duels, whole Garage.
+- PRICING DECIDED 29.11 (from pricing_and_monetization_benchmark.md, 34 US apps): paywall right after Garage with clear close X. A/B: A = $19.99/yr (7-day trial, reminder 2 days before) + $29.99 lifetime ("Pay once, keep forever") + $4.99/mo; B = $14.99/yr + $24.99 lifetime. No weekly subs. Fallback if >75% teens and conversion <1.5%: free tour + ads + $3.99 Remove Ads.
+- Songs: mix (2–3 public-domain with original melody+lyrics but modern beat + our own hooks, 30–50 total). Twinkle dropped; When the Saints / Amazing Grace failed with AI.
+- Vocals now live: ElevenLabs AI voice as is (PR 7 deployed 29.11). NEXT direction: Synthesizer V 2 (voice Solaria) singing our own MIDI notes — Pavel liked it more (less synthetic). ACE Studio rejected (no real trial). SynthV trial (14 days, on Pavel's MacBook) can't export audio; purchase ($99 + voice $50–100) not yet approved — testing in trial first. Anti-slop: real drum samples, room reverb, light doubling, own lyrics without AI clichés.
+- OPEN: Pavel's iPhone test of live site. (Five visual fixes = already in main.)
+- GAME DONE 29.11, PR #8 merged and live (tour, fake-door tour pass A/B, Daily Drop, Supabase analytics project sing-it-home): see game-tour-analytics.md.
+- REVIEW 29.11: see review-2026-11-29.md. SONG PIPELINE: /mnt/project-files/song-pipeline/NEXT.md, song-pipeline.md.
+- WOW REVIEW 29.11: PR 11, 12 and 13 all merged and live (PR 13 deployed 29.11 21:13 UTC): real crowd, reaction ladder, different misses, soft entry, hands-free set, venue rooms + word echo, varied band entries, Headliner lights, "Hear yourself in the Arena" on the tour pass (paywall conversion numbers start fresh from this deploy), chorus video, tour ending. Pavel's list of 8 is fully built. LEFT: Pavel's iPhone check of how it sounds and of video/poster sharing. See review-wow-2026-11-29.md and crowd-reactions-and-playtest.md.
+- PROMOTION PLAN 29.11: see launch-promotion-plan.md (doc https://claude.ai/artifact/Jn8fon5YH8PbCLuBm9uF48). Google Play = yes, same code, 2–4 weeks after iPhone.
+
+- RETENTION + VISUAL: PR 14 MERGED + LIVE 30.11 00:36 UTC (venue worlds, hit burst, leaning word, fans + poster wall, tomorrow teaser, rare moments, band covers streak). Left: Pavel's iPhone check. See retention-visual-proposal.md.
+- USEFULNESS LAYER 29.11: ear progress by days + tip + warm-up built as PR 15, awaiting Pavel "да", see usefulness-layer-proposal.md.
+- GAP AUDIT 30.11: game complete for web test; App Store blockers = native app, real IAP+restore, privacy/terms/support, progress only in localStorage, thin paid content (4 sets), no settings, no push. See launch-gap-audit.md. PR 16 (mastery) live 30.11; PR 17 (adaptive difficulty, gold by heart, venue replay) merged+live 30.11 09:50 UTC. New songs wait for SynthV.
+- UX REVIEW 30.11: 8 comfort issues (X leaves site, summary overload, mic-blocked button, text overlaps, small taps), fixed in PR 18, merged + live 30.11 10:22 UTC. Left: Pavel's iPhone check that X stops the music. See ux-review-2026-11-30.md.
