@@ -52,6 +52,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--chalk);outline-offs
 .ear p{margin:6px 0 0;font-size:15px;line-height:1.35;display:flex;align-items:flex-end;gap:10px}.ear p[hidden]{display:none}
 #earTip{opacity:.8}#earTip::before{content:"Tip";font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;border:1px solid currentColor;border-radius:6px;padding:1px 5px;margin-right:2px;flex:none;align-self:center}
 .pips{display:inline-flex;gap:4px;flex:none;align-self:center}.pips i{width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;opacity:.6}.pips i.on{background:currentColor;opacity:1}
+.endrows li.go{cursor:pointer}.endrows li.go small::after{content:" ›";font-weight:700}.endhint{font-size:14px;line-height:1.35;opacity:.75;margin:10px 0 0;max-width:34ch}
 .earbars{display:inline-flex;align-items:flex-end;gap:3px;height:28px;flex:none}.earbars i{width:5px;border-radius:2px;background:currentColor;opacity:.35}.earbars i.now{opacity:1}
 .earhome{margin:10px 0 0;font-size:14px;font-weight:600;opacity:.8;text-align:center}
 .range{display:flex;gap:6px;margin-top:16px}
@@ -693,6 +694,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <p class="label endband" id="endBand"></p>
     <h2 class="disp d1" id="endH">You played them all.</h2>
     <ol class="endrows" id="endRows"></ol>
+    <p class="endhint" id="endHint" hidden>Tap a venue to play it again. The number is how many of its songs you landed gold with no singer. All of them wins its star.</p>
     <p class="lead" id="endP"></p>
     <div class="grow" style="min-height:20px"></div>
     <div class="stack">
