@@ -41,6 +41,7 @@ const SIH = (() => {
   function showHelp(reason, onAnyway) {
     const h = document.getElementById("help"); if (!h) return;
     const steps = document.getElementById("helpSteps"); steps.textContent = "";
+    ["btnHelpRetry", "btnHelpBack"].forEach(id => { const e = document.getElementById(id); if (e) e.hidden = true; }); document.getElementById("btnCopyLink").hidden = false;
     const add = t => { const li = document.createElement("li"), b = document.createElement("b"), s = document.createElement("span"); b.textContent = steps.children.length + 1; s.textContent = t; li.append(b, s); steps.appendChild(li); };
     const browser = isAndroid ? "Chrome" : "Safari";
     document.getElementById("helpH").textContent = reason === "denied" ? "Let us hear you." : "Open this in " + browser + " to sing.";
@@ -49,6 +50,10 @@ const SIH = (() => {
       if (isIOS) { add("Tap ᴀA in the address bar, then Website Settings."); add("Set Microphone to Allow."); add("Reload the page."); }
       else { add("Tap the lock or settings icon next to the address."); add("Allow the microphone."); add("Reload the page."); }
       document.getElementById("helpArrow").hidden = true;
+      const r = document.getElementById("btnHelpRetry"), bk = document.getElementById("btnHelpBack"); // blocked mic: the way out is to allow it and load the page again, not to copy the link
+      if (r) { r.hidden = false; r.onclick = () => { track("help", "retry"); location.reload(); }; }
+      if (bk) { bk.hidden = false; bk.onclick = () => { h.hidden = true; track("help", "back"); }; }
+      document.getElementById("btnCopyLink").hidden = !!r;
     } else {
       document.getElementById("helpP").textContent = (app ? app + "'s" : "This") + " built-in browser can't use your mic.";
       if (isIOS) { add("Tap ••• or the share icon at the top or bottom."); add("Choose “Open in browser” or “Open in Safari”."); add("Or copy the link and paste it in Safari."); }
