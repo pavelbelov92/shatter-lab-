@@ -44,11 +44,13 @@ const SIH = (() => {
     ["btnHelpRetry", "btnHelpBack"].forEach(id => { const e = document.getElementById(id); if (e) e.hidden = true; }); document.getElementById("btnCopyLink").hidden = false;
     const add = t => { const li = document.createElement("li"), b = document.createElement("b"), s = document.createElement("span"); b.textContent = steps.children.length + 1; s.textContent = t; li.append(b, s); steps.appendChild(li); };
     const browser = isAndroid ? "Chrome" : "Safari";
-    document.getElementById("helpH").textContent = reason === "denied" ? "Let us hear you." : "Open this in " + browser + " to sing.";
-    if (reason === "denied") {
-      document.getElementById("helpP").textContent = "The mic is blocked, so we can't hear your note.";
-      if (isIOS) { add("Tap ᴀA in the address bar, then Website Settings."); add("Set Microphone to Allow."); add("Reload the page."); }
-      else { add("Tap the lock or settings icon next to the address."); add("Allow the microphone."); add("Reload the page."); }
+    document.getElementById("helpH").textContent = reason === "unavailable" ? "Microphone unavailable" : reason === "denied" ? "Allow the microphone" : "Open this in " + browser + " to sing.";
+    if (reason === "denied" || reason === "unavailable") {
+      document.getElementById("helpP").textContent = reason === "denied" ? "Allow microphone access to sing or hum along." : "Check that a microphone is connected and ready, then try again.";
+      if (reason === "denied") {
+        add(isIOS ? "Tap ᴀA in the address bar, then Website Settings." : "Tap the lock or settings icon next to the address.");
+        add("Set Microphone to Allow."); add("Reload the page.");
+      }
       document.getElementById("helpArrow").hidden = true;
       const r = document.getElementById("btnHelpRetry"), bk = document.getElementById("btnHelpBack"); // blocked mic: the way out is to allow it and load the page again, not to copy the link
       if (r) { r.hidden = false; r.onclick = () => { track("help", "retry"); location.reload(); }; }

@@ -1,2 +1,7 @@
 src/tests/*.wav
 src/tests/clip.webm
+
+# Xcode per-user state and local build output
+xcuserdata/
+*.xcuserstate
+ios/build/
