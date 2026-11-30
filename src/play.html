@@ -22,7 +22,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--chalk);outline-offs
 @media (min-width:600px){.phone{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
 .scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 22px) 22px calc(env(safe-area-inset-bottom,0px) + 22px);overflow-y:auto}
 .top{display:flex;align-items:center;justify-content:space-between;min-height:32px;margin-bottom:18px}
-.x{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:inherit;opacity:.75}
+.x{width:44px;height:44px;margin:-6px;border-radius:50%;display:grid;place-items:center;color:inherit;opacity:.75}
 .x svg{width:20px;height:20px}
 .disp{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:-.02em;line-height:.86;margin:0;text-wrap:balance}
 .d1{font-size:clamp(40px,13vw,54px)}.d2{font-size:clamp(30px,9.5vw,38px)}
@@ -34,6 +34,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--chalk);outline-offs
 .pill{height:54px;border-radius:12px;background:var(--chalk);color:var(--ink);font-weight:700;font-size:16px;text-transform:uppercase;letter-spacing:.04em;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:4px 4px 0 0 var(--g);text-decoration:none;transition:transform .08s}
 .pill:active{transform:translate(2px,2px);box-shadow:2px 2px 0 0 var(--g)}
 .pill:disabled{opacity:.35}
+.pill{flex-shrink:0}
+#s-land .pill.quiet{background:none;border:0!important;box-shadow:none;height:44px;margin-top:6px;font-family:var(--body);font-variation-settings:normal;font-stretch:100%;font-size:15px;font-weight:600;text-transform:none;letter-spacing:0;text-decoration:underline;text-underline-offset:4px;opacity:.9} /* a short phone scrolls; a button never gets squeezed under finger size */
 .pill.ink{background:var(--ink);color:#fff;box-shadow:none}
 .link{color:var(--dim);font-size:15px;padding:12px;width:100%;text-align:center;text-decoration:none;display:block}
 .field{background:var(--g);color:var(--ink)}.field .lead{color:rgba(20,20,20,.78)}.field .label{color:var(--ink)}
@@ -146,7 +148,7 @@ svg.wave{width:100%;height:auto;aspect-ratio:390/220;display:block;overflow:visi
 .stamp.on{animation:stamp .35s cubic-bezier(.2,1.4,.4,1) forwards}
 @keyframes stamp{to{transform:rotate(-9deg) scale(1);opacity:1}}
 .headliner{position:absolute;inset:0;z-index:5;display:grid;place-items:center;text-align:center;background:var(--ink);color:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
-.headliner.on{opacity:1}
+.headliner.on{opacity:1;transition-duration:.1s} /* in fast, so the words under it never show through half-faded */
 .headliner .disp{font-size:clamp(44px,15vw,64px)}
 .headliner .label{color:var(--g);margin-bottom:12px}
 .best{margin-top:22px;background:var(--rig);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:48px 1fr;gap:14px;align-items:center}
@@ -441,6 +443,8 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #s-sum .bandname::placeholder{color:var(--on);opacity:.6}
 #s-sum .bandname:not(:placeholder-shown):not(:focus){border-bottom-color:transparent}
 #s-sum .bandname:focus{border-bottom-style:solid}
+#s-sum .bandname:placeholder-shown:not(:focus){font-family:var(--mono);font-size:13px!important;letter-spacing:.08em;font-weight:400;border-bottom:0;opacity:.8} /* empty: a quiet invitation, not a headline */
+#s-sum #sumShare{display:contents}#s-sum #sumShare[hidden]{display:none}
 .verdict .streak{border:0;border-radius:0;padding:0;align-self:flex-start;letter-spacing:.06em}
 /* the summary is the poster: your band, live at the venue you just played (huge), five strokes for the five lines, the score as one small line */
 #s-sum .best{display:none!important}
@@ -647,7 +651,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
   <!-- SUMMARY -->
   <section class="scr" id="s-sum" hidden>
     <div class="top"><a class="x" href="../" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></a><span class="label" id="sumLbl">Set 1</span><span style="width:32px"></span></div>
-    <input class="bandname" id="bandName" maxlength="22" placeholder="Name your band" aria-label="Your band's name" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <input class="bandname" id="bandName" maxlength="22" placeholder="+ Name your band" aria-label="Your band's name" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done">
     <div class="liveat" id="sumLive">Live at the</div>
     <div class="venue" id="sumVenue">Garage</div>
     <div class="biglights" id="biglights"></div>
@@ -661,7 +665,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="stack">
       <button class="pill" id="btnFinale" hidden>Sing the finale: a whole chorus</button>
       <button class="pill" id="btnMore">One more set</button>
-      <div class="linkrow"><button class="link" id="btnHearSum" hidden>▶ Hear it</button><button class="link" id="btnPoster">Save poster</button><button class="link" id="btnClip" hidden>Make clip</button><button class="link" id="btnShare">Challenge</button></div>
+      <div class="linkrow"><button class="link" id="btnHearSum" hidden>▶ Hear it</button><button class="link" id="btnShareMore" aria-expanded="false">Share…</button><span id="sumShare" hidden><button class="link" id="btnPoster">Save poster</button><button class="link" id="btnClip" hidden>Make clip</button><button class="link" id="btnShare">Challenge</button></span></div>
       <button class="link" id="lnkReplay" hidden>Play the Garage again</button>
       <a class="link" href="#" id="lnkDone" hidden>Done for tonight</a>
     </div>
@@ -733,7 +737,9 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
   <ol id="helpSteps"></ol>
   <div class="grow"></div>
   <div class="stack">
+    <button class="pill" id="btnHelpRetry" hidden>Try again</button>
     <button class="pill" id="btnCopyLink">Copy link</button>
+    <button class="link" id="btnHelpBack" hidden>Back</button>
     <a class="pill" id="btnChrome" hidden>Open in Chrome</a>
     <button class="link" id="btnTryAnyway">Try here anyway</button>
   </div>
