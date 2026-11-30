@@ -50,6 +50,8 @@ def build_web(target):
         template.write_text(page, encoding="utf-8")
         with (src / "shared.js").open("a", encoding="utf-8") as shared:
             shared.write(NATIVE_JS)
+        with (src / "app.js").open("a", encoding="utf-8") as app:
+            app.write("\n" + (IOS / "native-start.js").read_text(encoding="utf-8"))
         subprocess.run([sys.executable, str(src / "build.py")], check=True)
 
         target.mkdir(parents=True, exist_ok=True)

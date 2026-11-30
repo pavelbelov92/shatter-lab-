@@ -88,12 +88,8 @@ final class GameViewController: UIViewController, WKUIDelegate, WKNavigationDele
                     decisionHandler(.deny)
                     return
                 }
-                do {
-                    try self.audio.activate()
-                    decisionHandler(.grant)
-                } catch {
-                    decisionHandler(.deny)
-                }
+                // WebKit activates its own capture session after we grant this origin access.
+                decisionHandler(.grant)
             }
         }
     }

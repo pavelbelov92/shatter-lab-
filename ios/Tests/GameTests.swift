@@ -1,3 +1,4 @@
+import AVFAudio
 import UIKit
 import WebKit
 import XCTest
@@ -5,7 +6,7 @@ import XCTest
 
 final class GameTests: XCTestCase {
     @MainActor
-    func testFirstGarageRoundRecognizesTheTestNote() async throws {
+    func testFirstGarageRoundSurvivesForegroundAudioInterruption() async throws {
         let controller = GameViewController(dataStore: .nonPersistent())
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         let window = scene.map(UIWindow.init(windowScene:)) ?? UIWindow(frame: UIScreen.main.bounds)
@@ -26,6 +27,11 @@ final class GameTests: XCTestCase {
         guard try XCTUnwrap(hasCapture as? Bool, "WebKit must expose its capture API") else {
             return XCTFail("The bundled game needs a secure origin with getUserMedia.")
         }
+        let vocalOK = try await web.callAsyncJavaScript("""
+            const response = await fetch('audio/hooks/01-neon-mile-vocal.mp3');
+            return response.ok && (await response.arrayBuffer()).byteLength > 0;
+            """, arguments: [:], in: nil, contentWorld: .page)
+        XCTAssertEqual(vocalOK as? Bool, true, "WebKit must deliver the bundled vocal as a successful fetch.")
         try await attachSnapshot(of: web, name: "Garage home")
 
         // Replace only the microphone input. The shipped decoder, playback, pitch detector and UI run normally.
@@ -46,6 +52,10 @@ final class GameTests: XCTestCase {
             document.getElementById('btnPlay').click();
             true
             """)
+        NotificationCenter.default.post(
+            name: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(),
+            userInfo: [AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue]
+        )
         try await wait(in: web, until: "window.__sih.state() === 'listen'")
         let song = try await web.evaluateJavaScript("document.getElementById('ptitle').textContent")
         XCTAssertEqual(song as? String, "Neon Mile")

@@ -20,8 +20,13 @@ final class GameResources: NSObject, WKURLSchemeHandler {
             return
         }
         let mimeType = UTType(filenameExtension: file.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
-        task.didReceive(URLResponse(url: url, mimeType: mimeType, expectedContentLength: data.count,
-                                    textEncodingName: mimeType.hasPrefix("text/") ? "utf-8" : nil))
+        // Fetch exposes a plain URLResponse as status 0, so the game rejects valid audio.
+        let headers = ["Content-Type": mimeType, "Content-Length": String(data.count)]
+        guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers) else {
+            task.didFailWithError(URLError(.badServerResponse))
+            return
+        }
+        task.didReceive(response)
         task.didReceive(data)
         task.didFinish()
     }
