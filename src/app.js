@@ -621,7 +621,7 @@ const EARLY = 0.15; // the singer stops this much before your beat, so the speak
 let roundDropT = 0, closeRetry = false, encoreCount = 0, goldsEver = 0, best = null, track = [], provisional = false;
 try { encoreCount = +(SIH.ls("sih-encores") || 0); goldsEver = +(SIH.ls("sih-golds") || 0); } catch (e) {}
 function startSet() { mode = "tour"; setNo = Math.min(setNo, FLAT.length - 1); if (!unlocked(spot().vi)) setNo = 0; // a locked venue sends you back to the Garage
-  setList = pickSet(); setI = 0; res = []; streak = 0; missRow = 0; best = null; chClip = null; loadRoom(); setHall(); glow(false); setVenue(venueOf().id); nightsMark(); tonightFans = 0; rareThisSet = false; wallTok++; SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
+  setList = pickSet(); setI = 0; res = []; streak = 0; missRow = 0; best = null; chClip = null; loadRoom(); setHall(); glow(false); setVenue(venueOf().id); nightsMark(); tonightFans = 0; rareThisSet = false; wallTok++; SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); { const a = skillAdj(); if (a) SIH.track("diff", a > 0 ? "easier-" + a : "harder"); } if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
   if (setNo === 0) return startRound(false);
   const p = spot(), V = venueOf(); setG(P[setList[0]] ? P[setList[0]].g : "pop", P[setList[0]] ? P[setList[0]].t : null); setStage(""); $("cue").hidden = true; $("verdict").hidden = true; $("pafter").hidden = true; $("pnow").hidden = true; lights(false);
   $("band").hidden = true; $("ptitle").textContent = P[setList[0]] ? P[setList[0]].t : ""; $("psub").textContent = V.n; // the first song's name, not a leftover
@@ -643,7 +643,12 @@ function curSet() { return setList || pickSet(); }
 function curId() { return curSet()[setI]; }
 function isHeadliner() { return mode === "tour" && setI === curSet().length - 1; }
 let firstEver = !SIH.ls("sih-landed"); // never landed a line on this phone yet
-function tol() { if (mode === "daily") return 90; return setNo === 0 && setI === 0 ? (firstEver && !VS ? 250 : 90) : setNo >= 2 ? 60 : 75; } // the very first line ever is almost sure to land: the first win has to come in seconds
+function tol() { if (mode === "daily") return 90; if (setNo === 0 && setI === 0) return firstEver && !VS ? 250 : 90; return Math.max(45, Math.min(115, (setNo >= 2 ? 60 : 75) + skillAdj())); }
+// the room fits the player: the last 12 judged lines decide. Struggling (under 40% landed) gets more room, a sure ear (85%+ landed, close to the note) gets less. Nobody is told; the songs just feel fair.
+function skillAdj() { if (mode !== "tour" || VS) return 0; const R = earLoad().r.slice(-12); if (R.length < 6) return 0;
+  const hit = R.filter(x => x.ok).length / R.length, m = med(R.map(x => Math.abs(x.o)));
+  return hit < 0.4 ? 25 : hit < 0.55 ? 12 : hit >= 0.85 && m < 25 ? -15 : 0; }
+function chTol() { return Math.max(55, Math.min(100, 75 + skillAdj())); } // the very first line ever is almost sure to land: the first win has to come in seconds
 function lights(now) { $("lights").innerHTML = curSet().map((_, k) => '<i class="' + (res[k] || (k === setI && now ? "now" : "")) + '"></i>').join(""); $("roundno").textContent = (setI + 1) + "/" + curSet().length;  strips(); }
 function gc(k) { const ph = P[curSet()[k]] || (String(curSet()[k]).startsWith("c:") ? { g: "pop", t: "Finale" } : null); return ph ? colOf(ph.g, ph.t).c : GENRES.pop.c; }
 // one color strip per finished line at the left edge (visual v2); a miss stays grey
@@ -725,6 +730,11 @@ function mastUp() { if (!mastF) return null; const M = mastLoad(), was = Math.ma
   M[mastF] = was + 1; SIH.ls("sih-mast", JSON.stringify(M)); SIH.track("mast", "up-" + (was + 1));
   const t = phrase.t, msg = was + 1 >= 3 ? t + ": you sing it from memory now." : "Next time the singer " + (was + 1 === 1 ? "fades out halfway." : "stays quiet. From memory.");
   mastNews.push({ t, n: was + 1 }); return msg; }
+// gold by heart: a gold landing with no singer at all (step 3). Kept per song; each venue counts how many of its songs you have done it on
+function mgLoad() { try { return JSON.parse(SIH.ls("sih-mgold") || "{}") || {}; } catch (e) { return {}; } }
+function mgMark() { if (!mastF || roundStep !== 2) return false; const M = mgLoad(); if (M[mastF]) return false; M[mastF] = 1; SIH.ls("sih-mgold", JSON.stringify(M)); SIH.track("mast", "gold-heart"); return true; }
+function venueSongs(v) { const out = []; v.sets.forEach(S => S.quick.concat([S.line, S.head]).forEach(id => { const h = typeof id === "string" && P[id]; if (h && h.audio && !h.line && !out.includes(h.audio.f)) out.push(h.audio.f); })); return out; }
+function venueHeart(v) { const L = venueSongs(v), M = mgLoad(); return { n: L.filter(f => M[f]).length, of: L.length }; }
 function mastPips(n) { return '<span class="pips" aria-label="' + n + ' of 3">' + [0, 1, 2].map(i => '<i class="' + (i < n ? "on" : "") + '"></i>').join("") + "</span>"; }
 function startRound(again) {
   const cid = curId();
@@ -872,7 +882,7 @@ function finishRound(j, cand) {
     const encore = isHeadliner() && (j.gold || curSet().every((_, k) => k === setI || (res[k] && res[k] !== "m"))); // earned: a gold Headliner or a perfect set
     const info = { gold: j.gold, streak, level: bandLevel(), phrase, judge: j, t: tHit, encore, onBeat: !!phrase.audio, sungMidi: target[target.length - 1] / 100 + j.shift / 100 };
     FX.hit(api(), info);
-    const fg = addFans(fansFor(j.gold, streak, isHeadliner())), rr = rollRare(info), rareMs = rr ? showRare(rr, tHit) : 0, mastMsg = mastUp();
+    const fg = addFans(fansFor(j.gold, streak, isHeadliner())), rr = rollRare(info), rareMs = rr ? showRare(rr, tHit) : 0, mastUp0 = mastUp(), mastMsg = j.gold && mgMark() ? "Gold by heart: no singer, right on the note." : mastUp0;
     const score = (j.gold ? 3 : 2) + streak + (isHeadliner() ? 2 : 0);
     if (!best || score >= best.score) best = { score, id: curId(), voice: lastVoice, gold: j.gold, level: bandLevel(), streak, per: j.per.map(p => p.off), shift: j.shift };
     atAudio(tHit, () => {
@@ -1166,11 +1176,14 @@ function tourNote(id, r) { const L = tourLog(), sc = x => x.split("").reduce((q,
   if (!L[id] || sc(r) >= sc(L[id].r)) { L[id] = { d: posterDate(), r }; SIH.ls("sih-tourlog", JSON.stringify(L)); } }
 function tourTotals() { const L = tourLog(); let lines = 0, home = 0, gold = 0; TOUR.forEach(v => { const e = L[v.id]; if (e) { lines += e.r.length; home += e.r.replace(/m/g, "").length; gold += e.r.replace(/[^g]/g, "").length; } }); return { L, lines, home, gold }; }
 function openEnd() { clearTimers(); grooveStop(); const T = tourTotals();
-  $("endRows").innerHTML = TOUR.map(v => { const e = T.L[v.id]; return "<li><b>" + v.n + '</b><span class="em">' + (e ? e.r.split("").map(c => '<i class="' + c + '"></i>').join("") : "") + "</span><small>" + (e ? e.d : "not played") + "</small></li>"; }).join("");
+  $("endRows").innerHTML = TOUR.map((v, vi) => { const e = T.L[v.id], hz = venueHeart(v), full = hz.of && hz.n >= hz.of, go = e && unlocked(vi);
+    return "<li" + (go ? ' class="go" data-vi="' + vi + '" role="button" tabindex="0" aria-label="Play the ' + v.n + " again. " + hz.n + " of " + hz.of + ' songs gold by heart"' : "") + "><b>" + v.n + '</b><span class="em">' + (e ? e.r.split("").map(c => '<i class="' + c + '"></i>').join("") : "") + "</span><small>" + (e ? (hz.of ? (full ? "★ " : "") + hz.n + "/" + hz.of : e.d) : "not played") + "</small></li>"; }).join("");
+  $("endHint").hidden = !Object.keys(T.L).length; $("endRows").querySelectorAll("li.go").forEach(li => { const go = () => replayVenue(+li.dataset.vi); li.onclick = go; li.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
   $("endH").textContent = TOUR.every(v => T.L[v.id]) ? "You played them all." : "The tour so far.";
   $("endBand").textContent = (bandName() || "Your band") + " · The first tour"; $("endP").textContent = T.lines + " lines. " + T.home + " home. " + T.gold + " gold.";
   setG("pop", "Finale"); show("s-end"); $("s-end").scrollTop = 0; SIH.track("tour", "end-view"); if (!SIH.ls("sih-tourend")) { SIH.ls("sih-tourend", "1"); SIH.track("funnel", "tour-end"); }
   if (ctx) loadRoom("l").then(() => { if (!$("s-end").hidden && !room("roar", ctx.currentTime + 0.1, 0.9, { size: "l" })) crowd(ctx.currentTime + 0.1, 3, 0.06); }); } // the biggest room, one last time
+function replayVenue(vi) { const k = FLAT.findIndex(x => x.vi === vi); if (k < 0 || !unlocked(vi)) return; SIH.track("set", "replay-" + TOUR[vi].id); mode = "tour"; setNo = k; SIH.ls("sih-set", k); if (ctx) return startSet(); $("btnPlay").click(); } // no audio yet (a fresh page): the usual way in, which starts the set it was pointed at
 async function makeTourPoster() { // the whole tour as a 9:16 poster: band, five venues, their dates and lines
   SIH.track("poster", "tour-click"); const W = 1080, H = 1920, M = 84, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), T = tourTotals();
   const K = colOf("pop", "Finale"), disp = '"Roboto Flex", system-ui, sans-serif', mono = getComputedStyle($("endBand")).fontFamily || "monospace";
@@ -1304,11 +1317,11 @@ function chorusDrop(k) {
 }
 function onChorusFrame() {
   if (ch.judged || ch.waitAll) return; const live = seg.live(), cand = seg.notes.concat(live ? [live] : []);
-  if (cand.length) { const j = E.judge(cand, ch.target, 75); if (j.ok && (!live || live.frames >= 7)) chorusJudge(false); }
+  if (cand.length) { const j = E.judge(cand, ch.target, chTol()); if (j.ok && (!live || live.frames >= 7)) chorusJudge(false); }
 }
 function chorusJudge(timeUp) {
   if (!ch || ch.judged) return; ch.judged = true; state = "chorus";
-  const cand = seg.notes.concat(seg.live() ? [seg.live()] : []), j = cand.length ? E.judge(cand, ch.target, 75) : { ok: false };
+  const cand = seg.notes.concat(seg.live() ? [seg.live()] : []), j = cand.length ? E.judge(cand, ch.target, chTol()) : { ok: false };
   const kind = j.ok ? (j.gold ? "g" : "s") : "m"; ch.res[ch.k] = kind; if (j.per && cand.length >= ch.target.length) recordEar(j, cand.slice(-ch.target.length), ch.target);
   logRows.push([ch.id + "." + (ch.k + 1), { g: "gold", s: "landed", m: "miss" }[kind], "sang " + cand.slice(-ch.target.length).map(x => E.nameOf(x.cents / 100)).join(" "), "need " + ch.target.map(c => E.nameOf(c / 100)).join(" "), "off " + (j.per ? j.per.map(p => Math.round(p.off)).join(",") : "-")].join(" | "));
   if (DEBUG) dbg(logRows[logRows.length - 1]);
