@@ -11,7 +11,7 @@
     <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>LSRequiresIPhoneOS</key><true/>
-    <key>NSMicrophoneUsageDescription</key><string>Sing It Home listens for the note you sing. Your voice stays on this iPhone.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Sing or hum along using the microphone. Sing It Home saves short clips of your first takes on this iPhone so you can hear your progress.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key><false/>

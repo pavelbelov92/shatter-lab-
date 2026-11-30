@@ -72,7 +72,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--chalk);outline-offs
 .pad{padding:0 22px}
 .lights{display:flex;gap:6px}
 .lights i{width:22px;height:6px;border-radius:2px;background:currentColor;opacity:.18}
-.lights i.g{opacity:1}.lights i.s{opacity:.55}.lights i.m{opacity:1;background:transparent;box-shadow:inset 0 0 0 1.5px currentColor}.lights i.now{opacity:.4}
+.lights i.g{opacity:1}.lights i.s{opacity:.55}.lights i.m{opacity:1;background:transparent;box-shadow:inset 0 0 0 1.5px currentColor}.lights i.x{background:transparent;box-shadow:inset 0 0 0 1px currentColor;opacity:.5}.lights i.now{opacity:.4}
 .np{display:flex;gap:12px;align-items:center;margin-top:4px}
 .np .cv{width:48px;height:48px;border-radius:12px;box-shadow:0 0 0 2px currentColor;display:grid;place-items:center;flex:none}
 .np .cv svg{width:80%}
@@ -220,7 +220,7 @@ svg.wave{width:100%;height:auto;aspect-ratio:390/220;display:block;overflow:visi
 .lights i{border-radius:1px}
 .slv{position:absolute;left:0;top:0;bottom:0;display:flex;z-index:2;pointer-events:none}
 .slv i{width:9px;height:100%;box-shadow:inset -1.5px 0 0 var(--ink);animation:slvin .28s cubic-bezier(.16,1,.3,1) both}
-.slv i.m{background:var(--sil2)!important}
+.slv i.m,.slv i.x{background:var(--sil2)!important}
 .slv i.s{opacity:.7}
 @keyframes slvin{from{transform:translateX(-100%)}}
 #s-sum{background:var(--silence);color:var(--light)}
@@ -428,7 +428,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 .endrows b{font-family:var(--display);text-transform:uppercase;font-size:clamp(24px,7.6vw,32px);line-height:.9;font-variation-settings:"wght" 1000,"wdth" 125,"opsz" 144}
 .endrows small{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;text-align:right;opacity:.85}
 .endrows .em{display:flex;gap:5px;height:24px}
-.endrows .em i{display:block;background:currentColor;width:6px}.endrows .em i.g{width:14px}.endrows .em i.m{width:2px;opacity:.6}
+.endrows .em i{display:block;background:currentColor;width:6px}.endrows .em i.g{width:14px}.endrows .em i.m,.endrows .em i.x{width:2px;opacity:.6}
 .end .lead{margin-top:16px}
 .end .endlinks{display:flex;justify-content:center;gap:10px}.end .endlinks .link{width:auto}
 /* the Headliner: the room lights up */
@@ -462,6 +462,8 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #s-sum .biglights.marks{display:flex;gap:10px;align-items:stretch;height:36px;margin:20px 0 0}
 #s-sum .biglights.marks i{flex:none;display:block;height:auto;border:0;border-radius:0;box-shadow:none;padding:0;background:var(--on)!important}
 #s-sum .biglights.marks i.g{width:34px}#s-sum .biglights.marks i.s{width:13px}#s-sum .biglights.marks i.m{width:2px;opacity:.6}
+#s-sum .biglights.marks i.x{align-self:center;width:10px;height:2px;opacity:.7}
+#btnSkip{align-self:center;min-height:44px;width:auto;padding:10px 16px;text-decoration:underline;text-underline-offset:3px}
 #s-sum .d1{font-size:clamp(38px,12vw,54px);line-height:.92;font-variation-settings:"wght" 900,"wdth" 112,"opsz" 144;letter-spacing:-.035em}
 #sumScore{display:block;font-size:clamp(72px,23vw,102px);white-space:nowrap}
 #sumDetails{margin-top:8px;border-top:1px solid currentColor}
@@ -579,6 +581,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 .cover .link{color:#f7f7f5}
 .daily .tmrw{margin-top:16px}
 .play.miss #vlyr .box.fill,.play.close #vlyr .box.fill{--tilt:var(--mt,0deg)}
+/*POSTER_WALL_CSS*/
 </style>
 </head>
 <body>
@@ -599,8 +602,11 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
       </div>
       <div class="fansn" id="homeFans">0</div>
       <div class="fsub" id="homeSub"></div>
-      <div class="label wlabel" id="wallL">Your wall</div>
-      <div class="wall" id="wall"></div>
+      <div id="wall" hidden>
+        <button id="posterLatest" type="button"><canvas id="posterHomeArt" width="216" height="384" aria-hidden="true"></canvas>
+          <span class="poster-info"><span class="label">Latest poster</span><b id="latestTitle"></b><small id="latestVenue"></small></span></button>
+        <button type="button" id="posterCollection">All posters</button>
+      </div>
       <div class="tmrw" id="homeTmrw" hidden></div>
     </div>
     <button class="pill ink" id="btnPlay"><span id="playTxt">Play</span> <svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px"><path d="M7 4l13 8-13 8z"/></svg></button>
@@ -609,7 +615,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
       <button class="link" id="btnPractice" hidden>Retry yesterday's line</button>
     </div>
     <p class="earhome" id="earHome" hidden></p>
-    <p class="fine">Sound on. The mic listens only on your turn. Nothing is recorded or uploaded. Humming counts.</p>
+    <p class="fine">Sound on. Sing or hum. The mic is on during play and warm-ups. Short clips of your first takes are saved on this device for comparison.</p>
   </section>
 
   <div class="cover" id="cover" hidden>
@@ -659,7 +665,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="rare" id="rare"><div class="label" id="rareL">Rare · 1 in 12 nights</div><div class="rt" id="rareT">Crowd surf!</div><p class="rs" id="rareS"></p><div class="rcard" id="rareC"></div></div>
     <div class="stamp" id="stamp">ENCORE</div>
     <div class="headliner" id="headliner"><div><div class="label">Last line of the night</div><div class="disp">Headliner</div></div></div>
-    <div class="controls" id="pnow"><div class="meter" aria-hidden="true"><span id="vmeter"></span></div><div class="status" id="pstatus">Don't sing yet</div><button class="link" id="btnSkip" style="padding:8px" hidden>Skip this line</button></div>
+    <div class="controls" id="pnow"><div class="meter" aria-hidden="true"><span id="vmeter"></span></div><div class="status" id="pstatus">Don't sing yet</div><button class="link" id="btnSkip" hidden>Skip this line</button></div>
     <div class="controls" id="pafter" hidden>
       <div class="vs" id="vs" hidden><b id="vsT"></b><small id="vsP"></small><span><button class="link" id="btnDuet">Hear the duet ▸</button> <button class="link" id="btnBack">Challenge back</button></span></div><div class="thennow" id="thennow" hidden><button class="link" id="btnThen">Then / Now ▸</button><small id="thenTxt"></small></div>
       <button class="pill" id="btnNext">Next line</button>
@@ -673,6 +679,8 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="sum-result">
       <h2 class="disp d1" id="sumH" tabindex="-1"><span id="sumScore">4 of 5</span> home</h2>
       <div class="biglights" id="biglights"></div>
+      <p class="lead" id="sumSkipped" hidden></p>
+      <button type="button" id="earnedPoster" hidden><canvas id="earnedArt" width="288" height="512" aria-hidden="true"></canvas><span>View poster ↗</span></button>
       <p class="lead" id="finaleSummary" hidden></p>
     </div>
     <div class="best" id="best" hidden><button id="btnBest" aria-label="Play your best moment"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><div><b>Your best moment</b><small id="bestSub">The singer stops, you finish it, the band comes back.</small><div class="opts"><div class="seg" id="bestMode" role="group" aria-label="Play version"><button data-m="band" class="on">With band</button><button data-m="solo">Just me</button></div></div></div></div>
@@ -752,6 +760,12 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
   <div class="toast" id="toast"></div>
 </main>
 
+<dialog id="posterDialog" aria-labelledby="posterHeading">
+  <header class="poster-bar"><h2 id="posterHeading">Your posters</h2><button type="button" id="posterBack" autofocus>Close</button></header>
+  <div id="posterGrid" hidden></div>
+  <div id="posterDetail" hidden><canvas id="posterLarge" width="540" height="960" aria-label="Gig poster"></canvas><p id="posterCaption"></p><button id="posterSave" type="button">Share poster</button></div>
+</dialog>
+
 <!-- OPEN IN SAFARI / NO MIC -->
 <div class="help" id="help" hidden>
   <div class="arrow" id="helpArrow" aria-hidden="true">↗</div>
@@ -772,5 +786,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 
 <script>/*SHARED*/</script>
 <script>/*ENGINE*/</script>
+<script>/*VENUE_POSTERS*/</script>
+<script>/*POSTER_WALL*/</script>
 <script>/*APP*/</script>
 </body></html>

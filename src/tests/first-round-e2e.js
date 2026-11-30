@@ -154,8 +154,37 @@ async function yesterday(browser) {
       }, null, { timeout: 5000 });
     }
     assert.deepEqual(await page.evaluate(() => window.__sih.daily().tries), ["g"]);
+    await page.locator("#btnDTour").click();
+    await page.waitForFunction(() => window.__sih.mode() === "tour" && window.__sih.state() === "play");
+    assert.deepEqual(await page.evaluate(() => window.__sih.set()), ["h1", "h2", "h5", "h4", "h3"]);
+
     assert.deepEqual(errors, []);
     console.log("OK optional warm-up, next-day practice, Daily Drop state stays separate");
+  } finally {
+    await page.close();
+  }
+}
+
+async function skipSet(browser) {
+  const { page, errors } = await open(browser, false, 375);
+  try {
+    await page.goto(url);
+    await page.locator("#btnPlay").click();
+    const skip = page.getByRole("button", { name: "Skip this line", exact: true });
+    for (let i = 0; i < 5; i++) {
+      await skip.waitFor();
+      assert.equal(await page.locator("#roundno").textContent(), (i + 1) + "/5");
+      assert.ok((await skip.boundingBox()).height >= 44);
+      await skip.click();
+    }
+    await page.locator("#s-sum").waitFor();
+    assert.equal(await page.locator("#sumH").textContent(), "0 of 5 home");
+    assert.equal(await page.locator("#sumSkipped").textContent(), "5 lines skipped.");
+    assert.equal(await page.locator("#biglights i[title=Skipped]").count(), 5);
+    assert.deepEqual(await page.evaluate(() => window.__sih.res()), ["x", "x", "x", "x", "x"]);
+    assert.equal(await page.evaluate(() => localStorage.getItem("sih-landed")), null);
+    assert.deepEqual(errors, []);
+    console.log("OK skipped lines advance without recording a sung attempt");
   } finally {
     await page.close();
   }
@@ -167,6 +196,7 @@ async function yesterday(browser) {
     args: ["--autoplay-policy=no-user-gesture-required"]
   });
   try {
+    await skipSet(browser);
     await firstRound(browser);
     await yesterday(browser);
   } finally {

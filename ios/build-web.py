@@ -56,6 +56,7 @@ def build_web(target):
 
         target.mkdir(parents=True, exist_ok=True)
         shutil.copytree(ROOT / "audio", target / "audio", dirs_exist_ok=True)
+        shutil.copytree(ROOT / "posters", target / "posters", dirs_exist_ok=True)
         shutil.copytree(IOS / "fonts", target / "fonts", dirs_exist_ok=True)
         shutil.copyfile(stage / "index.html", target / "index.html")
 

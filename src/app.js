@@ -403,10 +403,11 @@ const FX = Object.assign({
   streak(api, info) {}
 }, window.SIH_FX || {});
 
-let ctx, stream, src, proc, master, revSend, reverb, comp, runId = 0;
+let ctx, master, revSend, reverb, comp, runId = 0;
+let micInput = null, micStart = null, micVersion = 0;
 let ring, ringLen, total = 0, noiseFloor = 0.002;
 let tonic = null, state = "idle", seg = null, listenT0 = 0, target = [], phrase = null, timers = [], raf = 0;
-let setNo = 0, setI = 0, res = [], streak = 0, lastVoice = null, lastJudge = null, lastNotes = null, voicedFrames = 0, roundSeed = 0, tries = 0, logRows = [];
+let setNo = 0, setI = 0, res = [], streak = 0, lastVoice = null, lastJudge = null, comparisonVoice = null, voicedFrames = 0, roundSeed = 0, tries = 0, logRows = [];
 const retryHits = new Map();
 try { const t = +SIH.ls("sih-tonic"); if (t > 30 && t < 90) tonic = t; } catch (e) {}
 setNo = savedTourSet();
@@ -417,7 +418,10 @@ let resumeSet = setNo;
 const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); };
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-const show = id => ["s-land", "s-hum", "s-play", "s-sum", "s-pay", "s-daily", "s-end"].forEach(s => $(s).hidden = s !== id);
+const show = id => {
+  if (id !== "s-play" && id !== "s-hum") stopMic();
+  ["s-land", "s-hum", "s-play", "s-sum", "s-pay", "s-daily", "s-end"].forEach(s => $(s).hidden = s !== id);
+};
 const dbg = t => { if (DEBUG) { $("dbg").hidden = false; $("dbgT").textContent = t; } };
 if (DEBUG) { $("dbg").innerHTML = '<div id="dbgT">debug</div><button id="dbgCopy">Copy log</button>'; $("dbg").hidden = false;
   $("dbgCopy").onclick = () => SIH.copy("Sing It Home debug · " + new Date().toLocaleString() + " · " + navigator.userAgent + "\n" + logRows.join("\n"), "Log copied"); }
@@ -455,20 +459,13 @@ const setPath = (id, d) => $(id).setAttribute("d", d);
 function coverSvg(g) { return '<svg viewBox="0 0 100 50"><path d="M2 40 C18 40 20 10 34 14 C48 18 34 44 50 36 C62 30 54 8 68 8 C80 8 80 30 72 30" fill="none" stroke="#141414" stroke-width="6" stroke-linecap="round"/></svg>'; }
 
 // ---------- audio ----------
-async function init() {
-  ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
-  stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  await ctx.resume();
-  src = ctx.createMediaStreamSource(stream);
-  ringLen = Math.floor(ctx.sampleRate * 8); ring = new Float32Array(ringLen);
-  proc = ctx.createScriptProcessor(2048, 1, 1);
-  proc.onaudioprocess = e => onFrame(e.inputBuffer.getChannelData(0));
-  const mute = ctx.createGain(); mute.gain.value = 0; src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+function initOutput() {
+  if (ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
   comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ctx.destination);
   master = ctx.createGain(); master.gain.value = 0.8; master.connect(comp);
   reverb = ctx.createConvolver(); reverb.buffer = makeIR(2.6); revSend = ctx.createGain(); revSend.gain.value = 1; revSend.connect(reverb); reverb.connect(comp);
   try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && ctx.state !== "running") ctx.resume(); });
 }
 function makeIR(sec) { const n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, n, ctx.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3) * 0.6; } return b; }
@@ -533,14 +530,20 @@ function roomVol(n) { return Math.min(1, (0.38 + 0.08 * Math.min(6, n)) * (0.7 +
 let cal = null;
 function onFrame(x) {
   const start = total;
-  for (let i = 0; i < x.length; i++) ring[(total + i) % ringLen] = x[i];
+  if (state === "listen" || (state === "chorusListen" || state === "chorus") && ch?.activeTake) {
+    for (let i = 0; i < x.length; i++) ring[(total + i) % ringLen] = x[i];
+  } else if (state !== "calNoise" && state !== "calRange" && state !== "warm" && state !== "warmGap") return;
   total += x.length;
-  let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const r = Math.sqrt(s / x.length);
+  let rms = 0;
+  if (state === "calNoise" || DEBUG) {
+    let sum = 0; for (const sample of x) sum += sample * sample;
+    rms = Math.sqrt(sum / x.length);
+    if (state === "calNoise") { cal.r.push(rms); return; }
+  }
   const t = start / ctx.sampleRate;
-  if (state === "calNoise") { cal.r.push(r); return; }
   if (state === "calRange" || state === "listen") {
     const fr = seg.analyse(x, ctx.sampleRate); seg.push(fr, t, start);
-    if (DEBUG) dbg(fr.voiced ? "hear " + E.nameOf(fr.cents / 100) + " " + fr.f.toFixed(1) + "Hz conf " + fr.conf.toFixed(2) : "quiet/noise " + (20 * Math.log10(Math.max(r, 1e-5))).toFixed(0) + "dB gate " + (20 * Math.log10(seg.gate())).toFixed(0));
+    if (DEBUG) dbg(fr.voiced ? "hear " + E.nameOf(fr.cents / 100) + " " + fr.f.toFixed(1) + "Hz conf " + fr.conf.toFixed(2) : "quiet/noise " + (20 * Math.log10(Math.max(rms, 1e-5))).toFixed(0) + "dB gate " + (20 * Math.log10(seg.gate())).toFixed(0));
     if (state === "calRange") onCalFrame(t); else onListenFrame(t, fr);
   }
   if (state === "warm") { const fr = seg.analyse(x, ctx.sampleRate); seg.push(fr, t, start); onWarmFrame(t, fr); }
@@ -548,15 +551,65 @@ function onFrame(x) {
 }
 
 // ---------- mic + key ----------
-let micStart = null;
+function stopMic() {
+  micVersion++;
+  if (micStart) {
+    micStart = null;
+    document.dispatchEvent(new Event("sih-mic-cancel"));
+  }
+  if (micInput) {
+    micInput.processor.onaudioprocess = null;
+    micInput.stream.getTracks().forEach(track => track.stop());
+    micInput.source.disconnect(); micInput.processor.disconnect(); micInput.mute.disconnect();
+    micInput = null;
+  }
+  ring = null;
+}
+
 async function startMic() {
   if (micStart) return micStart;
-  if (ctx) return true;
+  if (micInput?.stream.active) return true;
+  stopMic();
   if (SIH.noMicApi) { SIH.showHelp(SIH.app ? "inapp" : "nomic"); return false; }
-  micStart = init().then(() => { SIH.track("mic", "ok"); return true; })
-    .catch(() => { SIH.track("mic", "denied"); ctx = null; SIH.showHelp(SIH.app ? "inapp" : "denied"); return false; })
-    .finally(() => { micStart = null; });
-  return micStart;
+  const version = micVersion;
+  const pending = open();
+  micStart = pending;
+  try { return await pending; }
+  finally { if (micStart === pending) micStart = null; }
+  async function open() {
+    let input;
+    try {
+      initOutput();
+      // Start both in the tap. A permission dialog can outlive the screen that requested it.
+      ctx.resume().catch(() => {});
+      input = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      if (version !== micVersion) return false;
+      const source = ctx.createMediaStreamSource(input), processor = ctx.createScriptProcessor(2048, 1, 1), mute = ctx.createGain();
+      micInput = { stream: input, source, processor, mute };
+      input.getAudioTracks().forEach(track => track.addEventListener("ended", () => {
+        if (version !== micVersion) return;
+        quitToHome();
+        SIH.showHelp("unavailable");
+      }, { once: true }));
+      ringLen = Math.floor(ctx.sampleRate * 8); ring = new Float32Array(ringLen);
+      processor.onaudioprocess = e => { if (version === micVersion) onFrame(e.inputBuffer.getChannelData(0)); };
+      mute.gain.value = 0; source.connect(processor); processor.connect(mute); mute.connect(ctx.destination);
+      await ctx.resume();
+      if (version !== micVersion) return false;
+      SIH.track("mic", "ok");
+      return true;
+    } catch (error) {
+      if (version === micVersion) {
+        quitToHome();
+        const reason = error.name === "NotAllowedError" || error.name === "SecurityError" ? "denied" : "unavailable";
+        SIH.track("mic", reason);
+        SIH.showHelp(SIH.app ? "inapp" : reason);
+      }
+      return false;
+    } finally {
+      if (input && micInput?.stream !== input) input.getTracks().forEach(track => track.stop());
+    }
+  }
 }
 function measureRoom(then, ms = 1000) {
   state = "calNoise"; cal = { r: [] };
@@ -579,6 +632,7 @@ function onCalFrame(t) {
   if (t - cal.t0 > 9) { cal.t0 = t; $("humP").textContent = "Didn't catch it. Hum a little louder, closer to the phone."; }
 }
 function finishCal(c) {
+  stopMic();
   state = "ready"; const comfy = Math.round(c / 100); tonic = comfy - 2; while (tonic < 45) tonic += 12; while (tonic > 72) tonic -= 12;
   SIH.ls("sih-tonic", tonic); SIH.track("key", "found");
   const r = $("humring"); r.classList.add("full"); r.style.setProperty("--p", "100%"); $("humtxt").textContent = "Got it";
@@ -617,6 +671,7 @@ function onWarmFrame(t, fr) {
   if (t - w.all > 30) warmDone(false); // never longer than half a minute
 }
 function warmDone(ok) { if (!warm) return; warm = null; clearTimers(); state = "ready"; $("btnWarmSkip").hidden = true;
+  stopMic();
   SIH.track("warm", ok ? "done" : "timeout");
   if (!ok) return landing();
   $("humring").classList.add("full"); $("humtxt").textContent = "Ready"; $("humH").textContent = "Voice awake."; $("humP").textContent = "You're ready to sing.";
@@ -673,7 +728,8 @@ function pickSet() { const S = spot().S;
 function curSet() { return setList || pickSet(); }
 function curId() { return curSet()[setI]; }
 function isHeadliner() { return mode === "tour" && setI === curSet().length - 1; }
-function perfectSet() { return curSet().every((_, k) => res[k] && res[k] !== "m" && !retryHits.get(k)); }
+function landed(result) { return result === "g" || result === "s"; }
+function perfectSet() { return curSet().every((_, k) => landed(res[k]) && !retryHits.get(k)); }
 let firstEver = !SIH.ls("sih-landed"); // never landed a line on this phone yet
 // Existing players can already have a gold in the tour log or a gold from memory.
 let hasTourGold = !!SIH.ls("sih-tour-gold-pause") || Object.values(mgLoad()).includes(1) ||
@@ -772,14 +828,21 @@ function mgMark() { if (!mastF || roundStep !== 2) return false; const M = mgLoa
 function venueSongs(v) { const out = []; v.sets.forEach(S => S.quick.concat([S.line, S.head]).forEach(id => { const h = typeof id === "string" && P[id]; if (h && h.audio && !h.line && !out.includes(h.audio.f)) out.push(h.audio.f); })); return out; }
 function venueHeart(v) { const L = venueSongs(v), M = mgLoad(); return { n: L.filter(f => M[f]).length, of: L.length }; }
 function mastPips(n) { return '<span class="pips" aria-label="' + n + ' of 3">' + [0, 1, 2].map(i => '<i class="' + (i < n ? "on" : "") + '"></i>').join("") + "</span>"; }
-function startRound(again) {
+async function startRound(again) {
+  if (!micInput?.stream.active) {
+    const run = runId;
+    state = "startingMic";
+    if (!(await startMic()) || run !== runId) return;
+  }
   if (!again) { againFlag = false; closeRetry = false; missesThisLine = 0; }
   const cid = curId();
   if (String(cid).startsWith("c:")) { // the Headliner is a chorus: you and the singer take turns
     clearTimers(); grooveStop(); state = "play"; const [, c, n] = cid.split(":"); lights(true); setG("pop", "Finale");
     titleCard("Last line of the night", "Headliner"); drumRoll(ctx.currentTime + 0.1, 1.6); later(() => glow(true), 1500);
     const ready = chReady ? Promise.resolve(true) : Promise.race([decodeChoruses(), new Promise(r => setTimeout(() => r(false), 4000))]);
-    return later(async () => { if (await ready) return startChorus(CH.find(x => x.id === c), { drops: +n, inSet: true });
+    const run = runId;
+    return later(async () => { const loaded = await ready; if (run !== runId) return;
+      if (loaded) return startChorus(CH.find(x => x.id === c), { drops: +n, inSet: true });
       setList[setI] = spot().S.head.alt; startRound(false); }, 1900);
   }
   clearTimers(); stopAuto(); if (!again || !phrase || !phrase.audio) grooveStop(); state = "play"; phrase = P[cid]; G = phrase.audio ? geomAudio(phrase) : geom(phrase); $("band").hidden = !!phrase.audio;
@@ -792,10 +855,12 @@ function startRound(again) {
   $("pcover").innerHTML = coverSvg(phrase.g); $("pcover").style.background = GENRES[phrase.g].c;
   $("ptitle").textContent = phrase.t;
   $("psub").textContent = phrase.guide === false ? "Blind" : phrase.audio ? (mode === "daily" ? "Daily Drop #" + dayNo() : mode === "practice" ? "Yesterday's line" : venueOf().n + (roundStep ? " · " + MAST_N[roundStep] : "")) : GENRES[phrase.g].n + " · " + (phrase.user === 1 ? "1 note" : phrase.user + " notes");
-  $("btnMoveOn").textContent = mode === "daily" ? "Stop for today" : mode === "practice" ? "Back home" : "Next line";
+  $("btnMoveOn").textContent = mode === "daily" ? (dailyState().tries.length ? "Stop for today" : "Back home") : mode === "practice" ? "Back home" : "Next line";
   $("homedot").style.visibility = "hidden";
   ["gpath", "ypath", "tpath"].forEach(i => setPath(i, ""));
-  $("cue").hidden = false; $("verdict").hidden = true; $("pnow").hidden = false; $("pafter").hidden = true; $("btnSkip").hidden = true;
+  $("cue").hidden = false; $("verdict").hidden = true; $("pnow").hidden = false; $("pafter").hidden = true;
+  $("btnSkip").textContent = mode === "tour" ? "Skip this line" : "Back home";
+  $("btnSkip").hidden = false;
   $("tallytxt").textContent = "Listen"; $("pstatus").textContent = "Don't sing yet"; $("pstatus").classList.remove("cdn"); renderLyric(); lightWord(-1);
   SIH.track("round", again ? (closeRetry ? "comeback" : "retry") : "start");
   let lead = 0;
@@ -859,7 +924,6 @@ function cut() {
 function startListen() {
   seg = new E.Segmenter(); seg.noiseFloor = noiseFloor; state = "listen"; listenT0 = total / ctx.sampleRate; voicedFrames = 0; track = [];
   target = phrase.audio ? phrase.audio.tg.map(x => x[0] * 100 + x[1]) : phrase.notes.slice(-phrase.user).map(([s]) => (tonic + s) * 100);
-  later(() => { if (state === "listen") $("btnSkip").hidden = false; }, 4000);
 }
 // Elastic: the word you sing gets heavier and wider as your voice settles on the note (presentation only; judging is untouched)
 let vType = 0;
@@ -895,8 +959,9 @@ function drawAttempt(j) { // the player's real pitch, drawn only after the attem
   const [hx, hy] = homeAt(); const hd = $("homedot"); [hd, ...$("rings").children].forEach(el => { el.setAttribute("cx", hx.toFixed(1)); el.setAttribute("cy", hy.toFixed(1)); }); hd.style.visibility = "visible";
 }
 let lastKind = "m", lastHeard = false, openingTake = false, heardExample = false, missesThisLine = 0, targetHintTimer;
-function finish(j, cand) { finishRound(j, cand); if (mode === "daily") dailyAfter(lastKind, lastHeard); }
+function finish(j, cand) { try { finishRound(j, cand); } finally { stopMic(); } if (mode === "daily") dailyAfter(lastKind, lastHeard); }
 function finishRound(j, cand) {
+  $("btnSkip").hidden = true;
   state = "done"; clearTimers();
   const all = cand || seg.notes.concat(seg.live() ? [seg.live()] : []), notes = all.slice(-target.length);
   const heard = !!(j.per && all.length >= target.length);
@@ -904,7 +969,8 @@ function finishRound(j, cand) {
   const almost = !j.ok && heard && j.worst && j.per.every(p => Math.abs(p.off) <= tol() + 60) && notes.every((x, i) => { if (!i) return true; const need = target[i] - target[i - 1], got = x.cents - notes[i - 1].cents; return Math.abs(need) < 1 ? Math.abs(got) < 60 : Math.sign(need) === Math.sign(got) && Math.abs(got) > 40; });
   const close = almost && !closeRetry && (missesThisLine === 0 || mode === "daily");
   if (heard && !j.ok) missesThisLine++;
-  lastJudge = j; lastNotes = notes; lastKind = close ? "c" : kind; lastHeard = heard;
+  lastJudge = j; lastKind = close ? "c" : kind; lastHeard = heard;
+  comparisonVoice = heard && !j.ok ? grabVoice(notes[j.worst.i].idx0, 0.9) : null;
   logRows.push([curId(), { g: "gold", s: "landed", m: close ? "close" : "miss" }[kind], "tol" + tol(), "key " + E.nameOf(tonic), "sang " + notes.map(x => E.nameOf(x.cents / 100)).join(" "), "need " + target.map(c => E.nameOf(c / 100)).join(" "), "off " + (j.per ? j.per.map(p => Math.round(p.off)).join(",") : "-"), "streak " + streak].join(" | "));
   if (DEBUG) dbg(logRows[logRows.length - 1]);
   if (!againFlag || j.ok) res[setI] = kind;
@@ -928,13 +994,14 @@ function finishRound(j, cand) {
   $("btnNext").textContent = nextLabel();
   const wasRetry = closeRetry; closeRetry = false; $("btnNext").dataset.mode = "";
   drawAttempt(heard ? j : null);
-  showVs(j, kind, heard && notes[0] ? grabVoice(Math.max(notes[0].idx0, total - Math.floor(1.6 * ctx.sampleRate)), 1.6) : null);
-  if (heard && notes[0]) thenNow(curId(), j, grabVoice(Math.max(notes[0].idx0, total - Math.floor(1.6 * ctx.sampleRate)), 1.6)); else $("thennow").hidden = true;
+  const take = heard ? grabVoice(Math.max(notes[0].idx0, total - Math.floor(1.6 * ctx.sampleRate)), 1.6) : null;
+  showVs(j, kind, take);
+  if (take) thenNow(curId(), j, take); else $("thennow").hidden = true;
   if (phrase.audio && !VS) rememberPracticeResult(j.ok, almost && Math.abs(j.worst.off) <= 150);
   if (j.ok) {
     streak++; missRow = 0; if (j.gold && mode !== "practice") { goldsEver++; SIH.ls("sih-golds", goldsEver); } if (firstEver) { firstEver = false; SIH.ls("sih-landed", "1"); }
     const now = ctx.currentTime, tHit = groove.on ? grooveBeat(now + 0.03) : onBeat(now); grooveStop(tHit);
-    lastVoice = grabVoice(Math.max(notes[0].idx0, total - Math.floor(1.6 * ctx.sampleRate)), 1.6);
+    lastVoice = take;
     const encore = isHeadliner() && (j.gold || perfectSet());
     const info = { gold: j.gold, streak, level: bandLevel(), phrase, judge: j, t: tHit, encore, onBeat: !!phrase.audio, sungMidi: target[target.length - 1] / 100 + j.shift / 100 };
     FX.hit(api(), info);
@@ -988,7 +1055,7 @@ function finishRound(j, cand) {
   }
   setStage("miss"); showBand(-1); $("btnAgain").hidden = false; $("btnHear").textContent = "Hear the difference";
   if (heard) missRow++; missSound(heard, near, j); if (groove.on) later(() => grooveStop(), 9000); // the beat keeps going: "Try again" joins it in time
-  const second = againFlag, hands = () => { if (mode === "daily") return; // hands-free: after a first miss the line comes round again by itself; after a second one the set moves on by itself. Any other tap stops that.
+  const second = againFlag, hands = () => { if (mode === "daily") { $("btnNext").textContent = "Try again"; $("btnNext").dataset.mode = "again"; $("btnAgain").hidden = true; return; } // hands-free: after a first miss the line comes round again by itself; after a second one the set moves on by itself. Any other tap stops that.
     if (second) { $("btnNext").textContent = nextLabel(); $("btnNext").dataset.mode = ""; $("btnAgain").hidden = false; $("btnMoveOn").hidden = true; }
     else { $("btnNext").textContent = "Try again"; $("btnNext").dataset.mode = "again"; $("btnAgain").hidden = true; $("btnMoveOn").hidden = false; }
     if (mode !== "practice" || !second) autoNext(second ? 3400 : 3800); };
@@ -1017,8 +1084,8 @@ function retune(j, notes) { // first round with a guessed key: move every song t
 }
 let againFlag = false;
 function hearDiff() {
-  const j = lastJudge, notes = lastNotes; if (!j || !j.worst || !notes[j.worst.i]) return;
-  const i = j.worst.i, mine = grabVoice(notes[i].idx0, 0.9), tt = ctx.currentTime + 0.02;
+  const j = lastJudge; if (!j?.worst || !comparisonVoice) return;
+  const i = j.worst.i, mine = comparisonVoice, tt = ctx.currentTime + 0.02;
   const s = ctx.createBufferSource(), g = ctx.createGain();
   s.buffer = mine; g.gain.value = phrase.audio ? 1 : 0.9; s.connect(g); g.connect(master); s.start(tt);
   playTarget(i, j.shift, tt + 1.05);
@@ -1149,7 +1216,7 @@ function earBlock() { const t = earTrend(), tip = earTip(), d = earToday(), el =
 // ---------- summary + share ----------
 function summary() {
   if (mode === "tour") rememberSet(nextPlayableSet());
-  const n = res.length, home = res.filter(r => r !== "m").length, gold = res.filter(r => r === "g").length;
+  const n = res.length, home = res.filter(landed).length, gold = res.filter(r => r === "g").length;
   const V = venueOf(), p = spot(), venueDone = mode === "tour" && lastOfVenue(), nextV = TOUR[p.vi + 1];
   SIH.track("set", "done-" + home + "of" + n, { venue: V.id, set: p.si + 1 });
   $("sumLbl").textContent = (V.sets.length > 1 ? V.n + " · Set " + (p.si + 1) + " of " + V.sets.length : V.n) + " · " + posterDate(); $("bandName").value = bandName(); fitBand();
@@ -1157,10 +1224,13 @@ function summary() {
   $("sumDetails").open = false;
   $("sumDetails").hidden = false;
   $("finaleSummary").hidden = true;
+  const skipped = res.filter(r => r === "x").length;
+  $("sumSkipped").hidden = !skipped;
+  $("sumSkipped").textContent = skipped + (skipped === 1 ? " line skipped." : " lines skipped.");
   const retries = retryHits.size;
   $("sumRetry").hidden = !retries;
   $("sumRetry").textContent = retries === 1 ? "1 line landed on a retry." : retries + " lines landed on retries.";
-  wallFromSet(); $("sumFans").hidden = mode !== "tour" || !tonightFans; $("sumFans").textContent = "+" + fmt(tonightFans) + " fans this set · " + fmt(fansAll()) + " total";
+  setPoster = wallFromSet(); $("sumFans").hidden = mode !== "tour" || !tonightFans; $("sumFans").textContent = "+" + fmt(tonightFans) + " fans this set · " + fmt(fansAll()) + " total";
   $("sumP").textContent = home === n ? "Every line brought the band back." : home >= 3 ? (gold ? gold + " of them gold. Your ear is better than you think." : "Your ear is better than you think.") : "The first set is the hardest. Your ear warms up fast.";
   $("sumLive").textContent = mode === "tour" ? "Live at the" : "Live"; $("sumVenue").textContent = mode === "tour" ? V.n : "Tonight";
   const marks = $("biglights");
@@ -1168,7 +1238,7 @@ function summary() {
   marks.setAttribute("role", "list");
   marks.setAttribute("aria-label", "Line results");
   marks.innerHTML = res.map((r, k) => {
-    const label = { g: "Gold", s: "Home", m: "Miss" }[r] + (retryHits.has(k) ? " on a retry" : "");
+    const label = { g: "Gold", s: "Home", m: "Miss", x: "Skipped" }[r] + (retryHits.has(k) ? " on a retry" : "");
     return '<i class="' + r + '" role="listitem" aria-label="Line ' + (k + 1) + ', ' + label + '" title="' + label + '"></i>';
   }).join("");
   $("btnHearSum").hidden = !best; $("btnHearSum").textContent = "▶ Hear it"; hearN = 0; $("sumShare").hidden = true; $("btnShareMore").hidden = false; $("btnShareMore").setAttribute("aria-expanded", "false");
@@ -1176,7 +1246,7 @@ function summary() {
   setG(best ? P[best.id].g : "pop", best ? P[best.id].t : null);
   $("sumP").hidden = !(mode === "tour" && setNo === 0); // one warm sentence after the very first set; later the words say it
   if ($("sumP").hidden) earBlock(); else { const d = earToday(); if ((d.ready && d.pct >= 8 || mastNews.length) && earBlock()) $("sumP").hidden = true; else $("ear").hidden = true; } // the first set too, when tonight already shows you getting closer
-  show("s-sum"); finaleBtn(); $("btnClip").hidden = !(chClip || chRec || (best && P[best.id].audio && clipSupported())); $("btnClip").textContent = chClip || chRec ? "Chorus video" : "Make clip"; // a set with a chorus hands you the whole chorus as a video
+  show("s-sum"); PosterWall.reward(setPoster); $("btnPoster").hidden = !setPoster; finaleBtn(); $("btnClip").hidden = !(chClip || chRec || (best && P[best.id].audio && clipSupported())); $("btnClip").textContent = chClip || chRec ? "Chorus video" : "Make clip"; // a set with a chorus hands you the whole chorus as a video
   if (best && !replayed) { setBestMode(true); later(() => playBest(true), 600); }
   // what's next: the next set, the next venue, or (after the Garage) the tour pass
   const more = $("btnMore"), locked = venueDone && nextV && !unlocked(p.vi + 1);
@@ -1215,42 +1285,30 @@ document.querySelectorAll("#bestMode button").forEach(b => b.onclick = () => { s
 // ---------- your band's name and the gig poster ----------
 function bandName() { return (SIH.ls("sih-band") || "").trim(); }
 function posterDate() { return new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
+function renameSetPoster() {
+  if (!setPoster || setPoster.band === bandName()) return;
+  setPoster.band = bandName();
+  if (setPoster.id) {
+    const saved = wall();
+    const item = saved.find(p => p.id === setPoster.id);
+    if (item) { item.band = setPoster.band; SIH.ls("sih-wall", JSON.stringify(saved)); }
+  }
+  if (!$("earnedPoster").hidden) PosterWall.reward(setPoster, false);
+}
 function fitBand() { const el = $("bandName"); el.style.fontSize = Math.max(16, Math.min(24, Math.floor(400 / Math.max(1, el.value.length)))) + "px"; } // a long name gets smaller type, not cut off
 $("bandName").value = bandName(); fitBand();
 $("bandName").oninput = e => { SIH.ls("sih-band", e.target.value.replace(/\s+/g, " ").slice(0, 22).trim()); fitBand(); };
-$("bandName").onchange = () => { if (bandName()) SIH.track("band", "named"); }; // the name itself stays on the phone
+$("bandName").onchange = () => { renameSetPoster(); if (bandName()) SIH.track("band", "named"); }; // the name itself stays on the phone
 $("bandName").onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
-async function makePoster() { // the summary as a 9:16 gig poster: band, venue, date, the words you sang (fat = gold, thin = miss)
-  SIH.track("poster", "click"); const W = 1080, H = 1920, M = 84, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
-  const cs = getComputedStyle(document.documentElement), bg = cs.getPropertyValue("--g").trim() || "#2f2bff", fg = cs.getPropertyValue("--on").trim() || "#f7f7f5";
-  const disp = '"Roboto Flex", system-ui, sans-serif', mono = getComputedStyle($("sumLbl")).fontFamily || "monospace";
-  try { await Promise.all(["1000", "700", "200"].map(w => document.fonts.load(w + ' 100px "Roboto Flex"'))); } catch (e) {}
-  const setF = (weight, stretch, px) => { g.font = weight + " " + px + "px " + disp; g.font = weight + " " + stretch + " " + px + "px " + disp; }; // the second line is skipped by browsers that don't take a width here
-  const fit = (text, weight, stretch, maxW, maxPx) => { setF(weight, stretch, maxPx); const w = g.measureText(text).width, px = w > maxW ? Math.floor(maxPx * maxW / w) : maxPx; setF(weight, stretch, px); return px; };
-  const small = (text, x, y, align = "left", px = 30) => { g.font = "500 " + px + "px " + mono; g.textAlign = align; g.fillText(text.toUpperCase(), x, y); g.textAlign = "left"; };
-  g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; g.textBaseline = "alphabetic";
-  const V = venueOf(), name = bandName().toUpperCase(), venue = mode === "tour" ? "THE " + V.n.toUpperCase() : "TONIGHT";
-  small("Sing It Home", M, M + 36); small(new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), W - M, M + 36, "right");
-  let y = 190;
-  if (name) { const px = fit(name, 900, "expanded", W - 2 * M, 130); y += px * 0.86; g.fillText(name, M, y); }
-  y += 74; small(mode === "tour" ? "Live at the" : "Live", M, y, "left", 36);
-  const vname = mode === "tour" ? V.n.toUpperCase() : "TONIGHT", top = y + 56; let cap = 0, sy = 1;
-  for (const st of ["extra-expanded", "expanded", "normal"]) { cap = fit(vname, 1000, st, W - 2 * M, 640) * 0.72; sy = 620 / cap; if (sy <= 2.8) break; } sy = Math.max(1, Math.min(2.8, sy)); // a long name gets a narrower cut of the font before it gets stretched
-  g.save(); g.translate(M, top + cap * sy); g.scale(1, sy); g.fillText(vname, 0, 0); g.restore();
-  let x = M; const my = top + cap * sy + 76, mh = Math.max(170, Math.min(380, H - 420 - my)); res.forEach(r => { const w = r === "g" ? 100 : r === "s" ? 38 : 6; g.globalAlpha = r === "m" ? 0.6 : 1; g.fillRect(x, my, w, mh); x += w + 36; }); g.globalAlpha = 1;
-  const hy = my + mh + 130;
-  const head = $("sumH").textContent.toUpperCase().replace(/\.$/, ""); fit(head, 950, "expanded", W - 2 * M, 96); g.fillText(head, M, hy);
-  small("The singer stops. I sing it home.", M, H - 170); small(SIH.home().replace(/^https?:\/\//, "").replace(/\/$/, ""), M, H - 118, "left", 26);
-  const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) return; window.__poster = blob; SIH.track("poster", "made");
-  const file = new File([blob], "sing-it-home-poster.png", { type: "image/png" });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); SIH.track("poster", "shared"); return; } catch (e) { if (e && e.name === "AbortError") return; } }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); SIH.track("poster", "saved"); SIH.toast("Poster saved.");
+function makePoster() {
+  SIH.track("poster", "click");
+  return PosterWall.save(setPoster);
 }
 $("btnPoster").onclick = makePoster;
 $("btnShare").onclick = async () => {
   SIH.track("invite", "click");
-  const sq = res.map(r => ({ g: "🟨", s: "🟩", m: "⬛" }[r])).join("");
-  const home = res.filter(r => r !== "m").length, url = best ? challengeUrl(best.id, best.gold ? "g" : "s", best.per || [], best.shift) : SIH.home() + "?src=friend";
+  const sq = res.map(r => ({ g: "🟨", s: "🟩", m: "⬛", x: "➖" }[r])).join("");
+  const home = res.filter(landed).length, url = best ? challengeUrl(best.id, best.gold ? "g" : "s", best.per || [], best.shift) : SIH.home() + "?src=friend";
   const text = "I sang " + home + "/" + res.length + " lines home " + sq + (best ? "\nBeat me on " + P[best.id].t + ": same line, same song." : "\nThe singer stops, you finish the line. Bet you can't beat me.");
   shareLink(url, text);
 };
@@ -1258,7 +1316,7 @@ $("btnShare").onclick = async () => {
 function tourLog() { try { return JSON.parse(SIH.ls("sih-tourlog") || "{}") || {}; } catch (e) { return {}; } }
 function tourNote(id, r) { const L = tourLog(), sc = x => x.split("").reduce((q, c) => q + (c === "g" ? 101 : c === "s" ? 100 : 0), 0); // each venue keeps its best night
   if (!L[id] || sc(r) >= sc(L[id].r)) { L[id] = { d: posterDate(), r }; SIH.ls("sih-tourlog", JSON.stringify(L)); } }
-function tourTotals() { const L = tourLog(); let lines = 0, home = 0, gold = 0; TOUR.forEach(v => { const e = L[v.id]; if (e) { lines += e.r.length; home += e.r.replace(/m/g, "").length; gold += e.r.replace(/[^g]/g, "").length; } }); return { L, lines, home, gold }; }
+function tourTotals() { const L = tourLog(); let lines = 0, home = 0, gold = 0; TOUR.forEach(v => { const e = L[v.id]; if (e) { lines += e.r.length; home += e.r.split("").filter(landed).length; gold += e.r.replace(/[^g]/g, "").length; } }); return { L, lines, home, gold }; }
 function openEnd() { clearTimers(); grooveStop(); const T = tourTotals();
   $("endRows").innerHTML = TOUR.map((v, vi) => { const e = T.L[v.id], hz = venueHeart(v), full = hz.of && hz.n >= hz.of, go = e && unlocked(vi);
     return "<li" + (go ? ' class="go" data-vi="' + vi + '" role="button" tabindex="0" aria-label="Play the ' + v.n + " again. " + hz.n + " of " + hz.of + ' songs gold by heart"' : "") + "><b>" + v.n + '</b><span class="em">' + (e ? e.r.split("").map(c => '<i class="' + c + '"></i>').join("") : "") + "</span><small>" + (e ? (hz.of ? (full ? "★ " : "") + hz.n + "/" + hz.of : e.d) : "not played") + "</small></li>"; }).join("");
@@ -1281,7 +1339,7 @@ async function makeTourPoster() { // the whole tour as a 9:16 poster: band, five
   const hp = fit("THE FIRST TOUR", 1000, "extra-expanded", W - 2 * M, 190); y += hp * 0.8; g.fillText("THE FIRST TOUR", M, y); y += 70;
   const rowH = Math.min(232, (H - 330 - y) / TOUR.length);
   TOUR.forEach(v => { const e = T.L[v.id]; g.fillRect(M, y, W - 2 * M, 4); setF(1000, "expanded", Math.round(rowH * 0.42)); g.fillText(v.n.toUpperCase(), M, y + rowH * 0.5); small(e ? e.d : "—", W - M, y + rowH * 0.5, "right", 34);
-    if (e) { let x = M; const my = y + rowH * 0.62, mh = rowH * 0.22; e.r.split("").forEach(c => { const w = c === "g" ? 64 : c === "s" ? 24 : 5; g.globalAlpha = c === "m" ? 0.6 : 1; g.fillRect(x, my, w, mh); x += w + 22; }); g.globalAlpha = 1; } y += rowH; });
+    if (e) { let x = M; const my = y + rowH * 0.62, mh = rowH * 0.22; e.r.split("").forEach(c => { const w = c === "g" ? 64 : c === "s" ? 24 : 5; g.globalAlpha = landed(c) ? 1 : 0.6; g.fillRect(x, my, w, mh); x += w + 22; }); g.globalAlpha = 1; } y += rowH; });
   g.fillRect(M, y, W - 2 * M, 4);
   const tot = T.home + " OF " + T.lines + " HOME · " + T.gold + " GOLD"; fit(tot, 950, "expanded", W - 2 * M, 72); g.fillText(tot, M, y + 110);
   small("The singer stops. I sing it home.", M, H - 170); small(SIH.home().replace(/^https?:\/\//, "").replace(/\/$/, ""), M, H - 118, "left", 26);
@@ -1310,7 +1368,22 @@ $("btnNext").onclick = () => {
 $("btnMoveOn").onclick = () => { if (state !== "done") return; streak = 0; SIH.track("round", mode === "daily" ? "daily-giveup" : "close-skip"); nextLine(); };
 $("btnAgain").onclick = () => { if (state !== "done") return; againFlag = true; closeRetry = false; startRound(true); };
 $("btnHear").onclick = () => { if (state !== "done") return; clearTimeout(targetHintTimer); grooveStop(); if (lastJudge && lastJudge.ok) { if (lastVoice) playVoice(lastVoice, ctx.currentTime + 0.05, 0.9); } else hearDiff(); };
-$("btnSkip").onclick = () => { if (state === "replay") { SIH.track("replay", "skip"); return endReplay(); } if (state !== "listen") return; SIH.track("round", "skip"); finish({ ok: false, per: null }); };
+$("btnSkip").onclick = () => {
+  if ($("btnSkip").hidden) return;
+  if (state === "replay") { SIH.track("replay", "skip"); return endReplay(); }
+  if (state !== "play" && state !== "listen") return;
+  $("btnSkip").hidden = true;
+  if (mode !== "tour") return quitToHome();
+  state = "done";
+  clearTimers();
+  stopMic();
+  silenceRound();
+  res[setI] = "x";
+  retryHits.delete(setI);
+  streak = 0;
+  SIH.track("round", "skip");
+  nextLine();
+};
 
 // ---------- start: one tap on Play, music in about a second ----------
 $("btnPlay").onclick = () => {
@@ -1329,16 +1402,31 @@ $("btnPlay").onclick = () => {
     const needMore = setNo > 0 || SONGS.some(x => AH_MORE.some(h => h.id === x)); // night 2+ or a ?song= link to a newer song
     const dec = Promise.race([decodeHooks().then(ok => ok && needMore ? moreHooks() : ok), new Promise(r => setTimeout(r, needMore ? 8000 : 5000))]); dec.then(() => decodeChoruses());
     const run = runId; measureRoom(async () => { await dec; if (run !== runId) return; state = "ready"; const fc = SONGQ && CH.find(c => slug(c.f.replace(/^\d+-/, "")) === SONGQ || slug(c.t) === SONGQ);
-      if (fc && await Promise.race([decodeChoruses(), new Promise(r => setTimeout(() => r(false), 5000))])) return startChorus(fc); startSet(); }, 500);
+      const chorusReady = fc && await Promise.race([decodeChoruses(), new Promise(r => setTimeout(() => r(false), 5000))]);
+      if (run !== runId) return;
+      if (chorusReady) return startChorus(fc); startSet(); }, 500);
   }
 };
 // The close cross on the game and the set summary: back to the start screen of the game, not off the site.
 // Everything that was going to play is cut: the old output buses are unplugged and fresh ones take their place.
+function silenceRound() {
+  $("btnSkip").hidden = true;
+  if (!ctx || !master) return;
+  grooveStop();
+  master.disconnect(); revSend.disconnect();
+  polish = echoIn = echoD = echoFb = null;
+  master = ctx.createGain(); master.gain.value = 0.8; master.connect(comp);
+  revSend = ctx.createGain(); revSend.gain.value = 1; revSend.connect(reverb);
+  $("headliner").classList.remove("on");
+}
 function quitToHome() { runId++; clearTimers(); clearTimeout(payTimer); state = "idle"; try { chorusRecStop(false); } catch (e) {}
-  if (ctx) { try { grooveStop(); } catch (e) {} try { master.disconnect(); revSend.disconnect(); } catch (e) {}
-    master = ctx.createGain(); master.gain.value = 0.8; master.connect(comp); revSend = ctx.createGain(); revSend.gain.value = 1; revSend.connect(reverb); }
-  $("headliner").classList.remove("on"); landing(); }
+  silenceRound(); landing(); }
 document.querySelectorAll('a.x[href="../"]').forEach(a => a.addEventListener("click", e => { e.preventDefault(); SIH.track("play", "quit"); quitToHome(); }));
+function suspendGame() {
+  if (micStart || micInput || !$("s-play").hidden || !$("s-hum").hidden) quitToHome();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) suspendGame(); });
+window.addEventListener("pagehide", suspendGame);
 SIH.view(location.pathname.includes("/play") ? "play" : "landing");
 if (VS) { const l = document.querySelector("#s-land .lead"); if (l) l.textContent = "A friend sang one line and dares you to beat it. Same song, same line. Then hear your voices together."; SIH.track("vs", "open"); }
 setTimeout(prefetchHooks, 300); setTimeout(prefetchChoruses, 1500); setTimeout(() => prefetchRoom(), 2500);
@@ -1369,7 +1457,12 @@ function chorusLyric(k) { const L = $("lyric"); L.textContent = ""; if (k < 0) r
   line.slice(0, cutAt).trim().split(" ").forEach(w => { const s = document.createElement("span"); s.className = "w on"; s.textContent = w; L.appendChild(s); L.appendChild(document.createTextNode(" ")); });
   const b = document.createElement("span"); b.className = "box"; b.dataset.w = dw; b.textContent = dw; L.appendChild(b); fitWords(L); }
 function chorusLights(k) { $("lights").innerHTML = ch.d.map((_, i) => '<i class="' + (ch.res[i] || (i === k ? "now" : "")) + '"></i>').join(""); $("roundno").textContent = Math.max(1, k + 1) + "/" + ch.d.length; }
-function startChorus(c, opt = {}) {
+async function startChorus(c, opt = {}) {
+  if (!micInput?.stream.active) {
+    const run = runId;
+    state = "startingMic";
+    if (!(await startMic()) || run !== runId) return;
+  }
   // opt.drops < 4: you take the first drops, then the singer comes back and finishes the song (a call-and-response)
   const n = Math.min(opt.drops || c.d.length, c.d.length), d = c.d.slice(0, n).map(x => x.slice());
   if (n < c.d.length && d[n - 1][3] === null) d[n - 1][3] = c.d[n][2] - 0.1;
@@ -1406,7 +1499,12 @@ function chorusDrop(k) {
   ch.judged = false; atAudio(ch.t0 + endT, () => chorusJudge(true));
   // keep your take for "Your chorus": from the hand-off to the end of your turn (late: how late this timer fired against the audio clock)
   const tk = (ch.takes = ch.takes || [])[k] = { idx0: total, late: Math.max(0, Math.min(0.2, ctx.currentTime - (ch.t0 + cut))) };
-  atAudio(ch.t0 + endT, () => { if (!tk.buf && total > tk.idx0) tk.buf = grabVoice(tk.idx0, (total - tk.idx0) / ctx.sampleRate); });
+  ch.activeTake = tk;
+  atAudio(ch.t0 + endT, () => {
+    if (total > tk.idx0) tk.buf = grabVoice(tk.idx0, (total - tk.idx0) / ctx.sampleRate);
+    ch.activeTake = null;
+    if (k === ch.d.length - 1) stopMic();
+  });
 }
 function onChorusFrame() {
   if (ch.judged || ch.waitAll) return; const live = seg.live(), cand = seg.notes.concat(live ? [live] : []);
@@ -1421,18 +1519,20 @@ function chorusJudge(timeUp) {
   ch.bus.gain.setTargetAtTime(1, ctx.currentTime, 0.08); chorusLights(ch.k); fillBoxes(j.ok);
   $("tallytxt").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Missed it"; $("pstatus").classList.remove("cdn"); $("pstatus").textContent = j.ok ? (j.gold ? "Gold" : "Home") : "Keep going";
   $("syll").textContent = j.ok ? (ch.k === ch.d.length - 1 ? (ch.d[ch.k][1].includes(" ") ? "You finished the song." : "Now the singer brings it home with you.") : "The singer takes it back. Get ready.") : "Shake it off. The next one is coming.";
-  if (j.ok) { setStage("hit"); crash(ctx.currentTime + 0.02, master, 0.08); const nh = ch.res.filter(r => r !== "m").length; if (!room(nh >= 3 ? "whistle" : "cheer", ctx.currentTime + 0.05, roomVol(nh + 1), { max: 1.8 })) crowd(ctx.currentTime + 0.05, 1.6, (0.03 + 0.01 * nh) * crowdK()); if (navigator.vibrate) try { navigator.vibrate([18, 40, 120]); } catch (e) {} const fg = addFans(fansFor(j.gold, nh, false)); requestAnimationFrame(() => shatter([...$("lyric").querySelectorAll(".box")].pop(), true)); fanPop(fg); }
+  if (j.ok) { setStage("hit"); crash(ctx.currentTime + 0.02, master, 0.08); const nh = ch.res.filter(landed).length; if (!room(nh >= 3 ? "whistle" : "cheer", ctx.currentTime + 0.05, roomVol(nh + 1), { max: 1.8 })) crowd(ctx.currentTime + 0.05, 1.6, (0.03 + 0.01 * nh) * crowdK()); if (navigator.vibrate) try { navigator.vibrate([18, 40, 120]); } catch (e) {} const fg = addFans(fansFor(j.gold, nh, false)); requestAnimationFrame(() => shatter([...$("lyric").querySelectorAll(".box")].pop(), true)); fanPop(fg); }
   else setStage("miss");
   later(() => { if (state === "chorus" && ch.k < ch.d.length - 1) { setStage(""); chorusLyric(ch.k + 1); fillBoxes(false); lightWord(-1); $("tallytxt").textContent = "Finale"; $("pstatus").textContent = "Don't sing yet"; } }, 1300);
 }
 function chorusEnd() {
   if (!ch) return; if (state === "chorusListen") chorusJudge(true);
+  stopMic();
   const r = ch.res, n = ch.d.length, home = r.filter(x => x !== "m").length; chorusDone = true; state = "done";
   if (ch.inSet) return chorusInSetEnd(r, n, home);
   SIH.track("finale", "done-" + home + "of" + n); res = r.slice();
   $("sumLbl").textContent = "Finale · " + ch.t; $("sumScore").textContent = home + " of " + n;
   $("sumDetails").open = false;
   $("sumDetails").hidden = true;
+  $("sumSkipped").hidden = true;
   $("finaleSummary").hidden = false;
   $("finaleSummary").textContent = home === n ? "A whole chorus, every turn. That was a real performance." : home >= 2 ? "You traded lines with the singer and kept up." : "Choruses are harder. Your ear gets there with a few more nights.";
   $("biglights").className = "biglights"; $("biglights").removeAttribute("role"); $("biglights").removeAttribute("aria-label"); $("biglights").innerHTML = r.map(x => '<i class="' + x + '" style="background:' + (x === "m" ? "transparent" : "var(--on)") + ';color:' + (x === "m" ? "var(--on)" : "var(--g)") + '">' + { g: "GOLD", s: "HOME", m: "MISS" }[x] + "</i>").join("");
@@ -1626,9 +1726,10 @@ async function startSingleLine(which, id, day) {
 function dailyAfter(kind, heard) { // called after every try in daily mode
   const d = dailyState(); if (d.done) return; if (heard) d.tries.push(kind === "c" ? "m" : kind);
   const won = kind === "g" || kind === "s", over = won || d.tries.length >= 3; d.done = over; saveDaily(d);
-  if (over) { dailyRun(true); if (won) { const dp = P[dailyId()]; wallAdd({ t: dp.t, v: "Daily #" + d.day, c: colOf(dp.g, dp.t).c, g: kind === "g" ? 1 : 0 }); } SIH.track("daily", won ? "got" : "miss", { day: d.day, tries: d.tries.length, gold: kind === "g" });
+  if (over) { dailyRun(true); if (won) { const dp = P[dailyId()]; wallAdd({ t: dp.t, w: posterWord(dp), v: "Daily #" + d.day, c: colOf(dp.g, dp.t).c, g: kind === "g" ? 1 : 0 }); } SIH.track("daily", won ? "got" : "miss", { day: d.day, tries: d.tries.length, gold: kind === "g" });
     $("btnNext").textContent = "See today's result"; $("btnNext").dataset.mode = "daily"; $("btnMoveOn").hidden = true; $("btnAgain").hidden = true; return; }
   const left = 3 - d.tries.length; if (heard) $("vp").textContent += " " + left + (left === 1 ? " try" : " tries") + " left today.";
+  $("btnMoveOn").textContent = d.tries.length ? "Stop for today" : "Back home";
   $("btnMoveOn").hidden = false;
 }
 function fitDailyWord() {
@@ -1681,7 +1782,7 @@ $("btnDShare").onclick = () => { const d = dailyState(), last = d.tries[d.tries.
   const pct = st && st.players >= 10 ? " " + Math.round(100 * st.got / st.players) + "% got it today." : "";
   const text = "Sing It Home · Daily Drop #" + d.day + "\n" + d.tries.map(k => SQ[k]).join("") + "\n" + (won ? (last === "g" ? "Gold" : "Landed") + " on try " + d.tries.length + "/3." : "Missed it today.") + (dailyRun(false) >= 2 ? " " + dailyRun(false) + " days in a row." : "") + pct;
   SIH.track("daily", "share", { day: d.day }); shareLink(SIH.home() + "?daily&src=daily", text); };
-$("btnDTour").onclick = () => { mode = "tour"; if (ctx) { SIH.track("play", "from-daily"); return startSet(); } $("btnPlay").click(); };
+$("btnDTour").onclick = () => { mode = "tour"; SIH.track("play", "from-daily"); $("btnPlay").click(); };
 $("lnkDBack").onclick = e => { e.preventDefault(); landing(); };
 if (TQ.has("daily")) { const l = document.querySelector("#s-land .lead"); if (l) l.textContent = "Today's line is the same for everyone. Three tries to sing the last word home. Free, every day."; }
 // ---------- 30.11: every venue its own world, the hit bursts, the word leans with your voice ----------
@@ -1714,7 +1815,7 @@ function shatter(box, light) {
 }
 // the word leans with your voice while you sing: sharp tips it up, flat lets it sag. You see where to go without a word of theory
 let tiltNow = 0;
-function leanWord(d) { const L = $("lyric"); if (!L) return; const want = d === null ? 0 : Math.max(-1, Math.min(1, d / 260)) * -8; tiltNow += (want - tiltNow) * (d === null ? 0.08 : 0.25);
+function leanWord(d) { const L = $("lyric"); if (!L) return; if (REDUCED()) { if (tiltNow) unlean(); return; } const want = d === null ? 0 : Math.max(-1, Math.min(1, d / 260)) * -8; tiltNow += (want - tiltNow) * (d === null ? 0.08 : 0.25);
   L.style.setProperty("--tilt", tiltNow.toFixed(2) + "deg"); L.style.setProperty("--lift", (tiltNow * 1.5).toFixed(1) + "px"); }
 function unlean() { tiltNow = 0; ["lyric", "vlyr"].forEach(id => { const e = $(id); if (e) { e.style.removeProperty("--tilt"); e.style.removeProperty("--lift"); e.style.removeProperty("--mt"); } }); }
 
@@ -1739,27 +1840,48 @@ function rollRare(info) { if (mode !== "tour" || rareThisSet) return null;
   const pool = RARE.filter(r => r.k !== "name" || bandName()); return pool[Math.floor(Math.random() * pool.length)]; }
 function showRare(rr, t) { rareThisSet = true; SIH.ls("sih-rares", (+(SIH.ls("sih-rares") || 0) || 0) + 1); SIH.track("rare", rr.k);
   const bonus = addFans(fansFor(true, 3, true) * 2), title = P[curId()] ? P[curId()].t : "Tonight";
-  wallAdd({ t: rr.t, v: TOUR[spot().vi].n, c: "#ffe600", r: 1 });
+  const poster = wallAdd({ t: rr.t, w: posterWord(P[curId()]), v: venueOf().n, c: colOf(phrase.g, title).c, r: 1 });
   atAudio(t + 0.9, () => { const R = $("rare"); $("rareT").textContent = rr.t; $("rareS").textContent = rr.k === "name" ? "The front row is shouting “" + bandName() + "”." : rr.s;
-    $("rareC").innerHTML = ""; const b = document.createElement("span"); b.textContent = title; const sm = document.createElement("small"); sm.innerHTML = "Rare poster<br>" + TOUR[spot().vi].n + " · " + posterDate() + "<br>+" + fmt(bonus) + " fans"; $("rareC").append(b, sm);
-    R.classList.add("on"); if (!room("roar", ctx.currentTime + 0.05, 0.75, { max: 2.6 })) crowd(ctx.currentTime + 0.05, 2.4, 0.08); if (navigator.vibrate) try { navigator.vibrate([30, 60, 30, 60, 200]); } catch (e) {}
+    $("rareL").textContent = "Rare poster · " + poster.v + " · +" + fmt(bonus) + " fans";
+    R.classList.add("on");
+    revealRarePoster(poster); if (!room("roar", ctx.currentTime + 0.05, 0.75, { max: 2.6 })) crowd(ctx.currentTime + 0.05, 2.4, 0.08); if (navigator.vibrate) try { navigator.vibrate([30, 60, 30, 60, 200]); } catch (e) {}
     later(() => R.classList.remove("on"), 2300); });
   return 2400; }
+function revealRarePoster(poster) {
+  const cv = document.createElement("canvas");
+  cv.width = 360; cv.height = 640;
+  cv.setAttribute("aria-label", poster.t + ", " + poster.v);
+  $("rareC").replaceChildren(cv);
+  PosterWall.paint(cv, poster, true);
+}
 $("rare").onclick = () => $("rare").classList.remove("on");
 
 // ---------- the wall: one poster for every set you play, gold ones are earned, rare ones are luck ----------
 function wall() { try { const saved = JSON.parse(SIH.ls("sih-wall") || "[]"); return Array.isArray(saved) ? saved.filter(poster => poster && typeof poster.t === "string") : []; } catch (e) { return []; } }
-let wallNew = 0;
-function wallAdd(o) { const L = wall(); L.push(Object.assign({ d: posterDate() }, o)); SIH.ls("sih-wall", JSON.stringify(L.slice(-80))); wallNew++; }
-let wallTok = 0, wallDone = -1;
-function wallFromSet() { if (wallDone === wallTok || mode !== "tour") return; wallDone = wallTok;
-  const n = res.length, home = res.filter(r => r !== "m").length, gold = home === n || res[n - 1] === "g", id = best ? best.id : curSet()[0], ph = P[id];
-  wallAdd({ t: ph ? ph.t : "Finale", v: TOUR[spot().vi].n, c: ph ? colOf(ph.g, ph.t).c : "#7b2cff", g: gold ? 1 : 0, h: home + "/" + n }); }
-function wallHtml(max = 8) { const L = wall().slice(-max).reverse(), out = [], fresh = wallNew; wallNew = 0;
-  for (let i = 0; i < L.length; i++) { const e = L[i];
-    const cls = (e.r ? "rp" : e.g ? "gold" : "") + (i < fresh ? " new" : ""), on = e.c ? contrastOn(e.c) : "#fff";
-    out.push('<i class="' + cls + '" style="--pb:' + (e.c || "#111") + ";--pc:" + on + ";--rot:" + (((i * 37) % 7) - 3) * 0.6 + 'deg">' + esc(e.r ? e.t : e.t) + "<small>" + esc(e.v) + "<br>" + esc(e.d) + (e.g && !e.r ? " ★" : "") + "</small></i>"); }
-  return out.join(""); }
+function wallAdd(data) {
+  const posters = wall();
+  const poster = { id: globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2), d: posterDate(), band: bandName(), ...data };
+  posters.push(poster);
+  SIH.ls("sih-wall", JSON.stringify(posters));
+  return poster;
+}
+function posterWord(ph) {
+  if (!ph || !Array.isArray(ph.w)) return "";
+  return ph.w.slice(-Math.max(1, ph.user || 1)).reduce((word, part, index, parts) =>
+    word + (index && !isPart(parts[index - 1], part) ? " " : "") + part, "");
+}
+let wallTok = 0, wallDone = -1, setPoster = null;
+function wallFromSet() {
+  if (mode !== "tour") return null;
+  if (wallDone === wallTok) return setPoster;
+  wallDone = wallTok;
+  if (res.length && res.every(r => r === "x")) return null;
+  const n = res.length, home = res.filter(r => r === "s" || r === "g").length;
+  const ph = P[best ? best.id : curSet()[0]];
+  return wallAdd({t: ph?.t || "Finale", w: posterWord(ph), v: venueOf().n,
+    c: ph ? colOf(ph.g, ph.t).c : "#7b2cff", h: home + "/" + n,
+    g: (n && home === n) || res[n - 1] === "g" ? 1 : 0});
+}
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 function contrastOn(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "#fff"; const v = parseInt(m[1], 16), r = v >> 16, g = (v >> 8) & 255, b = v & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "#141414" : "#f7f7f5"; }
 
@@ -1801,15 +1923,15 @@ function homeView() { const L = wall(), f = fansAll(), played = L.length || f ||
   const cov = played ? nightsCover() : 0, nn = nightsNow(); $("brandR").textContent = played ? (nn >= 2 ? nn + " nights in a row" : "Free · 2 min") : "Free · 2 min";
   if (!played) return; $("homeFans").textContent = fmt(f); const last = L[L.length - 1];
   $("homeSub").textContent = last ? "Last gig: " + last.v + " · " + last.d : f > 0 ? "Finish a set to earn your first gig poster." : "Land a line to win your first fans";
-  $("wallL").hidden = $("wall").hidden = !L.length;
-  if (L.length) { $("wallL").textContent = "Your wall · " + L.length + (L.length === 1 ? " poster" : " posters"); $("wall").innerHTML = wallHtml(8); }
+  PosterWall.home(L);
   const d = dailyState(); if (d.done) tmrwCard($("homeTmrw")); else $("homeTmrw").hidden = true;
   if (cov) { $("coverL").textContent = cov + " nights in a row"; $("coverP").textContent = "Your " + cov + " nights are safe. The band can cover for you once a week."; $("cover").hidden = false; SIH.track("nights", "cover-shown"); } }
 $("btnCoverGo").onclick = () => { $("cover").hidden = true; $("btnDaily").click(); };
 $("btnCoverX").onclick = () => { $("cover").hidden = true; };
 
+PosterWall.onOpen = () => { runId++; stopMic(); clearTimeout(payTimer); };
 landing();
 
 // test hook
-window.__sih = { mast: () => ({ step: roundStep, f: mastF, all: mastLoad() }), ear: { trend: earTrend, tip: earTip, today: earToday, day: dayNo, landing, warm: () => warm && warm.step, sum: () => { clearTimers(); res = ["s", "m", "g", "s", "s"]; best = null; setNo = Math.max(setNo, 1); summary(); } }, hearArena, openEnd, venue: setVenue, home: homeView, wallAdd, rare: rr => { const R = RARE.find(x => x.k === rr) || RARE[0]; $("rareT").textContent = R.t; $("rareS").textContent = R.s; $("rareC").innerHTML = "<span>Neon Mile</span><small>Rare poster<br>Garage · " + posterDate() + "</small>"; $("rare").classList.add("on"); }, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
+window.__sih = { mast: () => ({ step: roundStep, f: mastF, all: mastLoad() }), ear: { trend: earTrend, tip: earTip, today: earToday, day: dayNo, landing, warm: () => warm && warm.step, sum: () => { clearTimers(); res = ["s", "m", "g", "s", "s"]; best = null; setNo = Math.max(setNo, 1); summary(); } }, hearArena, openEnd, venue: setVenue, home: homeView, wallAdd, rare: rr => { const r = RARE.find(x => x.k === rr) || RARE[0]; $("rareT").textContent = r.t; $("rareS").textContent = r.s; $("rareL").textContent = "Rare poster · " + venueOf().n; $("rare").classList.add("on"); revealRarePoster({t:r.t, v:venueOf().n, w:posterWord(P[curId()]), d:posterDate(), r:1}); }, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();
