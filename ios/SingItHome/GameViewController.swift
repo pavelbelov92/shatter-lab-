@@ -40,6 +40,36 @@ final class GameViewController: UIViewController, WKUIDelegate, WKNavigationDele
         webView.load(URLRequest(url: GameResources.home))
     }
 
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        showLoadError(error)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        showLoadError(error)
+    }
+
+    private func showLoadError(_ error: Error) {
+        guard (error as NSError).code != NSURLErrorCancelled, presentedViewController == nil else { return }
+        let alert = UIAlertController(title: "The game couldn’t open", message: error.localizedDescription, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Try again", style: .default) { [weak self] _ in self?.resetGame() })
+        present(alert, animated: true)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard ProcessInfo.processInfo.arguments.contains("--verify-launch") else { return }
+        let probe = """
+            JSON.stringify({ game: !!window.__sih,
+                play: !!document.querySelector('#btnPlay')?.getBoundingClientRect().height,
+                secure: window.isSecureContext,
+                microphone: typeof navigator.mediaDevices?.getUserMedia === 'function' })
+            """
+        webView.evaluateJavaScript(probe) { value, _ in
+            guard let status = value as? String else { return }
+            let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            try? status.write(to: caches.appendingPathComponent("launch-check.json"), atomically: true, encoding: .utf8)
+        }
+    }
+
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         resetGame()
     }

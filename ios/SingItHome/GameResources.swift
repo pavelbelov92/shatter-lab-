@@ -6,7 +6,7 @@ import WebKit
 final class GameResources: NSObject, WKURLSchemeHandler {
     static let scheme = "singithome"
     static let home = URL(string: "singithome://localhost/index.html?nostats")!
-    private let root = Bundle.main.bundleURL.appendingPathComponent("Game", isDirectory: true)
+    private let root = Bundle.main.bundleURL.appendingPathComponent("Game", isDirectory: true).standardizedFileURL
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url, url.scheme == Self.scheme, url.host == "localhost" else {
