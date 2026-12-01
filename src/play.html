@@ -36,6 +36,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--chalk);outline-offs
 .pill:disabled{opacity:.35}
 .pill{flex-shrink:0}
 #s-land .pill.quiet{background:none;border:0!important;box-shadow:none;height:44px;margin-top:6px;font-family:var(--body);font-variation-settings:normal;font-stretch:100%;font-size:15px;font-weight:600;text-transform:none;letter-spacing:0;text-decoration:underline;text-underline-offset:4px;opacity:.9} /* a short phone scrolls; a button never gets squeezed under finger size */
+#s-land .daily-actions{flex-shrink:0}
+#s-land .daily-actions .link{min-height:44px;text-decoration:underline;text-underline-offset:4px}
 .pill.ink{background:var(--ink);color:#fff;box-shadow:none}
 .link{color:var(--dim);font-size:15px;padding:12px;width:100%;text-align:center;text-decoration:none;display:block}
 .field{background:var(--g);color:var(--ink)}.field .lead{color:rgba(20,20,20,.78)}.field .label{color:var(--ink)}
@@ -540,6 +542,8 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 @media (prefers-reduced-motion:reduce){.burst *,.play .fanpop.on,.rare::before,.rare.on .rt,.rare.on .rcard,.vdeco .laser,.vdeco .ph{animation:none!important}.play .fanpop.on{opacity:1}}
 /* home: your fans and your wall of posters (for anyone who has landed a line) */
 .home{flex:1;display:flex;flex-direction:column;padding:18px 0 10px}
+.home .home-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.home .home-head .link{width:auto;min-height:44px;padding:0 0 0 12px;font-size:13px;text-decoration:underline;text-underline-offset:4px}
 .home .fansn{font-family:var(--display);font-variation-settings:"wght" 1000,"wdth" 60,"opsz" 144;font-size:clamp(84px,30vw,128px);line-height:.82;letter-spacing:-.02em;margin-top:6px}
 .home .fsub{font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-top:8px;opacity:.85}
 .home .wlabel{margin-top:22px}
@@ -580,7 +584,10 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
       <p class="lead">A track plays, the singer stops before the last word, and you sing it. Land it and the band comes back with your voice.</p>
     </div>
     <div class="home" id="home" hidden>
-      <div class="label">Your fans</div>
+      <div class="home-head">
+        <div class="label">Your fans</div>
+        <button class="link" id="btnWarm" hidden>Warm up · 20 s</button>
+      </div>
       <div class="fansn" id="homeFans">0</div>
       <div class="fsub" id="homeSub"></div>
       <div class="label wlabel" id="wallL">Your wall</div>
@@ -588,7 +595,10 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
       <div class="tmrw" id="homeTmrw" hidden></div>
     </div>
     <button class="pill ink" id="btnPlay"><span id="playTxt">Play</span> <svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px"><path d="M7 4l13 8-13 8z"/></svg></button>
-    <button class="pill line" id="btnDaily">Today's Drop</button>
+    <div class="daily-actions">
+      <button class="pill line" id="btnDaily">Today's Drop</button>
+      <button class="link" id="btnPractice" hidden>Retry yesterday's line</button>
+    </div>
     <p class="earhome" id="earHome" hidden></p>
     <p class="fine">Sound on. The mic listens only on your turn. Nothing is recorded or uploaded. Humming counts.</p>
   </section>
@@ -656,6 +666,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="venue" id="sumVenue">Garage</div>
     <div class="biglights" id="biglights"></div>
     <h2 class="disp d1" id="sumH">4 of 5 home</h2>
+    <p class="lead" id="sumRetry" hidden></p>
     <p class="sumfans" id="sumFans" hidden></p>
     <p class="lead" id="sumP">You sang it with no singer to lean on.</p>
     <div class="ear" id="ear" hidden><div class="label">Your ear</div><p id="earLine"></p><p id="earTip"></p><p id="earMast" hidden></p></div>
