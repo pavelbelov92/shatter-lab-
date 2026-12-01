@@ -1,0 +1,23 @@
+# Works once the site is on its own domain (GitHub only reads robots.txt at the host root).
+User-agent: *
+Allow: /
+Disallow: /stats/
+Disallow: /glass/
+Disallow: /drop/
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+Sitemap: https://pavelbelov92.github.io/shatter-lab-/sitemap.xml

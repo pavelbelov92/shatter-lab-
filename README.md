@@ -32,3 +32,7 @@ Every event is a row in our own Supabase table `public.events` (project "sing-it
 ## Project handoff
 
 Start with [CLAUDE.md](CLAUDE.md) (current state, decisions, what's next). Older notes, decisions and design pages: [handoff/HANDOFF.md](handoff/HANDOFF.md) and `handoff/memory/`.
+
+## Search pages (SEO, Pile A)
+
+Five "product = answer" pages, each an honest text answer + a live finish-the-line test + the iPhone waitlist email: `/can-you-sing-in-tune/`, `/tone-deaf-test/`, `/how-to-sing-in-tune/`, `/ear-training-for-singers/`, `/singing-game/`. Built by `python3 tools/build_seo.py` (also writes `sitemap.xml`, `robots.txt`, `llms.txt`; checks title/description length). Shared engine `assets/seo/line.js` (YIN, any octave; no mic = "hold to sing" demo with no score), styles `assets/seo/page.css` (same system as the `/site/` home). Events `seo-*` in the same Supabase table (`seo-waitlist` carries the email). SEO plan and log: `seo/profile.md`, `seo/changelog.md`, GSC exports go to `seo/exports/`.
