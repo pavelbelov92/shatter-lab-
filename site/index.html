@@ -1,0 +1,616 @@
+<title>Sing It Home</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="A singing game for people who think they can't sing. The band stops, you sing the last word, the band comes back.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap">
+<style>
+/* Layout: the page is one line of the game. Hero = a live Drop (listen, silence, you sing, the band returns).
+   Then the story in the game's own grammar: one word per screen, venue = material, song = light, voice = thickness. */
+:root{
+  --paper:#ffffff;      /* silence: the screen before you sing */
+  --ink:#0e0e0e;        /* type */
+  --mute:#8b8b86;       /* labels, sung-before words */
+  --hair:#e6e6e2;       /* hairlines */
+  --night:#0b0b0c;      /* dark rooms */
+  --song:#2f2bff;       /* Neon Mile: the only bright color on the hero */
+  --fin:#5b1fd1;        /* finale violet: the last screen only */
+  --gold-a:#c89a00;--gold-b:#fff3a0;--gold-c:#ffd60a; /* earned only: a perfect note */
+  --flex:"Roboto Flex","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --serif:"Instrument Serif",Georgia,serif;
+  --v:0;                /* live voice level 0..1, set by script (mic, demo hum, or scroll) */
+  --ease-pop:cubic-bezier(.2,1.5,.35,1);
+  --ease-out:cubic-bezier(.2,.8,.2,1);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--flex);font-size:17px;line-height:1.5;font-variation-settings:"wdth" 100,"wght" 400;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.g{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--song);outline-offset:3px}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-variation-settings:normal}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- top bar ---------- */
+.top{position:absolute;left:0;right:0;top:0;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:18px}
+.brand{white-space:nowrap;font-size:15px;text-transform:uppercase;letter-spacing:.01em;font-variation-settings:"wdth" 30,"wght" 900;text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand i{width:9px;height:9px;border-radius:50%;background:currentColor;transform:scale(calc(.6 + var(--v)*.9));transition:transform .08s}
+.top nav{display:flex;gap:18px;align-items:center}
+.top nav a{text-decoration:none;padding:8px 0;border-bottom:1px solid transparent;transition:border-color .2s}
+.top nav a:hover{border-color:currentColor}
+.drop[data-s="hit"] ~ .top,.drop[data-s="gold"] ~ .top{color:#fff}
+
+/* ---------- HERO: the Drop ---------- */
+.drop{position:relative;isolation:isolate;overflow:hidden;min-height:max(620px,calc(100svh - 56px));display:grid;grid-template-rows:auto auto 1fr auto;padding-block:84px 28px;transition:background-color .5s,color .4s}
+.flood{position:absolute;inset:0;z-index:-1;background:var(--song);clip-path:circle(0% at 50% 100%);transition:clip-path .62s var(--ease-out)}
+.drop[data-s="hit"] .flood,.drop[data-s="gold"] .flood{clip-path:circle(150% at 50% 100%)}
+.drop[data-s="close"] .flood{clip-path:circle(22% at 50% 100%);opacity:.18}
+.drop[data-s="hit"],.drop[data-s="gold"]{color:#fff}
+.meta{display:flex;justify-content:space-between;gap:12px;color:var(--mute);transition:color .4s}
+.drop[data-s="hit"] .meta,.drop[data-s="gold"] .meta{color:rgba(255,255,255,.75)}
+.meta b{font-weight:500;color:var(--ink);transition:color .4s}
+.drop[data-s="hit"] .meta b,.drop[data-s="gold"] .meta b{color:#fff}
+.lyric{margin:22px 0 0;font-size:clamp(26px,4.6vw,58px);line-height:1;letter-spacing:-.01em;font-variation-settings:"wdth" 62,"wght" 330;text-transform:uppercase;display:flex;flex-wrap:wrap;gap:.06em .26em;align-items:baseline}
+.lyric span{color:var(--hair);transition:color .18s,font-variation-settings .25s}
+.drop[data-s="idle"] .lyric span,.drop[data-s="denied"] .lyric span{color:var(--ink)}
+.lyric span.on{color:var(--ink);font-variation-settings:"wdth" 62,"wght" 620}
+.drop[data-s="hit"] .lyric span,.drop[data-s="gold"] .lyric span{color:#fff}
+.lyric .slot{display:inline-block;min-width:2.4em;border-bottom:.07em solid currentColor;color:var(--ink)!important;height:.8em;transition:min-width .3s}
+.drop[data-s="hit"] .lyric .slot,.drop[data-s="gold"] .lyric .slot{color:#fff!important}
+.lyric .slot.filled{border-color:transparent;min-width:0;height:auto;font-variation-settings:"wdth" 62,"wght" 950}
+
+.stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;padding-top:clamp(40px,6vw,96px)}
+.word{font-size:var(--wsz,30vw);line-height:.78;text-transform:uppercase;white-space:nowrap;letter-spacing:-.01em;font-variation-settings:"wdth" var(--wd,25),"wght" var(--wt,100);will-change:font-variation-settings,transform;transform-origin:50% 80%;user-select:none;padding-bottom:.04em}
+.drop[data-s="idle"] .word,.drop[data-s="denied"] .word{animation:breathe 4.2s ease-in-out infinite}
+@keyframes breathe{0%,100%{font-variation-settings:"wdth" 25,"wght" 100}50%{font-variation-settings:"wdth" 34,"wght" 220}}
+.drop[data-s="listen"] .word,.drop[data-s="load"] .word{color:var(--hair)}
+.drop[data-s="turn"] .word{color:var(--ink)}
+.drop[data-s="hit"] .word{color:#fff;animation:slam .62s var(--ease-pop) both}
+.drop[data-s="gold"] .word{animation:slam .62s var(--ease-pop) both;background:linear-gradient(100deg,var(--gold-a),var(--gold-b) 45%,var(--gold-c) 60%,var(--gold-a));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:slam .62s var(--ease-pop) both,shine 2.4s .6s ease-in-out infinite}
+@keyframes slam{0%{transform:scale(.55)}60%{transform:scale(1.06)}100%{transform:none}}
+@keyframes shine{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+.drop[data-s="miss"] .word{transform:translateY(calc(var(--lean,1)*-.06em)) rotate(calc(var(--lean,1)*-3deg));transition:transform .5s var(--ease-pop)}
+.drop[data-s="close"] .word{color:var(--ink);--wd:70;--wt:560;transition:font-variation-settings .5s var(--ease-pop)}
+.drop[data-s="hit"] .word,.drop[data-s="gold"] .word{--wd:151;--wt:1000}
+.drop[data-s="miss"] .word{--wd:30;--wt:240;color:var(--ink)}
+.go:disabled{cursor:progress;opacity:.55}
+.drop[data-s="turn"] .go:not(:disabled) .mic::after{animation-duration:.9s}
+
+.singnow{position:absolute;left:50%;top:0;translate:-50% 0;z-index:2;font-size:clamp(34px,6vw,88px);line-height:.85;text-transform:uppercase;color:var(--song);font-variation-settings:"wdth" 151,"wght" 1000;white-space:nowrap;opacity:0;pointer-events:none;transform:scale(1.25);transition:opacity .12s,transform .3s var(--ease-pop)}
+.drop[data-s="turn"] .singnow{opacity:1;transform:scale(1);animation:sn .5s .9s var(--ease-out) forwards}
+@keyframes sn{to{opacity:0;transform:scale(.9)}}
+
+.hud{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:end;min-height:132px}
+.claim{margin:0;font-size:clamp(28px,3.6vw,48px);line-height:.98;font-weight:400;font-variation-settings:"wdth" 70,"wght" 760;text-transform:uppercase;text-wrap:balance;max-width:16ch}
+.claim em{font-style:normal;font-variation-settings:"wdth" 70,"wght" 240}
+.sub{margin:10px 0 0;color:var(--mute);max-width:44ch;font-size:16px;transition:color .4s}
+.drop[data-s="hit"] .sub,.drop[data-s="gold"] .sub{color:rgba(255,255,255,.82)}
+.acts{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.go{position:relative;display:inline-flex;align-items:center;gap:16px;border:0;cursor:pointer;background:var(--ink);color:#fff;padding:0 28px 0 22px;height:72px;border-radius:999px;font-size:22px;text-transform:uppercase;font-variation-settings:"wdth" 80,"wght" 800;transition:transform .18s var(--ease-pop),font-variation-settings .25s,background-color .3s,color .3s;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.go:hover{font-variation-settings:"wdth" 100,"wght" 950}
+.go:active{transform:scale(.96)}
+.go .mic{position:relative;width:28px;height:28px;border-radius:50%;background:var(--song);flex:none;display:grid;place-items:center}
+.go .mic::before{content:"";width:8px;height:12px;border-radius:5px;background:#fff}
+.go .mic::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--song);animation:ping 1.8s var(--ease-out) infinite}
+@keyframes ping{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.drop[data-s="hit"] .go,.drop[data-s="gold"] .go{background:#fff;color:var(--ink)}
+.go[hidden]{display:none}
+.fine{margin:0;color:var(--mute);text-align:right;transition:color .4s}
+.drop[data-s="hit"] .fine,.drop[data-s="gold"] .fine{color:rgba(255,255,255,.75)}
+.link{background:none;border:0;padding:6px 0;cursor:pointer;border-bottom:1px solid currentColor}
+.timeline{position:absolute;left:0;right:0;top:0;height:3px;z-index:5}
+.timeline i{display:block;height:100%;width:100%;background:var(--ink);transform-origin:0 50%;transform:scaleX(var(--p,0))}
+.drop[data-s="turn"] .timeline i{background:var(--song)}
+@media (max-width:760px){
+  .drop{padding-block:72px 20px}
+  .hud{grid-template-columns:1fr;gap:16px}
+  .acts{align-items:stretch}
+  .go{justify-content:center;height:68px}
+  .fine{text-align:center}
+  .meta .hide-s{display:none}
+}
+@media (max-width:600px){.top nav .hide-s{display:none}.voices .vw{left:4%!important}.voices .vw small{left:auto;right:-4px;bottom:auto;top:calc(100% + 4px)}}
+
+/* ---------- section scaffolding ---------- */
+.sec{padding-block:clamp(88px,12vw,168px)}
+.kick{display:flex;gap:14px;align-items:baseline;color:var(--mute);margin-bottom:28px}
+.kick b{font-weight:500;color:inherit}
+.h2{margin:0;font-size:clamp(44px,8.4vw,128px);line-height:.86;letter-spacing:-.015em;text-transform:uppercase;font-weight:400;font-variation-settings:"wdth" 40,"wght" calc(560 + var(--v)*440);text-wrap:balance;transition:font-variation-settings .12s}
+.h2 .thin{font-variation-settings:"wdth" 40,"wght" 120}
+.lede{font-size:clamp(18px,1.6vw,22px);line-height:1.45;max-width:40ch;margin:26px 0 0;color:#3a3a37;text-wrap:pretty}
+
+/* ---------- how a line plays: three real steps ---------- */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:clamp(48px,6vw,84px);border-top:1px solid var(--ink)}
+.step{padding:22px 22px 0 0;display:flex;flex-direction:column;gap:14px;min-width:0}
+.step+.step{padding-left:22px;border-left:1px solid var(--hair)}
+.step .n{color:var(--mute)}
+.step h3{margin:0;font-size:clamp(26px,2.6vw,36px);line-height:1;text-transform:uppercase;font-weight:400;font-variation-settings:"wdth" 60,"wght" 800}
+.step p{margin:0;color:#4a4a46;max-width:32ch}
+.mini{position:relative;height:150px;border-radius:2px;overflow:hidden;background:#f3f3f1;display:flex;align-items:flex-end;padding:16px;margin-top:6px}
+.mini .ml{font-size:30px;line-height:.9;text-transform:uppercase;font-variation-settings:"wdth" 50,"wght" 300;display:flex;flex-wrap:wrap;gap:0 .22em}
+.mini .ml span{color:#cfcfca}
+.m1.go-anim .ml span{animation:kar 4.2s infinite}
+.m1 .ml span:nth-child(2){animation-delay:.25s!important}.m1 .ml span:nth-child(3){animation-delay:.5s!important}.m1 .ml span:nth-child(4){animation-delay:.75s!important}.m1 .ml span:nth-child(5){animation-delay:1s!important}
+@keyframes kar{0%,6%{color:#cfcfca}10%,80%{color:var(--ink)}90%,100%{color:#cfcfca}}
+.m2{background:#fff;border:1px solid var(--hair)}
+.m2 .flat{position:absolute;left:16px;right:16px;top:50%;height:2px;background:var(--ink);transform-origin:0 50%}
+.m2.go-anim .flat{animation:flat 4.2s infinite}
+@keyframes flat{0%{transform:scaleX(0)}40%,100%{transform:scaleX(1)}}
+.m2 .ear{position:absolute;right:16px;top:16px;color:var(--song)}
+.m2.go-anim .ear{animation:blink 1.05s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.m3{background:#f3f3f1}
+.m3 .fl{position:absolute;inset:0;background:var(--song);clip-path:circle(0 at 50% 100%)}
+.m3.go-anim .fl{animation:fl 4.2s var(--ease-out) infinite}
+@keyframes fl{0%,20%{clip-path:circle(0 at 50% 100%)}38%,88%{clip-path:circle(140% at 50% 100%)}100%{clip-path:circle(140% at 50% 100%);opacity:0}}
+.m3 .big{position:relative;font-size:84px;line-height:.78;text-transform:uppercase;font-variation-settings:"wdth" 25,"wght" 100;color:var(--ink)}
+.m3.go-anim .big{animation:fat 4.2s var(--ease-pop) infinite}
+@keyframes fat{0%,20%{font-variation-settings:"wdth" 25,"wght" 100;color:var(--ink)}34%,88%{font-variation-settings:"wdth" 151,"wght" 1000;color:#fff}100%{font-variation-settings:"wdth" 25,"wght" 100;color:var(--ink)}}
+@media (max-width:860px){.steps{grid-template-columns:1fr}.step+.step{padding-left:0;border-left:0;border-top:1px solid var(--hair);margin-top:28px}}
+
+/* ---------- any octave ---------- */
+.dark{background:var(--night);color:#f4f4f1}
+.dark .kick{color:#8f8f8a}
+.dark .lede{color:#c9c9c3}
+.oct{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,6vw,96px);align-items:center}
+.voices{position:relative;height:clamp(340px,40vw,520px);border-left:1px solid #2a2a2a}
+.voices .lane{position:absolute;left:0;right:0;height:1px;background:#2a2a2a}
+.voices .lane span{position:absolute;left:12px;top:-22px;color:#7c7c77}
+.voices .vw{position:absolute;left:24%;font-size:clamp(64px,8vw,116px);line-height:.8;text-transform:uppercase;color:#3b3b3b;font-variation-settings:"wdth" 40,"wght" 200;transition:color .35s,font-variation-settings .5s var(--ease-pop),text-shadow .4s}
+.voices .vw.lit{color:#fff;font-variation-settings:"wdth" 110,"wght" 950;text-shadow:0 0 .35em color-mix(in srgb,var(--song) 70%,transparent)}
+.voices .vw small{position:absolute;left:calc(100% + 14px);bottom:.2em;font-size:12px;color:#8f8f8a;white-space:nowrap}
+.voices .vw.lit small{color:#c9c9c3}
+.facts{list-style:none;margin:40px 0 0;padding:0;display:grid;gap:0;border-top:1px solid #2a2a2a}
+.facts li{display:flex;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid #2a2a2a;font-size:18px}
+.facts li .mono{color:#8f8f8a}
+@media (max-width:860px){.oct{grid-template-columns:1fr}.voices{order:2}}
+
+/* ---------- the tour ---------- */
+.tour{background:var(--night);color:#f4f4f1;padding-block:clamp(72px,9vw,128px) clamp(88px,10vw,140px)}
+.tour .kick{color:#8f8f8a}
+.tour-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.arrows{display:flex;gap:8px}
+.arrows button{width:56px;height:56px;border-radius:50%;border:1px solid #3a3a3a;background:transparent;color:#fff;cursor:pointer;font-size:20px;transition:background-color .2s,color .2s,transform .18s var(--ease-pop)}
+.arrows button:hover{background:#fff;color:#000}
+.arrows button:active{transform:scale(.92)}
+.rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:44px;padding-bottom:18px;scrollbar-width:none;padding-left:max(16px,calc((100vw - 1240px)/2));padding-right:max(16px,calc((100vw - 1240px)/2));scroll-padding-left:max(16px,calc((100vw - 1240px)/2))}
+.rail::-webkit-scrollbar{display:none}
+.room{flex:0 0 min(78vw,440px);scroll-snap-align:start;display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{position:relative;aspect-ratio:4/5;max-width:100%;border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center;isolation:isolate;container-type:inline-size;cursor:default}
+.card .wd{position:relative;z-index:2;font-size:30cqw;line-height:.8;text-transform:uppercase;transition:font-variation-settings .45s var(--ease-pop),transform .45s var(--ease-pop)}
+.card .tag{position:absolute;left:5cqw;top:5cqw;z-index:3;font:500 3.2cqw var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.card .vn{position:absolute;left:5cqw;bottom:4cqw;z-index:3;font-size:13cqw;line-height:.85;text-transform:uppercase;font-variation-settings:"wdth" 30,"wght" 900}
+.room .cap{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.room .cap p{margin:0;color:#c9c9c3;max-width:30ch}
+.room .cap .mono{color:#8f8f8a;white-space:nowrap}
+/* Garage: photocopy, halftone, gaffer tape; the song color is paint */
+.c-garage{background:#ecebe6;color:#141414}
+.c-garage::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(0,0,0,.2) 1px,transparent 1.4px) 0 0/5px 5px;z-index:1;mix-blend-mode:multiply}
+.c-garage .wd{background:var(--c);color:#fff;padding:2cqw 4cqw 3cqw;transform:rotate(-4deg);font-variation-settings:"wdth" 40,"wght" 950}
+.c-garage .tape{position:absolute;z-index:3;width:30cqw;height:8cqw;background:rgba(240,232,200,.78);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.c-garage:hover .wd{transform:rotate(-1deg) scale(1.05)}
+/* Bar: neon tube over dark wine */
+.c-bar{background:radial-gradient(120% 70% at 50% 42%,#2a0d18,#0b0407 72%);color:#fff}
+.c-bar .wd{font-variation-settings:"wdth" 30,"wght" 380;text-shadow:0 0 1.2cqw var(--c),0 0 4cqw var(--c),0 0 10cqw var(--c);animation:neon 5s steps(1) infinite}
+@keyframes neon{0%,7%,9%,100%{opacity:1}8%{opacity:.35}}
+.c-bar:hover .wd{font-variation-settings:"wdth" 40,"wght" 700}
+/* Club: strobe, RGB split, scanlines */
+.c-club{background:#050505;color:#fff}
+.c-club::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px);z-index:1}
+.c-club .wd{font-variation-settings:"wdth" 40,"wght" 950;color:#050505;-webkit-text-stroke:.4cqw #fff;text-shadow:-2cqw 0 0 var(--c),2cqw 0 0 #fff}
+.c-club:hover .wd{text-shadow:-3.4cqw 0 0 var(--c),3.4cqw 0 0 #fff;transform:skewX(-6deg)}
+/* Theater: velvet, one spotlight, the only serif in the system */
+.c-theater{background:repeating-linear-gradient(90deg,#5a0612 0 3.2cqw,#3c030b 3.2cqw 6.4cqw);color:#fff3e2}
+.c-theater::before{content:"";position:absolute;inset:0;background:radial-gradient(44% 34% at 50% 50%,var(--c),transparent 72%);opacity:.8;z-index:1}
+.c-theater .wd{font-family:var(--serif);font-style:italic;text-transform:none;font-size:34cqw}
+.c-theater:hover .wd{transform:scale(1.07)}
+/* Arena: LED wall, finale violet */
+.c-arena{background:radial-gradient(80% 55% at 50% 40%,var(--c),#2a0a6e 70%,#07021a);color:#fff}
+.c-arena::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,#07021a 60%) 0 0/1.4cqw 1.4cqw;z-index:1}
+.c-arena .wd{font-variation-settings:"wdth" 60,"wght" 1000}
+.c-arena:hover .wd{font-variation-settings:"wdth" 151,"wght" 1000}
+.room .lock{color:#8f8f8a}
+
+/* ---------- the poster ---------- */
+.post{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(32px,6vw,96px);align-items:center}
+.poster{position:relative;aspect-ratio:3/4;max-width:min(100%,520px);width:100%;background:#ecebe6;color:#141414;container-type:inline-size;overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.35);transform:rotate(-1.6deg);transition:transform .5s var(--ease-pop)}
+.poster:hover{transform:rotate(0) scale(1.01)}
+.poster::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(0,0,0,.14) 1px,transparent 1.4px) 0 0/5px 5px;mix-blend-mode:multiply;pointer-events:none}
+.poster .band{position:absolute;left:6cqw;top:6cqw;font:500 3.4cqw var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.poster .date{position:absolute;right:6cqw;top:6cqw;font:500 3.4cqw var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.poster .live{position:absolute;left:6cqw;top:12.5cqw;font-size:7cqw;text-transform:uppercase;font-variation-settings:"wdth" 60,"wght" 300}
+.poster .ven{position:absolute;left:4cqw;top:21.5cqw;font-size:29cqw;line-height:.82;text-transform:uppercase;font-variation-settings:"wdth" 30,"wght" 1000}
+.poster .strokes{position:absolute;left:6cqw;right:6cqw;top:58cqw;height:62cqw;display:flex;flex-direction:column;gap:3.4cqw}
+.poster .row{position:relative;height:9cqw}
+.poster svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.poster .row svg{clip-path:inset(0 100% 0 0);transition:clip-path 1.1s var(--ease-out)}
+.poster.drawn .row svg{clip-path:inset(0 0 0 0)}
+.poster .row span{position:absolute;right:0;top:calc(100% + .4cqw);font:500 2.6cqw var(--mono);letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.poster .row.you span{opacity:1;color:var(--song)}
+.poster .pfoot{position:absolute;left:6cqw;right:6cqw;bottom:5cqw;display:flex;justify-content:space-between;font:500 3cqw var(--mono);letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:860px){.post{grid-template-columns:1fr}.poster{margin:0 auto}}
+
+/* ---------- promises ---------- */
+.prom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ink);margin-top:clamp(40px,5vw,72px)}
+.prom div{padding:24px 24px 0 0;min-width:0}
+.prom div+div{padding-left:24px;border-left:1px solid var(--hair)}
+.prom h3{margin:0 0 10px;font-size:clamp(24px,2.4vw,34px);line-height:1;text-transform:uppercase;font-weight:400;font-variation-settings:"wdth" 60,"wght" 800}
+.prom p{margin:0;color:#4a4a46;max-width:34ch}
+@media (max-width:860px){.prom{grid-template-columns:1fr}.prom div+div{padding-left:0;border-left:0;border-top:1px solid var(--hair);margin-top:24px}}
+
+/* ---------- finale ---------- */
+.fin{background:var(--fin);color:#fff;overflow:hidden;padding-block:clamp(72px,9vw,120px) 28px}
+.fin .kick{color:rgba(255,255,255,.7)}
+.home{display:block;font-size:var(--hsz,22vw);line-height:.76;text-transform:uppercase;letter-spacing:-.02em;font-variation-settings:"wdth" calc(25 + var(--h,0)*126),"wght" calc(100 + var(--h,0)*900);transition:font-variation-settings .6s var(--ease-pop);margin:10px 0 0 -.04em;white-space:nowrap;cursor:default}
+.fin-row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-top:clamp(28px,4vw,48px)}
+.fin-row p{margin:0;max-width:36ch;font-size:clamp(18px,1.6vw,22px);color:rgba(255,255,255,.86)}
+.cta{display:inline-flex;align-items:center;gap:14px;height:72px;padding:0 30px;border-radius:999px;background:#fff;color:var(--fin);text-decoration:none;font-size:22px;text-transform:uppercase;font-variation-settings:"wdth" 80,"wght" 800;transition:transform .18s var(--ease-pop),font-variation-settings .25s}
+.cta:hover{font-variation-settings:"wdth" 100,"wght" 950}
+.cta:active{transform:scale(.96)}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:clamp(56px,8vw,104px);padding-top:18px;border-top:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.7)}
+
+/* reveal: content is visible at rest; this only adds a lift when JS is on */
+.js .rv{transition:transform .9s var(--ease-out),opacity .9s var(--ease-out)}
+.js .rv.pre{transform:translateY(28px);opacity:.001}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .js .rv.pre{transform:none;opacity:1}
+}
+</style>
+
+<main>
+<section class="drop g" id="drop" data-s="idle" aria-label="Try it: finish the line">
+  <div class="flood" aria-hidden="true"></div>
+  <div class="timeline" aria-hidden="true"><i id="tl"></i></div>
+  <div class="in" style="width:100%"><div class="meta mono"><span><b>Neon Mile</b> · Pop</span><span class="hide-s">Live at the Garage · Line 1 of 5</span></div></div>
+  <div class="in" style="width:100%"><p class="lyric" id="lyric" aria-label="Drive me down the neon, blank"><span>Drive</span><span>me</span><span>down</span><span>the</span><span>neon</span><span class="slot" id="slot"></span></p></div>
+  <div class="stage" aria-hidden="true"><div class="word" id="word">mile</div><div class="singnow">Sing now</div></div>
+  <div class="in" style="width:100%"><div class="hud">
+    <div aria-live="polite">
+      <h1 class="claim" id="claim">You can sing. <em>One word proves it.</em></h1>
+      <p class="sub" id="sub">The singer stops before the last word. You sing it. If you're on the note, the band comes back for you.</p>
+    </div>
+    <div class="acts">
+      <button class="go" id="go" type="button"><span class="mic" aria-hidden="true"></span><span id="golabel">Finish the line</span></button>
+      <button class="link mono" id="alt" type="button" hidden>See the tour</button>
+      <p class="fine mono" id="fine">15 seconds · uses your mic · voice stays on this device</p>
+    </div>
+  </div></div>
+</section>
+<header class="top g"><div class="in" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px">
+  <a class="brand" href="#drop"><i aria-hidden="true"></i>Sing It Home</a>
+  <nav class="mono"><a href="#how" class="hide-s">How it works</a><a href="#tour">The tour</a><a href="#play">Play</a></nav>
+</div></header>
+
+<section class="sec g" id="how"><div class="in">
+  <div class="kick mono"><b>How a line plays</b><span>no notes on screen, ever</span></div>
+  <h2 class="h2 rv">One word.<br><span class="thin">That's the</span> whole game.</h2>
+  <div class="steps">
+    <div class="step rv"><span class="n mono">Step 1 · about 4 seconds</span>
+      <div class="mini m1"><div class="ml"><span>Drive</span><span>me</span><span>down</span><span>the</span><span>neon</span></div></div>
+      <h3>Listen</h3><p>A short hook plays with a real band and a singer. You just listen.</p></div>
+    <div class="step rv"><span class="n mono">Step 2 · one beat</span>
+      <div class="mini m2"><div class="flat"></div><span class="ear mono">Your turn</span></div>
+      <h3>The band drops out</h3><p>Right before the last word, everything goes quiet. The word is on screen. The note is in your ear.</p></div>
+    <div class="step rv"><span class="n mono">Step 3 · as long as you like</span>
+      <div class="mini m3"><div class="fl"></div><div class="big">mile</div></div>
+      <h3>Sing it home</h3><p>Hit the note and the band explodes back in, with your voice in the track. Miss it, and you get a hint and another go.</p></div>
+  </div>
+</div></section>
+
+<section class="sec g dark" id="octave"><div class="in oct">
+  <div>
+    <div class="kick mono"><b>What we listen for</b><span>only the note</span></div>
+    <h2 class="h2 rv">Low voice. High voice. <span class="thin">Both count.</span></h2>
+    <p class="lede">Sing it where it feels comfortable. We check the note, in any octave, and nothing else. Your timing is never judged. Neither is your tone.</p>
+    <ul class="facts">
+      <li><span>Notes or sheet music</span><span class="mono">never on screen</span></li>
+      <li><span>Timing</span><span class="mono">never judged</span></li>
+      <li><span>Where your voice goes</span><span class="mono">stays on your phone</span></li>
+    </ul>
+  </div>
+  <div class="voices" id="voices" aria-hidden="true">
+    <div class="lane" style="top:18%"><span class="mono">high</span></div>
+    <div class="lane" style="top:52%"><span class="mono">middle</span></div>
+    <div class="lane" style="top:86%"><span class="mono">low</span></div>
+    <div class="vw" style="top:calc(18% - .76em)">mile<small class="mono">a teen's voice</small></div>
+    <div class="vw" style="top:calc(52% - .76em);left:34%">mile<small class="mono">your voice</small></div>
+    <div class="vw" style="top:calc(86% - .76em);left:14%">mile<small class="mono">a deep voice</small></div>
+  </div>
+</div></section>
+
+<section class="tour" id="tour" aria-label="The tour">
+  <div class="g"><div class="in tour-head">
+    <div><div class="kick mono"><b>The tour</b><span>five rooms, one band</span></div>
+    <h2 class="h2 rv">Garage <span class="thin">to</span> Arena.</h2></div>
+    <div class="arrows"><button type="button" id="prev" aria-label="Previous room">←</button><button type="button" id="next" aria-label="Next room">→</button></div>
+  </div></div>
+  <div class="rail" id="rail" tabindex="0" aria-label="Venues, scroll sideways">
+    <article class="room"><div class="card c-garage" style="--c:#2f2bff"><span class="tag">Photocopy · tape</span><i class="tape" style="left:-4cqw;top:14cqw;transform:rotate(-28deg)"></i><i class="tape" style="right:-6cqw;bottom:24cqw;transform:rotate(32deg)"></i><span class="wd">mile</span><span class="vn">Garage</span></div>
+      <div class="cap"><p>Where every band starts. Two sets and your first call and answer.</p><span class="mono">Free forever</span></div></article>
+    <article class="room"><div class="card c-bar" style="--c:#ff7ac0"><span class="tag">Neon · low ceiling</span><span class="wd">grow</span><span class="vn">Bar</span></div>
+      <div class="cap"><p>A sticky floor, a neon sign, a crowd that starts to sing along.</p><span class="mono lock">Tour pass</span></div></article>
+    <article class="room"><div class="card c-club" style="--c:#c8f542"><span class="tag">Strobe · bass</span><span class="wd">light</span><span class="vn">Club</span></div>
+      <div class="cap"><p>Strobes and bass. The drops come faster.</p><span class="mono lock">Tour pass</span></div></article>
+    <article class="room"><div class="card c-theater" style="--c:#ffb020"><span class="tag">Velvet · one spotlight</span><span class="wd">ride</span><span class="vn">Theater</span></div>
+      <div class="cap"><p>Velvet seats and one spotlight. Long notes, held to the end.</p><span class="mono lock">Tour pass</span></div></article>
+    <article class="room"><div class="card c-arena" style="--c:#5b1fd1"><span class="tag">LED wall · 20,000 phones</span><span class="wd">home</span><span class="vn">Arena</span></div>
+      <div class="cap"><p>Four drops in one chorus. The whole stadium waits for you.</p><span class="mono lock">Tour pass</span></div></article>
+  </div>
+</section>
+
+<section class="sec g" id="poster-sec"><div class="in post">
+  <div class="poster" id="poster" aria-label="Example gig poster">
+    <span class="band">You &amp; the Late Bloomers</span><span class="date" id="pdate">Dec 1</span>
+    <span class="live">Live at the</span><span class="ven">Garage</span>
+    <div class="strokes" id="strokes"></div>
+    <div class="pfoot"><span>Sing It Home</span><span>Set 1 · 5 lines</span></div>
+  </div>
+  <div>
+    <div class="kick mono"><b>After every set</b><span>a poster, not a score</span></div>
+    <h2 class="h2 rv">Every night ends <span class="thin">on a</span> poster.</h2>
+    <p class="lede" id="plede">Five lines, five strokes. Each stroke has the shape of your voice on that word: where you sang out, it's thick. Pin it to your wall, or send it to the friend who also says they can't sing.</p>
+  </div>
+</div></section>
+
+<section class="sec g" id="promise" style="padding-top:0"><div class="in">
+  <div class="kick mono"><b>Our side of the deal</b></div>
+  <h2 class="h2 rv">Made for people <span class="thin">who say</span> they can't.</h2>
+  <div class="prom">
+    <div class="rv"><h3>Free forever</h3><p>The whole Garage, the Daily Drop, and challenges with friends. No card needed.</p></div>
+    <div class="rv"><h3>Private</h3><p>Your voice is checked on your phone. Nothing you sing is uploaded or stored on a server.</p></div>
+    <div class="rv"><h3>No guilt</h3><p>No hearts, no coins, no streak that punishes you for having a life. Miss a line and the band covers for you.</p></div>
+  </div>
+</div></section>
+
+<section class="fin g" id="play"><div class="in">
+  <div class="kick mono"><b>The finale</b><span>coming to iPhone</span></div>
+  <span class="home" id="home" aria-label="Home">home</span>
+  <div class="fin-row">
+    <p>Sing It Home is coming to iPhone. The Garage is open now, right in your browser.</p>
+    <a class="cta" href="https://pavelbelov92.github.io/shatter-lab-/" target="_blank" rel="noopener">Play the Garage <span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="foot mono"><span>© 2026 Sing It Home</span><span>Your voice stays on your device</span><span>For ages 13 and up</span></div>
+</div></section>
+</main>
+
+<script>
+(function(){
+"use strict";
+document.documentElement.classList.add("js");
+const $=id=>document.getElementById(id);
+const root=document.documentElement.style;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const BASE=location.pathname.includes("/site")?"../":"";
+
+/* ---------- the hook: real timings from audio/hooks/hooks.json (Neon Mile) ---------- */
+const HOOK={vocal:BASE+"audio/hooks/01-neon-mile-vocal.mp3",backing:BASE+"audio/hooks/01-neon-mile-backing.mp3",crowd:BASE+"audio/crowd/s.mp3",
+  cut:3.2,dur:5.33,targetMidi:60,words:[1.20,1.42,1.58,1.88,2.05],cheer:[[1.773,3.0],[4.953,3.0],[0.18,1.413]]};
+const TOL={hit:250,gold:30,close:420}; // first line of a life: generous, as in the game
+
+const drop=$("drop"),word=$("word"),go=$("go"),golabel=$("golabel"),alt=$("alt"),claim=$("claim"),sub=$("sub"),fine=$("fine"),slot=$("slot"),tl=$("tl");
+const lyricW=[...document.querySelectorAll("#lyric span:not(.slot)")];
+
+/* fit the fat word to the stage width */
+function fit(){
+  const probe=document.createElement("span");
+  probe.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;text-transform:uppercase;font-variation-settings:'wdth' 151,'wght' 1000;font-family:"+getComputedStyle(word).fontFamily;
+  probe.textContent=word.textContent;document.body.appendChild(probe);
+  const w=probe.getBoundingClientRect().width;probe.remove();
+  const avail=Math.min(drop.clientWidth-32,1240),hAvail=drop.clientHeight*.42;
+  const sz=Math.min(avail*0.96/w*100,hAvail/0.78);
+  word.style.setProperty("--wsz",Math.max(80,sz)+"px");
+}
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(fit);
+function fitHome(){const h=document.getElementById("home");if(!h)return;const pr=document.createElement("span");pr.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;text-transform:uppercase;letter-spacing:-.02em;font-variation-settings:'wdth' 151,'wght' 1000;font-family:"+getComputedStyle(h).fontFamily;pr.textContent="home";document.body.appendChild(pr);const w=pr.getBoundingClientRect().width;pr.remove();h.style.setProperty("--hsz",(h.parentNode.clientWidth*.98/w*100)+"px");}
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(fitHome);
+addEventListener("resize",()=>{fit();fitHome();});
+
+/* ---------- state ---------- */
+let S="idle",ctx=null,bufs=null,mic=null,an=null,timeBuf=null,demo=false,tries=0,src=[],raf=0,voiceTrace=[],lastJudge=null;
+function set(s){S=s;drop.dataset.s=s;}
+function text(c,s,l,f){claim.innerHTML=c;sub.textContent=s;if(l!=null)golabel.textContent=l;if(f!=null)fine.textContent=f;}
+
+async function ensureAudio(){
+  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();}
+  if(ctx.state==="suspended")await ctx.resume();
+  if(!bufs){
+    const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>new Promise((ok,no)=>ctx.decodeAudioData(b,ok,no))).catch(()=>null);
+    const [v,b,c]=await Promise.all([get(HOOK.vocal),get(HOOK.backing),get(HOOK.crowd)]);
+    bufs={v,b,c};
+  }
+}
+async function ensureMic(){
+  if(mic||demo)return;
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
+    const s=ctx.createMediaStreamSource(st);an=ctx.createAnalyser();an.fftSize=2048;s.connect(an);timeBuf=new Float32Array(an.fftSize);mic=st;
+  }catch(e){demo=true;}
+}
+
+function play(buf,at,from,len,gain){
+  if(!buf)return null;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=gain;s.connect(g).connect(ctx.destination);
+  s.start(at,from,len);src.push(s);return {s,g};
+}
+function stopAll(){src.forEach(x=>{try{x.stop()}catch(e){}});src=[];}
+
+/* breath + tick: the hand-off, so the silence feels like a cue, not a bug */
+function breath(t){
+  const n=ctx.createBufferSource(),b=ctx.createBuffer(1,ctx.sampleRate*.35,ctx.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length)**2;
+  const f=ctx.createBiquadFilter();f.type="bandpass";f.frequency.value=1800;f.Q.value=.7;const g=ctx.createGain();g.gain.value=.12;
+  n.buffer=b;n.connect(f).connect(g).connect(ctx.destination);n.start(t);
+}
+
+/* ---------- run one line ---------- */
+async function run(again){
+  if(S==="load"||S==="listen"||S==="turn")return;
+  tries++;
+  set("load");text("Tuning up…","Turn your sound on. Headphones are fine, a quiet room is better.","Listen…");
+  go.disabled=true;alt.hidden=true;slot.classList.remove("filled");slot.textContent="";word.style.removeProperty("--lean");
+  try{await ensureAudio();await ensureMic();}catch(e){}
+  if(demo){toDemo();if(S!=="load")return;}
+  stopAll();
+  const from=again?Math.max(0,HOOK.cut-2.6):0,t0=ctx.currentTime+.12,cutT=t0+(HOOK.cut-from);
+  play(bufs.b,t0,from,HOOK.cut-from+.04,.9);play(bufs.v,t0,from,HOOK.cut-from,1);
+  breath(cutT-.28);
+  set("listen");
+  text("Listen.",demo?"Mic is off in this preview. When the band stops, press and hold the button: it hums the note for you.":"The band stops right before the last word. That's your cue.","Listen…",demo?"Demo mode · press and hold to sing":"Mic on · sing when the band stops");
+  lyricW.forEach(w=>w.classList.remove("on"));
+  const t0p=performance.now()+120;
+  cancelAnimationFrame(raf);
+  const tick=()=>{
+    const el=(performance.now()-t0p)/1000+from;
+    tl.parentNode.style.setProperty("--p",Math.min(1,Math.max(0,el/HOOK.cut)).toFixed(3));
+    lyricW.forEach((w,i)=>w.classList.toggle("on",el>=HOOK.words[i]-.05));
+    if(el>=HOOK.cut-.02){turn();return;}
+    raf=requestAnimationFrame(tick);
+  };raf=requestAnimationFrame(tick);
+}
+
+function turn(){
+  set("turn");go.disabled=!demo;
+  text("Sing “mile”.","Any note that feels right after the line. Low or high, both count.",demo?"Hold to sing":"Listening…");
+  if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
+  voiceTrace=[];const pitches=[];let voiced=0,startT=performance.now(),lastVoice=0,lvl=0;
+  const loop=()=>{
+    const el=(performance.now()-startT)/1000;let r=0,f=0;
+    if(an){an.getFloatTimeDomainData(timeBuf);let s=0;for(let i=0;i<timeBuf.length;i++)s+=timeBuf[i]*timeBuf[i];r=Math.sqrt(s/timeBuf.length);
+      if(r>.012){f=yin(timeBuf,ctx.sampleRate);}}
+    else if(demo){r=hum?.08:0;f=hum?261.63*(1+.004*Math.sin(el*30)):0;}
+    const target=Math.min(1,r*9);lvl+= (target-lvl)*(target>lvl?.45:.12);
+    setV(lvl);
+    word.style.setProperty("--wt",(100+lvl*900).toFixed(0));word.style.setProperty("--wd",(25+lvl*126).toFixed(0));
+    tl.parentNode.style.setProperty("--p",Math.max(0,1-el/3.2).toFixed(3));
+    if(f>60&&f<1200){pitches.push(f);voiced+=1/60;lastVoice=el;voiceTrace.push(lvl);}else if(voiced>0)voiceTrace.push(lvl*.6);
+    const enough=voiced>1.1||(voiced>.45&&el-lastVoice>.28);
+    if(enough||el>(demo?8:3.4)){judge(pitches,voiced);return;}
+    raf=requestAnimationFrame(loop);
+  };raf=requestAnimationFrame(loop);
+}
+
+function judge(p,voiced){
+  word.style.removeProperty("--wt");word.style.removeProperty("--wd");setV(0);go.disabled=false;tl.parentNode.style.setProperty("--p",0);
+  if(p.length<8){set("miss");word.style.setProperty("--lean",0);
+    text("We didn't hear you.",demo?"Press and hold the button while the word is on screen.":"Sing a little louder, or bring the phone closer. Humming works too.","Try again");return;}
+  const cents=p.map(f=>1200*Math.log2(f/440)+5700); // cents above C-1 scale: midi*100
+  const tc=HOOK.targetMidi*100;
+  const d=cents.map(c=>{let x=((c-tc)%1200+1200)%1200;return x>600?x-1200:x;}).sort((a,b)=>a-b);
+  const med=d[Math.floor(d.length/2)],abs=Math.abs(med);lastJudge={med,voiced};
+  const sungHz=p.sort((a,b)=>a-b)[Math.floor(p.length/2)];
+  if(abs<=TOL.hit){payoff(abs<=TOL.gold?"gold":"hit",sungHz);}
+  else if(abs<=TOL.close){set("close");playTail(.35,false);
+    text("So close.",(med<0?"Just a touch higher.":"Just a touch lower.")+" The band heard you. One more go?","Try again");}
+  else{set("miss");word.style.setProperty("--lean",med<0?1:-1);
+    text(med<0?"A little higher.":"A little lower.","Not quite on the note yet. The line will start a bit earlier so you can hear it again.","Try again");}
+}
+
+function playTail(gain,crowd){
+  const t=ctx.currentTime+.03;play(bufs.b,t,HOOK.cut,HOOK.dur-HOOK.cut,gain);
+  if(crowd&&bufs.c){const c=HOOK.cheer[tries%HOOK.cheer.length];const x=play(bufs.c,t+.05,c[0],c[1],.0);if(x){x.g.gain.setValueAtTime(0,t);x.g.gain.linearRampToValueAtTime(.55,t+.08);x.g.gain.setValueAtTime(.55,t+c[1]-.4);x.g.gain.linearRampToValueAtTime(0,t+c[1]);}}
+}
+/* the crowd sings your note back: six slightly different voices */
+function choir(hz,t){
+  const out=ctx.createGain();out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.09,t+.12);out.gain.setValueAtTime(.09,t+.9);out.gain.linearRampToValueAtTime(0,t+1.6);
+  const lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1600;out.connect(lp).connect(ctx.destination);
+  for(let i=0;i<6;i++){const o=ctx.createOscillator();o.type=i%2?"sawtooth":"triangle";o.frequency.value=hz*(i===5?2:1)*(1+(i-2.5)*.0035);const g=ctx.createGain();g.gain.value=.18;o.connect(g).connect(out);o.start(t+i*.02);o.stop(t+1.7);}
+}
+function payoff(kind,hz){
+  set(kind);playTail(1,true);choir(hz,ctx.currentTime+.25);
+  slot.textContent="mile";slot.classList.add("filled");
+  if(navigator.vibrate)try{navigator.vibrate(kind==="gold"?[14,40,18,40,34]:[14,40,14])}catch(e){}
+  text(kind==="gold"?"Gold. <em>Dead on the note.</em>":"That was you. <em>On the note.</em>",
+    "The band came back because you did. That's line 1 of the Garage. Four more rooms are waiting.","Sing it again","Tonight's best line is on your poster below");
+  alt.hidden=false;drawPoster(true);
+}
+
+/* demo when the mic can't open (for example inside a preview): hold to hum the note */
+let hum=null,humNode=null;
+function toDemo(){demo=true;}
+function humOn(){if(!demo||S!=="turn"||hum)return;hum=true;const o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
+  o.type="triangle";o2.type="sine";o.frequency.value=261.63;o2.frequency.value=523.25;lp.type="lowpass";lp.frequency.value=1400;
+  const lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=5.2;lg.gain.value=2.2;lfo.connect(lg).connect(o.frequency);
+  g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(.22,ctx.currentTime+.08);
+  o.connect(lp);o2.connect(lp);lp.connect(g).connect(ctx.destination);o.start();o2.start();lfo.start();humNode={o,o2,lfo,g};}
+function humOff(){if(!hum)return;hum=null;const n=humNode;if(!n)return;const t=ctx.currentTime;n.g.gain.cancelScheduledValues(t);n.g.gain.setValueAtTime(n.g.gain.value,t);n.g.gain.linearRampToValueAtTime(0,t+.1);[n.o,n.o2,n.lfo].forEach(x=>x.stop(t+.12));}
+go.addEventListener("pointerdown",e=>{if(S==="turn"&&demo){e.preventDefault();humOn();}});
+["pointerup","pointerleave","pointercancel"].forEach(ev=>go.addEventListener(ev,humOff));
+go.addEventListener("click",()=>{if(S==="turn")return;run(S==="miss"||S==="close");});
+alt.addEventListener("click",()=>$("tour").scrollIntoView({behavior:reduce?"auto":"smooth"}));
+addEventListener("keydown",e=>{if(e.code==="Space"&&document.activeElement===document.body&&drop.getBoundingClientRect().bottom>0){e.preventDefault();if(S==="turn"&&demo)humOn();else go.click();}});
+addEventListener("keyup",e=>{if(e.code==="Space")humOff();});
+
+/* YIN pitch, window 2048 (same method as the game) */
+function yin(x,sr){
+  const half=x.length>>1,d=new Float32Array(half),th=.15;let run=0,tau=-1;
+  const minT=Math.floor(sr/1000),maxT=Math.min(half-1,Math.floor(sr/70));
+  for(let t=1;t<=maxT;t++){let s=0;for(let i=0;i<half;i++){const k=x[i]-x[i+t];s+=k*k;}d[t]=s;}
+  d[0]=1;for(let t=1;t<=maxT;t++){run+=d[t];d[t]=d[t]*t/(run||1);}
+  for(let t=minT;t<=maxT;t++){if(d[t]<th){while(t+1<=maxT&&d[t+1]<d[t])t++;tau=t;break;}}
+  if(tau<0)return 0;
+  const a=d[tau-1]||d[tau],b=d[tau],c=d[tau+1]||d[tau],den=a+c-2*b,sh=den?(a-c)/(2*den):0;
+  return sr/(tau+sh);
+}
+
+/* ---------- one voice for the whole page: --v drives headline weight ---------- */
+let vNow=0,scrollV=0,lastY=scrollY;
+function setV(v){vNow=v;root.setProperty("--v",v.toFixed(3));}
+addEventListener("scroll",()=>{const dy=Math.abs(scrollY-lastY);lastY=scrollY;scrollV=Math.min(1,scrollV+dy/900);},{passive:true});
+(function idle(){if(S!=="turn"){scrollV*=.92;root.setProperty("--v",(reduce?0:scrollV*.6).toFixed(3));}requestAnimationFrame(idle);})();
+
+/* ---------- reveals and mini loops start when seen (content is visible without JS) ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.remove("pre");io.unobserve(e.target);}}),{rootMargin:"0px 0px -8% 0px"});
+document.querySelectorAll(".rv").forEach(el=>{if(el.getBoundingClientRect().top>innerHeight){el.classList.add("pre");io.observe(el);}});
+const io2=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle("go-anim",e.isIntersecting)),{threshold:.3});
+document.querySelectorAll(".mini").forEach(m=>io2.observe(m));
+
+/* any octave: three voices light up in turn, all count */
+const vws=[...document.querySelectorAll("#voices .vw")];let vi=0;
+const io3=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&!vws.timer){vws.timer=setInterval(()=>{const k=vi%5;vws.forEach((w,i)=>w.classList.toggle("lit",k===i||k===3));vi++;},reduce?2000:850);}else if(!e.isIntersecting&&vws.timer){clearInterval(vws.timer);vws.timer=0;}});},{threshold:.3});
+io3.observe($("voices"));
+
+/* tour rail: arrows + keys */
+const rail=$("rail"),rooms=[...rail.children];
+function step(dir){const x=rail.scrollLeft,w=rooms[0].getBoundingClientRect().width+16;rail.scrollTo({left:Math.round(x/w+dir)*w,behavior:reduce?"auto":"smooth"});}
+$("prev").addEventListener("click",()=>step(-1));$("next").addEventListener("click",()=>step(1));
+rail.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();step(1);}if(e.key==="ArrowLeft"){e.preventDefault();step(-1);}});
+
+/* poster: five voice strokes; if you sang above, the first one is yours */
+const SONGS=[["Neon Mile","#2f2bff"],["Paper Lanterns","#c8f542"],["Dust Road Radio","#ffb020"],["Late Bloom","#ff7ac0"],["Hold the Night","#ff5a36"]];
+function contour(seed,trace){
+  const n=48,pts=[];
+  for(let k=0;k<=n;k++){const x=k/n;let h;
+    if(trace&&trace.length>4){const i=Math.min(trace.length-1,Math.floor(x*trace.length));h=.12+.88*Math.min(1,trace[i]*1.3);h*=Math.sin(Math.PI*Math.min(1,x*1.08))**.35;}
+    else{const env=Math.sin(Math.PI*Math.min(1,x*1.1))**.6;h=env*(.55+.25*Math.sin(x*9+seed*1.7)+.15*Math.sin(x*23+seed*3.9));}
+    pts.push([x*100,Math.max(.06,h)]);}
+  return "M"+pts.map(([x,h])=>x.toFixed(1)+","+(10-h*9).toFixed(2)).join(" L")+" L"+pts.reverse().map(([x,h])=>x.toFixed(1)+","+(10+h*9).toFixed(2)).join(" L")+"Z";
+}
+function drawPoster(mine){
+  const box=$("strokes"),p=$("poster");p.classList.remove("drawn");box.innerHTML="";
+  SONGS.forEach((s,i)=>{const r=document.createElement("div");r.className="row"+(mine&&i===0?" you":"");
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 100 20");svg.setAttribute("preserveAspectRatio","none");
+    const path=document.createElementNS("http://www.w3.org/2000/svg","path");path.setAttribute("d",contour(i+1,mine&&i===0?voiceTrace:null));path.setAttribute("fill",s[1]);
+    svg.appendChild(path);svg.style.transitionDelay=(i*.22)+"s";r.appendChild(svg);
+    const lab=document.createElement("span");lab.textContent=(mine&&i===0?"Your voice · ":"")+s[0];r.appendChild(lab);box.appendChild(r);});
+  if(mine){$("plede").textContent="The blue stroke at the top is the shape of the “mile” you just sang. Every set ends like this: five lines, five strokes, thick where you sang out.";}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=p.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)p.classList.add("drawn");}));
+}
+drawPoster(false);
+const io4=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)$("poster").classList.add("drawn");}),{threshold:.35});io4.observe($("poster"));
+try{$("pdate").textContent=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric"});}catch(e){}
+
+/* finale: "home" fills in as it arrives, and with your pointer */
+const home=$("home");
+const io5=new IntersectionObserver(es=>es.forEach(e=>{home.style.setProperty("--h",e.isIntersecting?1:0);}),{threshold:.6});io5.observe(home);
+home.addEventListener("pointermove",e=>{const r=home.getBoundingClientRect();home.style.setProperty("--h",(.35+.65*(1-Math.abs((e.clientX-r.left)/r.width-.5)*2)).toFixed(2));});
+home.addEventListener("pointerleave",()=>home.style.setProperty("--h",1));
+
+/* idle hero: the thin word leans toward the pointer, asking for a voice */
+drop.addEventListener("pointermove",e=>{if(S!=="idle"&&S!=="denied")return;const r=drop.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5;word.style.transform="skewX("+(-x*8).toFixed(2)+"deg)";});
+drop.addEventListener("pointerleave",()=>{word.style.transform="";});
+})();
+</script>
