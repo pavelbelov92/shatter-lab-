@@ -1,3 +1,10 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta property="og:title" content="Sing It Home · Finish the line">
+<meta property="og:description" content="Scroll to play the singer. When the band stops, you sing the last word.">
 <title>Sing It Home · Finish the line</title>
 <meta name="description" content="Scroll to play the singer. When the band stops, you sing the last word. A singing game for people who think they can't sing.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -133,6 +140,8 @@ a{color:inherit}
 .rd{border:0;background:none;color:inherit;cursor:pointer;padding:0;border-bottom:1px solid currentColor;font:inherit}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.flood.on{transition:none}}
 </style>
+</head>
+<body>
 
 <div id="stage">
   <div class="flood" id="flood"></div>
@@ -202,6 +211,7 @@ a{color:inherit}
 (function(){
 "use strict";
 const $=i=>document.getElementById(i),stage=$("stage"),track=$("track"),flood=$("flood"),big=$("big"),vtrack=$("vtrack"),gate=$("gate"),sing=$("sing"),root=document.documentElement.style;
+const AB=/github\.io$|singithome\./.test(location.hostname)?"../audio/":"audio/";
 const coarse=matchMedia("(pointer:coarse)").matches,reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- content ---------- */
@@ -479,8 +489,8 @@ function loop(now){
 async function boot(){
   const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();if(ctx.state==="suspended")await ctx.resume();
   const get=u=>fetch(u).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>ctx.decodeAudioData(b,ok,no))).catch(()=>null);
-  const jobs=[];LINES.forEach(l=>{jobs.push(get("audio/hooks/"+l.file+"-vocal.mp3").then(b=>bufs[l.file+"v"]=b));jobs.push(get("audio/hooks/"+l.file+"-backing.mp3").then(b=>bufs[l.file+"b"]=b));});
-  ["s","m","l"].forEach(k=>jobs.push(get("audio/crowd/"+k+".mp3").then(b=>bufs[k]=b)));
+  const jobs=[];LINES.forEach(l=>{jobs.push(get(AB+"hooks/"+l.file+"-vocal.mp3").then(b=>bufs[l.file+"v"]=b));jobs.push(get(AB+"hooks/"+l.file+"-backing.mp3").then(b=>bufs[l.file+"b"]=b));});
+  ["s","m","l"].forEach(k=>jobs.push(get(AB+"crowd/"+k+".mp3").then(b=>bufs[k]=b)));
   await Promise.all(jobs);
   LINES.forEach(l=>{rev[l.file]={v:reverse(bufs[l.file+"v"]),b:reverse(bufs[l.file+"b"])};});
 }
@@ -488,7 +498,7 @@ $("go").addEventListener("click",async()=>{$("go").textContent="Tuning up…";ev
 $("again").addEventListener("click",()=>{ev("again","end");enter(0);});
 $("skip").addEventListener("click",()=>ev("skip",String(sc)));
 $("play").addEventListener("click",()=>ev("play","end"));
-$("share").addEventListener("click",async()=>{ev("share","end");const url="https://pavelbelov92.github.io/shatter-lab-/?src=friend",text="Can you finish this line? “Drive me down the neon…”";
+$("share").addEventListener("click",async()=>{ev("share","end");const url=(live?location.origin+location.pathname:"https://pavelbelov92.github.io/shatter-lab-/site/")+"?src=friend",text="Can you finish this line? “Drive me down the neon…”";
   try{if(navigator.share){await navigator.share({title:"Sing It Home",text,url});return;}await navigator.clipboard.writeText(text+" "+url);$("wlnote").textContent="Link copied. Send it to a friend.";}catch(e){}});
 $("wl").addEventListener("submit",e=>{e.preventDefault();joinList($("email"),$("wlnote"),$("wl"));});
 document.documentElement.classList.add("rec");
@@ -506,3 +516,6 @@ $("wl2").addEventListener("submit",e=>{e.preventDefault();joinList($("email2"),$
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{enter(0);phase="start";requestAnimationFrame(loop);});
 })();
 </script>
+
+</body>
+</html>
