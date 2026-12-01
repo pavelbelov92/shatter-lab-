@@ -1,0 +1,160 @@
+<title>Sing It Home · Dust</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Concept A, "Dust": the whole page is one cloud of light. The singer's voice shapes it into a ribbon,
+   the silence collapses it into your word, your voice lights it, and from then on scrolling re-forms it into every headline. */
+:root{--night:#050506;--fg:#f4f3ef;--mute:#86857f;--song:#2f2bff;--fin:#5b1fd1;
+  --flex:"Roboto Flex","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--fg);overscroll-behavior:none}
+body{font-family:var(--flex);-webkit-font-smoothing:antialiased;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.mono{font:500 12px/1.35 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.hud{position:fixed;left:0;right:0;z-index:5;display:flex;justify-content:space-between;gap:16px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));color:var(--mute)}
+.hud.top{top:calc(18px + env(safe-area-inset-top,0px))}.hud.bot{bottom:calc(18px + env(safe-area-inset-bottom,0px));align-items:flex-end}
+.hud b{color:var(--fg);font-weight:500}
+.lyric{position:fixed;left:0;right:0;top:22vh;z-index:4;text-align:center;font-size:min(6.4vw,52px);line-height:1;text-transform:uppercase;font-variation-settings:"wdth" 60,"wght" 300;color:#3a3a37;transition:opacity .5s;padding:0 16px}
+.lyric span{transition:color .15s,font-variation-settings .2s}
+.lyric span.on{color:var(--fg);font-variation-settings:"wdth" 60,"wght" 700}
+.cap{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:0 16px;transition:opacity .4s}
+.cap p{margin:0;max-width:40ch;font-size:17px;line-height:1.45;color:#c9c8c2}
+.hold{position:relative;width:112px;height:112px;border-radius:50%;border:0;background:var(--fg);color:var(--night);font:800 14px/1.05 var(--flex);text-transform:uppercase;cursor:pointer;touch-action:none;transform:scale(calc(1 + var(--lv,0)*.22));transition:transform .08s}
+.hold::before{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid var(--song);animation:ping 1.4s cubic-bezier(.2,.8,.2,1) infinite}
+@keyframes ping{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.35);opacity:0}}
+.go{height:64px;padding:0 30px;border-radius:999px;border:0;background:var(--fg);color:var(--night);font:800 20px/1 var(--flex);text-transform:uppercase;cursor:pointer}
+.intro{position:fixed;left:0;right:0;top:26vh;z-index:6;text-align:center;padding:0 16px;transition:opacity .6s}
+.intro h1{margin:0;font-size:min(13vw,17vh);line-height:.84;text-transform:uppercase;font-weight:400;font-variation-settings:"wdth" 30,"wght" 140}
+.intro h1 b{font-weight:400;font-variation-settings:"wdth" 30,"wght" 1000}
+.off{opacity:0!important;pointer-events:none!important}
+.sub{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:6;text-align:center;padding:0 16px;color:#c9c8c2;font-size:17px;transition:opacity .4s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+
+<canvas id="c"></canvas>
+<div class="hud top mono"><span><b>Sing It Home</b> · concept A · Dust</span><span id="tag">Neon Mile · Garage</span></div>
+<div class="intro" id="intro"><h1>Your voice <b>is the</b> light.</h1></div>
+<div class="lyric off" id="lyric"><span>Drive</span> <span>me</span> <span>down</span> <span>the</span> <span>neon</span> <span>___</span></div>
+<div class="cap" id="cap"><p>Every grain of light on this page moves with a voice. First the singer's. Then yours.</p><button class="go" id="go" type="button">Sound on · start</button></div>
+<div class="cap off" id="gate"><button class="hold" id="hold" type="button">Hold<br>to sing</button><span class="mono" style="color:#86857f">The band stopped. Sing “mile”.</span></div>
+<div class="sub off mono" id="sub">Scroll. Your light becomes the page.</div>
+<div class="hud bot mono"><span id="state">Move the pointer through the dust</span><span>voice = light</span></div>
+
+<script>
+(function(){
+"use strict";
+const $=i=>document.getElementById(i),cv=$("c"),g=cv.getContext("2d");
+let W,H,DPR,N,P=[],mx=-9999,my=-9999,phase="intro",t0=0,ctx,bufs={},an,abuf,lv=0,holding=false,holdT=0,hum=null,s=0,target=0,scenes=[],morphFrom=null;
+const HOOK={file:"01-neon-mile",words:[1.20,1.42,1.56,1.88,2.05],cut:3.2,dur:5.33,hz:261.63};
+const SONG=[96,98,255],FIN=[168,110,255],WHITE=[244,243,239];
+const HEAD=[["YOU CAN","SING."],["ANY","OCTAVE."],["NO NOTES","ON SCREEN"],["FIVE","ROOMS"],["HOME."]];
+
+function size(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0);
+  N=Math.round(Math.min(5200,Math.max(2200,W*H/260)));
+  while(P.length<N)P.push({x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,tx:null,ty:null,s:Math.random(),c:WHITE.slice(),a:.35+Math.random()*.4,ph:Math.random()*6.28});
+  P.length=N;scenes=HEAD.map(h=>textPoints(h,h.length===1));}
+addEventListener("resize",()=>{size();if(phase==="gate"||phase==="lit")word=textPoints(["MILE"],true);});
+
+/* sample a phrase into target points */
+function textPoints(lines,huge){
+  const oc=document.createElement("canvas"),k=.5,w=Math.floor(W*k),h=Math.floor(H*k);oc.width=w;oc.height=h;const o=oc.getContext("2d");
+  let fs=Math.min(w*(huge?.3:.17),h*(lines.length>1?.3:.42));o.font="900 "+fs+"px 'Roboto Flex', Arial";
+  const mw=Math.max(...lines.map(l=>o.measureText(l).width));if(mw>w*.92){fs*=w*.92/mw;o.font="900 "+fs+"px 'Roboto Flex', Arial";}
+  o.fillStyle="#fff";o.textAlign="center";o.textBaseline="middle";
+  const lh=fs*.92,y0=h*.5-(lines.length-1)*lh/2;lines.forEach((l,i)=>o.fillText(l,w/2,y0+i*lh));
+  const d=o.getImageData(0,0,w,h).data,pts=[];const st=Math.max(1,Math.round(Math.sqrt(w*h/N/9)));
+  for(let y=0;y<h;y+=st)for(let x=0;x<w;x+=st)if(d[(y*w+x)*4+3]>140)pts.push([x/k+(Math.random()-.5)*1.4,y/k+(Math.random()-.5)*1.4]);
+  for(let i=pts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pts[i],pts[j]]=[pts[j],pts[i]];}
+  return pts;
+}
+let word=null;
+
+/* audio */
+async function boot(){
+  const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();if(ctx.state==="suspended")await ctx.resume();
+  const get=u=>fetch(u).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>ctx.decodeAudioData(b,ok,no))).catch(()=>null);
+  [bufs.v,bufs.b,bufs.c]=await Promise.all([get("audio/hooks/"+HOOK.file+"-vocal.mp3"),get("audio/hooks/"+HOOK.file+"-backing.mp3"),get("audio/crowd/s.mp3")]);
+  an=ctx.createAnalyser();an.fftSize=1024;abuf=new Float32Array(an.fftSize);an.connect(ctx.destination);
+}
+function play(b,when,from,len,gain,toAn){if(!b)return;const s=ctx.createBufferSource(),gg=ctx.createGain();s.buffer=b;gg.gain.value=gain;s.connect(gg);gg.connect(toAn?an:ctx.destination);s.start(when,from,len);}
+function level(){if(!an)return 0;an.getFloatTimeDomainData(abuf);let q=0;for(let i=0;i<abuf.length;i++)q+=abuf[i]*abuf[i];return Math.sqrt(q/abuf.length);}
+
+/* ribbon history of the singer's voice */
+const hist=new Float32Array(240);let hi=0;
+
+function listen(){
+  phase="listen";$("intro").classList.add("off");$("cap").classList.add("off");$("lyric").classList.remove("off");$("state").textContent="Listen. The singer shapes the dust.";
+  const t=ctx.currentTime+.1;t0=t;play(bufs.v,t,0,HOOK.cut,1,true);play(bufs.b,t,0,HOOK.cut+.03,.85,false);
+}
+function toGate(){
+  phase="gate";word=textPoints(["MILE"],true);
+  P.forEach((p,i)=>{const q=word[i%word.length];p.tx=q[0];p.ty=q[1];p.vx+=(Math.random()-.5)*6;p.vy+=(Math.random()-.5)*6;p.c=[90,90,88];});
+  $("lyric").classList.add("off");$("gate").classList.remove("off");$("state").textContent="Silence. Your turn.";
+}
+const hb=$("hold");
+hb.addEventListener("pointerdown",e=>{e.preventDefault();holdOn();});["pointerup","pointerleave","pointercancel"].forEach(ev=>hb.addEventListener(ev,holdOff));
+addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();if(phase==="gate")holdOn();}});addEventListener("keyup",e=>{if(e.code==="Space")holdOff();});
+function holdOn(){if(phase!=="gate"||holding)return;holding=true;const t=ctx.currentTime,o=ctx.createOscillator(),o2=ctx.createOscillator(),lp=ctx.createBiquadFilter(),gg=ctx.createGain(),lfo=ctx.createOscillator(),lg=ctx.createGain();
+  o.type="sawtooth";o2.type="sine";o.frequency.value=HOOK.hz;o2.frequency.value=HOOK.hz*2;lp.type="lowpass";lp.frequency.value=1200;lfo.frequency.value=5.3;lg.gain.value=2.4;lfo.connect(lg).connect(o.frequency);
+  gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.16,t+.12);o.connect(lp);o2.connect(lp);lp.connect(gg).connect(ctx.destination);o.start();o2.start();lfo.start();hum={o,o2,lfo,gg};}
+function holdOff(){if(!holding)return;holding=false;if(hum){const t=ctx.currentTime;hum.gg.gain.cancelScheduledValues(t);hum.gg.gain.setValueAtTime(hum.gg.gain.value,t);hum.gg.gain.linearRampToValueAtTime(0,t+.12);[hum.o,hum.o2,hum.lfo].forEach(x=>x.stop(t+.15));hum=null;}}
+function hit(){
+  phase="burst";holdOff();$("gate").classList.add("off");$("state").textContent="That was you. The band is back.";
+  const t=ctx.currentTime+.02;play(bufs.b,t,HOOK.cut,HOOK.dur-HOOK.cut,1,true);play(bufs.v,t,HOOK.cut,HOOK.dur-HOOK.cut,.3,true);play(bufs.c,t+.05,1.773,3,.6,false);
+  const cx=W/2,cy=H/2;P.forEach(p=>{const dx=p.x-cx,dy=p.y-cy,d=Math.hypot(dx,dy)+1,f=9+Math.random()*16;p.vx+=dx/d*f;p.vy+=dy/d*f;p.c=Math.random()<.75?SONG.slice():WHITE.slice();p.tx=null;});
+  if(navigator.vibrate)try{navigator.vibrate([14,40,14])}catch(e){}
+  setTimeout(()=>{phase="scroll";s=0;target=0;$("sub").classList.remove("off");},1500);
+}
+
+/* scroll = morph between headlines */
+addEventListener("wheel",e=>{e.preventDefault();if(phase==="scroll")target=Math.max(0,Math.min((HEAD.length-1)*700,target+e.deltaY*(e.deltaMode?30:1)));},{passive:false});
+let ty=null;addEventListener("touchstart",e=>{ty=e.touches[0].clientY;},{passive:true});
+addEventListener("touchmove",e=>{const y=e.touches[0].clientY;mx=e.touches[0].clientX;my=y;if(ty!=null&&phase==="scroll")target=Math.max(0,Math.min((HEAD.length-1)*700,target+(ty-y)*1.8));ty=y;},{passive:true});
+addEventListener("touchend",()=>{ty=null;mx=my=-9999;});
+addEventListener("pointermove",e=>{mx=e.clientX;my=e.clientY;});
+addEventListener("pointerleave",()=>{mx=my=-9999;});
+addEventListener("keydown",e=>{if(phase==="scroll"&&(e.code==="ArrowDown"||e.code==="PageDown"))target=Math.min((HEAD.length-1)*700,target+350);if(phase==="scroll"&&(e.code==="ArrowUp"||e.code==="PageUp"))target=Math.max(0,target-350);});
+
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+function frame(now){
+  const T=now/1000;
+  g.globalCompositeOperation="source-over";g.fillStyle="rgba(5,5,6,"+(phase==="burst"?.18:.32)+")";g.fillRect(0,0,W,H);
+  let L=0;
+  if(phase==="listen"){
+    const el=ctx.currentTime-t0;L=level();hist[hi++%hist.length]=L;
+    [...$("lyric").children].forEach((sp,i)=>sp.classList.toggle("on",i<5&&el>=HOOK.words[i]-.05));
+    if(el>=HOOK.cut)toGate();
+  }else if(phase==="burst"||phase==="scroll")L=level();
+  if(phase==="gate"){if(holding){holdT+=1/60;lv+=(1-lv)*.2;}else{holdT=Math.max(0,holdT-1/40);lv*=.9;}if(holdT>=1.25)hit();}
+  else lv+=((L*7)-lv)*.25;
+  document.documentElement.style.setProperty("--lv",Math.min(1,lv).toFixed(3));
+  const hp=Math.min(1,holdT/1.25);
+  let A=null,B=null,f=0;
+  if(phase==="scroll"){s+=(target-s)*.09;const k=Math.min(HEAD.length-2,Math.floor(s/700));f=ease(Math.min(1,(s-k*700)/700));A=scenes[k];B=scenes[k+1];
+    const last=k===HEAD.length-2&&f>.5;$("tag").textContent=last?"Finale · Arena":"Neon Mile · Garage";}
+  g.globalCompositeOperation="lighter";
+  const cy=H*.55;
+  for(let i=0;i<P.length;i++){const p=P[i];let tx,ty,stiff=.012;
+    if(phase==="intro"){tx=W/2+Math.cos(p.ph+T*.05*p.s)*W*.42*p.s;ty=H*.5+Math.sin(p.ph*1.7+T*.07)*H*.36*p.s;stiff=.002;}
+    else if(phase==="listen"){const u=i/P.length,hx=Math.floor(u*hist.length),hv=hist[(hi-hist.length+hx+hist.length*4)%hist.length]||0;
+      tx=u*W;ty=cy+(p.s-.5)*2*(4+hv*H*1.6)+Math.sin(u*40+T*6)*hv*30;stiff=.06;}
+    else if(phase==="gate"){tx=p.tx+(Math.random()-.5)*(26*(1-hp)+lv*10);ty=p.ty+(Math.random()-.5)*(26*(1-hp)+lv*10);stiff=.05+hp*.1;
+      const c=p.c;c[0]+=((90+(SONG[0]-90)*hp+(255-90)*lv*.3)-c[0])*.1;c[1]+=((90+(SONG[1]-90)*hp+lv*60)-c[1])*.1;c[2]+=((88+(SONG[2]-88)*hp)-c[2])*.1;}
+    else if(phase==="burst"){tx=null;}
+    else if(phase==="scroll"){const a=A[i%A.length],b=B[i%B.length],ff=Math.max(0,Math.min(1,f*1.25-(p.s*.25)));
+      tx=a[0]+(b[0]-a[0])*ff+Math.sin(T*2+p.ph)*(1.5+L*40);ty=a[1]+(b[1]-a[1])*ff+Math.cos(T*2.3+p.ph)*(1.5+L*40);stiff=.08;
+      const fin=Math.max(0,(s-(HEAD.length-2)*700)/700),col=fin>.5?FIN:SONG;const c=p.c,mix=p.s<.25?WHITE:col;c[0]+=(mix[0]-c[0])*.05;c[1]+=(mix[1]-c[1])*.05;c[2]+=(mix[2]-c[2])*.05;}
+    if(tx!=null){p.vx+=(tx-p.x)*stiff;p.vy+=(ty-p.y)*stiff;}
+    const dx=p.x-mx,dy=p.y-my,d2=dx*dx+dy*dy;if(d2<14400){const d=Math.sqrt(d2)+.1,fo=(120-d)/120*2.2;p.vx+=dx/d*fo;p.vy+=dy/d*fo;}
+    p.vx*=phase==="burst"?.93:.86;p.vy*=phase==="burst"?.93:.86;p.x+=p.vx;p.y+=p.vy;
+    const sz=phase==="gate"?1.4+hp*1.2+lv*1.4:phase==="listen"?1.3:phase==="scroll"?1.9:1.6;
+    const al=phase==="intro"?p.a*.55:phase==="gate"?.35+hp*.5:phase==="scroll"?.55+p.a*.6:p.a;
+    g.fillStyle="rgba("+(p.c[0]|0)+","+(p.c[1]|0)+","+(p.c[2]|0)+","+al+")";g.fillRect(p.x,p.y,sz,sz);
+  }
+  requestAnimationFrame(frame);
+}
+$("go").addEventListener("click",async()=>{$("go").textContent="Loading…";await boot();listen();});
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{size();requestAnimationFrame(frame);});
+})();
+</script>

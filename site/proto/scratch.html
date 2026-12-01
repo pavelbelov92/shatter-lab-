@@ -1,0 +1,222 @@
+<title>Sing It Home · Scratch</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Concept C, "Scratch": the scroll is the playhead. Scrolling scrubs the real singer like a record.
+   The line runs out right before the last word, the page hits a wall, and only your voice (here: hold) breaks it. */
+:root{--paper:#fff;--ink:#0e0e0e;--mute:#9a9a95;--song:#2f2bff;--on:#fff;
+  --flex:"Roboto Flex","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--paper);color:var(--ink);font-family:var(--flex);-webkit-font-smoothing:antialiased;touch-action:none;user-select:none;-webkit-user-select:none}
+.mono{font:500 12px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+#stage{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:var(--bg,var(--paper));transition:background-color .6s}
+.flood{position:absolute;inset:0;z-index:0;background:var(--song);clip-path:circle(0 at var(--fx,40%) 55%);transition:clip-path .7s cubic-bezier(.2,.8,.2,1)}
+.flood.on{clip-path:circle(160% at var(--fx,40%) 55%)}
+.track{position:absolute;left:0;top:50%;z-index:2;display:flex;align-items:baseline;gap:.22em;white-space:nowrap;will-change:transform;font-size:min(34vh,30vw);line-height:.8;text-transform:uppercase;transform:translate3d(0,-50%,0)}
+.track span{display:inline-block;font-variation-settings:"wdth" var(--wd,30),"wght" var(--wt,100);color:var(--wc,#d6d6d1);transition:color .25s}
+.track span.past{--wc:var(--ink)}
+.track .slot{width:2.6em;height:.06em;background:var(--ink);align-self:flex-end;margin-bottom:.02em;animation:blink 1s steps(2) infinite}
+.track .slot.gone{display:none}
+@keyframes blink{50%{opacity:.15}}
+.track .mine{--wc:var(--ink);font-variation-settings:"wdth" var(--mwd,25),"wght" var(--mwt,100);transition:none}
+.hit .track span,.hit .track .mine{--wc:var(--on);color:var(--on)}
+.needle{position:absolute;left:var(--nx,38%);top:0;bottom:0;width:1px;background:var(--ink);z-index:3;opacity:.9}
+.say .track,.say .needle,.say .time{opacity:0;transform:translate3d(-30vw,-50%,0) scale(.9);transition:opacity .5s,transform .8s cubic-bezier(.2,.8,.2,1)}
+.say .needle,.say .time{transform:none}
+.hit .needle{background:var(--on);opacity:.35}
+.needle i{position:absolute;top:50%;left:-5px;width:11px;height:11px;border-radius:50%;background:var(--song);transform:translateY(-50%) scale(calc(1 + var(--lv,0)*2.4))}
+.hud{position:absolute;left:0;right:0;z-index:5;display:flex;justify-content:space-between;gap:16px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+.hud.top{top:calc(18px + env(safe-area-inset-top,0px))}.hud.bot{bottom:calc(18px + env(safe-area-inset-bottom,0px));align-items:flex-end}
+.hud b{font-weight:500}
+.hit .hud{color:var(--on)}
+.time{position:absolute;left:var(--nx,38%);top:calc(50% + min(19vh,17vw));transform:translateX(8px);z-index:4;color:var(--mute)}
+.hint{position:absolute;left:50%;bottom:16vh;transform:translateX(-50%);z-index:6;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;transition:opacity .3s}
+.hint[hidden]{display:none}
+.wheel{width:26px;height:42px;border:2px solid currentColor;border-radius:14px;position:relative}
+.wheel::after{content:"";position:absolute;left:50%;top:8px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:currentColor;animation:wh 1.4s ease-in-out infinite}
+@keyframes wh{0%{transform:translateY(0);opacity:1}70%{transform:translateY(12px);opacity:0}100%{opacity:0}}
+.gate{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:12vh;gap:14px;pointer-events:none;opacity:0;transition:opacity .25s}
+.gate.on{opacity:1;pointer-events:auto}
+.hold{pointer-events:auto;position:relative;width:120px;height:120px;border-radius:50%;border:0;background:var(--ink);color:#fff;font:800 15px/1 var(--flex);text-transform:uppercase;letter-spacing:.02em;cursor:pointer;touch-action:none;transform:scale(calc(1 + var(--lv,0)*.25));transition:transform .08s}
+.hold::before{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid var(--song);animation:ping 1.4s cubic-bezier(.2,.8,.2,1) infinite}
+@keyframes ping{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.35);opacity:0}}
+.ring{position:absolute;inset:-4px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke:var(--song);stroke-width:4;stroke-dasharray:389;stroke-dashoffset:calc(389 - var(--hp,0)*389)}
+/* scene 2: statements, also scrubbed */
+.big{position:absolute;left:0;right:0;z-index:2;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));font-size:min(19vw,24vh);line-height:.82;text-transform:uppercase;color:var(--on);opacity:0;pointer-events:none}
+.big span{display:block;font-variation-settings:"wdth" var(--wd,40),"wght" var(--wt,900);will-change:transform}
+.end{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;justify-content:center;gap:28px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));color:#fff;opacity:0;pointer-events:none;transition:opacity .6s}
+.end.on{opacity:1;pointer-events:auto}
+.end h2{margin:0;font-size:min(22vw,30vh);line-height:.78;text-transform:uppercase;font-weight:400;font-variation-settings:"wdth" 151,"wght" 1000}
+.end p{margin:0;max-width:34ch;font-size:18px;line-height:1.45;opacity:.85}
+.end .row{display:flex;gap:12px;flex-wrap:wrap}
+.btn{height:60px;padding:0 26px;border-radius:999px;border:0;background:#fff;color:var(--ink);font:800 18px/1 var(--flex);text-transform:uppercase;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.6)}
+.start{position:absolute;inset:0;z-index:20;background:var(--paper);display:flex;flex-direction:column;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));transition:opacity .5s, visibility .5s}
+.start.off{opacity:0;visibility:hidden}
+.start h1{margin:0;font-size:min(17vw,26vh);line-height:.8;text-transform:uppercase;font-weight:400;font-variation-settings:"wdth" 30,"wght" 120}
+.start h1 b{font-weight:400;font-variation-settings:"wdth" 30,"wght" 1000}
+.start .go{align-self:flex-start;height:64px;padding:0 30px;border-radius:999px;border:0;background:var(--ink);color:#fff;font:800 20px/1 var(--flex);text-transform:uppercase;cursor:pointer}
+.start p{margin:0;max-width:40ch;color:#55554f;font-size:17px;line-height:1.45}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+
+<div id="stage">
+  <div class="flood" id="flood"></div>
+  <div class="hud top mono"><span><b>Sing It Home</b> · concept C · Scratch</span><span id="song">Neon Mile · Garage</span></div>
+  <div class="needle" id="needle"><i></i></div>
+  <div class="track" id="track"></div>
+  <div class="time mono" id="time">00:00.00</div>
+  <div class="big" id="big"></div>
+  <div class="hint mono" id="hint"><div class="wheel"></div><span>Scroll to play the singer</span></div>
+  <div class="gate" id="gate">
+    <button class="hold" id="hold" type="button"><svg class="ring" viewBox="0 0 128 128"><circle cx="64" cy="64" r="62"/></svg><span id="holdl">Hold<br>to sing</span></button>
+    <span class="mono" id="gatel">The band stopped. Your word.</span>
+  </div>
+  <div class="hud bot mono"><span id="cnt">Line 1 of 2</span><span>scroll = playhead</span></div>
+  <div class="end" id="end">
+    <span class="mono">Five rooms · thirty songs · one word at a time</span>
+    <h2>Home.</h2>
+    <p>On the real site you sing into your mic instead of holding. The note is all we check, in any octave.</p>
+    <div class="row"><button class="btn" id="again" type="button">Scratch again</button></div>
+  </div>
+  <div class="start" id="start">
+    <span class="mono">Concept C · Scratch · sound on</span>
+    <h1>The scroll <b>is the</b> playhead.</h1>
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <p>Scroll and you scrub the real singer, like a record under your finger. Right before the last word the page hits a wall. Only your voice breaks through.</p>
+      <button class="go" id="go" type="button">Start</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=i=>document.getElementById(i),big=$("big"),stage=$("stage"),track=$("track"),flood=$("flood");
+const LINES=[
+  {file:"01-neon-mile",song:"Neon Mile · Garage",color:"#2f2bff",on:"#fff",words:[["Drive",1.20],["me",1.42],["down",1.56],["the",1.88],["neon",2.05]],t0:1.0,cut:3.2,dur:5.33,drop:"mile",hz:261.63},
+  {file:"02-paper-lanterns",song:"Paper Lanterns · Bar",color:"#c8f542",on:"#141414",words:[["Hang",.85],["the",1.45],["lanterns",1.55],["in",2.05],["the",2.5],["window",2.9]],t0:.7,cut:4.41,dur:5.9,drop:"light",hz:220}
+];
+const STATEMENTS=[["That was","you."],["Any","octave."],["No notes.","No timing."]];
+let ctx,bufs={},crowd,L=0,phase="start",s=0,target=0,vel=0,lastT=0,gateAt=0,lv=0,holding=false,holdT=0,hum=null,rms={};
+const PX_PER_SEC=900; // scroll distance for one second of song
+
+function setupLine(i){
+  const ln=LINES[i];L=i;track.innerHTML="";
+  ln.words.forEach(([w])=>{const sp=document.createElement("span");sp.textContent=w;track.appendChild(sp);});
+  const slot=document.createElement("i");slot.className="slot";track.appendChild(slot);
+  const mine=document.createElement("span");mine.className="mine";mine.textContent="";track.appendChild(mine);
+  document.documentElement.style.setProperty("--song",ln.color);document.documentElement.style.setProperty("--on",ln.on);
+  $("song").textContent=ln.song;$("cnt").textContent="Line "+(i+1)+" of "+LINES.length;
+  stage.classList.remove("hit","say");flood.classList.remove("on");big.style.opacity=0;
+  s=0;target=0;gateAt=(ln.cut-ln.t0)*PX_PER_SEC;phase="scrub";
+}
+function timeAt(px){const ln=LINES[L];return Math.min(ln.cut,ln.t0+px/PX_PER_SEC);}
+function rmsAt(buf,t){if(!buf)return 0;const d=buf.getChannelData(0),sr=buf.sampleRate,a=Math.max(0,Math.floor((t-.04)*sr)),b=Math.min(d.length,a+Math.floor(.08*sr));let q=0;for(let k=a;k<b;k+=4)q+=d[k]*d[k];return Math.sqrt(q/Math.max(1,(b-a)/4));}
+
+/* layout: piecewise map from song time to x so the needle sits on the word being sung */
+function xForTime(t){
+  const ln=LINES[L],sp=[...track.children].filter(e=>e.tagName==="SPAN"&&!e.classList.contains("mine"));
+  const ts=ln.words.map(w=>w[1]).concat([ln.cut]);
+  if(t<=ts[0]){const r=sp[0].getBoundingClientRect(),tr=track.getBoundingClientRect();return r.left-tr.left-(ts[0]-t)*200;}
+  for(let k=0;k<sp.length;k++){if(t<=ts[k+1]){const r=sp[k].getBoundingClientRect(),tr=track.getBoundingClientRect(),f=(t-ts[k])/(ts[k+1]-ts[k]);return r.left-tr.left+r.width*f;}}
+  const slot=track.querySelector(".slot"),r=slot.getBoundingClientRect(),tr=track.getBoundingClientRect();return r.left-tr.left;
+}
+
+/* grains: the scrub sound */
+let nextGrain=0;
+function grain(t,rate){
+  const ln=LINES[L],g=ctx.createGain(),now=ctx.currentTime,len=.11;
+  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.9,now+.03);g.gain.linearRampToValueAtTime(0,now+len);g.connect(ctx.destination);
+  [bufs[ln.file+"v"],bufs[ln.file+"b"]].forEach((b,k)=>{if(!b)return;const src=ctx.createBufferSource();src.buffer=b;src.playbackRate.value=rate;const gg=ctx.createGain();gg.gain.value=k?.55:1;src.connect(gg).connect(g);src.start(now,Math.max(0,t),len+.02);});
+}
+function playClip(file,from,len,gain,when){const b=bufs[file];if(!b)return;const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=b;g.gain.value=gain;src.connect(g).connect(ctx.destination);src.start(when||ctx.currentTime,from,len);}
+
+/* input: virtual scroll (wheel, touch, keys) */
+addEventListener("wheel",e=>{e.preventDefault();push(e.deltaY*(e.deltaMode?30:1));},{passive:false});
+let ty=null;addEventListener("touchstart",e=>{ty=e.touches[0].clientY;},{passive:true});
+addEventListener("touchmove",e=>{if(ty==null)return;const y=e.touches[0].clientY;push((ty-y)*1.6);ty=y;},{passive:true});
+addEventListener("touchend",()=>{ty=null;});
+addEventListener("keydown",e=>{if(e.code==="ArrowDown"||e.code==="PageDown")push(220);if(e.code==="ArrowUp"||e.code==="PageUp")push(-220);if(e.code==="Space"){e.preventDefault();if(phase==="gate")holdOn();else push(260);}});
+addEventListener("keyup",e=>{if(e.code==="Space")holdOff();});
+function push(d){if(phase==="scrub"){target=Math.max(0,Math.min(gateAt,target+d));$("hint").hidden=true;}else if(phase==="say"){target=Math.max(0,target+d);}}
+
+/* hold = your voice in this preview */
+const hb=$("hold");
+hb.addEventListener("pointerdown",e=>{e.preventDefault();holdOn();});["pointerup","pointerleave","pointercancel"].forEach(ev=>hb.addEventListener(ev,holdOff));
+function holdOn(){if(phase!=="gate"||holding)return;holding=true;const ln=LINES[L],t=ctx.currentTime;
+  const o=ctx.createOscillator(),o2=ctx.createOscillator(),lp=ctx.createBiquadFilter(),g=ctx.createGain(),lfo=ctx.createOscillator(),lg=ctx.createGain();
+  o.type="sawtooth";o2.type="sine";o.frequency.value=ln.hz;o2.frequency.value=ln.hz*2;lp.type="lowpass";lp.frequency.value=1200;lfo.frequency.value=5.3;lg.gain.value=2.4;lfo.connect(lg).connect(o.frequency);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.12);o.connect(lp);o2.connect(lp);lp.connect(g).connect(ctx.destination);o.start();o2.start();lfo.start();hum={o,o2,lfo,g};}
+function holdOff(){if(!holding)return;holding=false;if(hum){const t=ctx.currentTime;hum.g.gain.cancelScheduledValues(t);hum.g.gain.setValueAtTime(hum.g.gain.value,t);hum.g.gain.linearRampToValueAtTime(0,t+.12);[hum.o,hum.o2,hum.lfo].forEach(x=>x.stop(t+.15));hum=null;}}
+
+function hit(){
+  const ln=LINES[L];phase="hit";holdOff();
+  const mine=track.querySelector(".mine");mine.style.setProperty("--mwd",151);mine.style.setProperty("--mwt",1000);
+  stage.classList.add("hit");flood.classList.add("on");$("gate").classList.remove("on");
+  const t=ctx.currentTime+.02;playClip(ln.file+"b",ln.cut,ln.dur-ln.cut,1,t);playClip(ln.file+"v",ln.cut,ln.dur-ln.cut,.35,t);
+  if(bufs.crowd){const c=[[1.773,3],[4.953,3],[8.133,3]][L%3];playClip("crowd",c[0],c[1],.6,t+.05);}
+  if(navigator.vibrate)try{navigator.vibrate([14,40,14])}catch(e){}
+  setTimeout(()=>{stage.classList.add("say");phase="say";s=0;target=0;},1500);
+}
+
+/* statements after a hit: still scroll-scrubbed, each word slams with velocity */
+function renderSay(){
+  const idx=Math.floor(s/700),f=(s%700)/700;
+  if(idx>=STATEMENTS.length){big.style.opacity=0;if(L<LINES.length-1){setupLine(L+1);}else{phase="end";$("end").classList.add("on");}return;}
+  const st=STATEMENTS[idx];
+  if(big.dataset.i!=String(idx)){big.dataset.i=idx;big.innerHTML=st.map(x=>"<span>"+x+"</span>").join("");}
+  big.style.opacity=1;big.style.top=(50-30*Math.min(1,f*1.1))+"%";big.style.transform="translateY(-50%)";
+  const v=Math.min(1,Math.abs(vel)/40);
+  [...big.children].forEach((sp,k)=>{const ff=Math.max(0,Math.min(1,(f-k*.15)*2.4));sp.style.setProperty("--wt",(120+880*ff).toFixed(0));sp.style.setProperty("--wd",(25+60*ff+v*60).toFixed(0));sp.style.transform="translateX("+((1-ff)*-12+(k%2?v*4:-v*4))+"vw) skewX("+(-v*10)+"deg)";});
+}
+
+/* main loop */
+function loop(now){
+  const dt=Math.min(.05,(now-lastT)/1000||.016);lastT=now;
+  const prev=s;s+=(target-s)*Math.min(1,dt*10);vel=(s-prev)/(dt*60);
+  if(phase==="scrub"||phase==="gate"){
+    const ln=LINES[L],t=timeAt(s);
+    const x=xForTime(t),nx=innerWidth*(innerWidth<700?.3:.38);
+    track.style.transform="translate3d("+(nx-x)+"px,-50%,0)";
+    $("time").textContent="00:"+t.toFixed(2).padStart(5,"0");
+    const sp=[...track.children].filter(e=>e.tagName==="SPAN"&&!e.classList.contains("mine"));
+    const live=rmsAt(bufs[ln.file+"v"],t),moving=Math.abs(vel)>.4;
+    sp.forEach((e,k)=>{const a=ln.words[k][1],b=(ln.words[k+1]||[0,ln.cut])[1];
+      if(t>=a){e.classList.add("past");const cur=t<b&&moving?live:+e.dataset.avg||live;if(t>=b&&!e.dataset.avg)e.dataset.avg=Math.max(.35,rms[ln.file+k]||.5);
+        const w=Math.min(1,cur*7);e.style.setProperty("--wt",(200+800*w).toFixed(0));e.style.setProperty("--wd",(30+90*w).toFixed(0));}
+      else{e.classList.remove("past");delete e.dataset.avg;e.style.setProperty("--wt",100);e.style.setProperty("--wd",30);}});
+    lv+=((moving?live*6:0)-lv)*.3;
+    if(moving&&ctx&&ctx.currentTime>=nextGrain&&phase==="scrub"){grain(t,Math.max(.6,Math.min(1.4,.75+Math.abs(vel)/30)));nextGrain=ctx.currentTime+.055;}
+    if(phase==="scrub"&&s>=gateAt-2){phase="gate";$("gate").classList.add("on");holdT=0;
+      const t2=ctx.currentTime;const n=ctx.createBufferSource(),b=ctx.createBuffer(1,ctx.sampleRate*.3,ctx.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=(Math.random()*2-1)*Math.sin(Math.PI*k/d.length)**2*.25;n.buffer=b;n.connect(ctx.destination);n.start(t2);}
+    if(phase==="gate"){
+      const mine=track.querySelector(".mine");mine.textContent=LINES[L].drop;
+      if(holding){holdT+=dt;lv+=(1-lv)*.25;}else{holdT=Math.max(0,holdT-dt*1.5);}
+      const p=Math.min(1,holdT/1.2);hb.style.setProperty("--hp",p.toFixed(3));
+      mine.style.setProperty("--mwt",(100+p*700+lv*200).toFixed(0));mine.style.setProperty("--mwd",(25+p*90).toFixed(0));
+      track.querySelector(".slot").classList.toggle("gone",p>0||holding);
+      $("holdl").innerHTML=holding?"Keep<br>going":"Hold<br>to sing";
+      if(p>=1)hit();
+    }
+  }else if(phase==="say"){renderSay();lv*=.9;}
+  stage.style.setProperty("--lv",Math.min(1,lv).toFixed(3));
+  requestAnimationFrame(loop);
+}
+
+async function boot(){
+  const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();if(ctx.state==="suspended")await ctx.resume();
+  const get=u=>fetch(u).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>ctx.decodeAudioData(b,ok,no))).catch(()=>null);
+  const jobs=[];LINES.forEach(l=>{jobs.push(get("audio/hooks/"+l.file+"-vocal.mp3").then(b=>bufs[l.file+"v"]=b));jobs.push(get("audio/hooks/"+l.file+"-backing.mp3").then(b=>bufs[l.file+"b"]=b));});
+  jobs.push(get("audio/crowd/s.mp3").then(b=>bufs.crowd=b));
+  await Promise.all(jobs);
+  LINES.forEach(l=>l.words.forEach(([w,a],k)=>{const b=(l.words[k+1]||[0,l.cut])[1];let m=0,n=0;for(let t=a;t<b;t+=.04){m+=rmsAt(bufs[l.file+"v"],t);n++;}rms[l.file+k]=n?m/n*7:.5;}));
+}
+$("go").addEventListener("click",async()=>{$("go").textContent="Loading…";await boot();$("start").classList.add("off");setupLine(0);});
+$("again").addEventListener("click",()=>{$("end").classList.remove("on");setupLine(0);$("hint").hidden=false;});
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{setupLine(0);phase="start";requestAnimationFrame(loop);});
+})();
+</script>
