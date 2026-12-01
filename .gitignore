@@ -1,6 +1,7 @@
 src/tests/*.wav
 src/tests/clip.webm
 src/tests/shot-*.png
+src/tests/b-*.png
 
 # Xcode per-user state and local build output
 xcuserdata/
