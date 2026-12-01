@@ -1708,7 +1708,7 @@ $("btnDoorOk").onclick = () => closePay("door-ok");
 
 // ---------- Daily Drop: one line a day, the same for everyone, three tries, free forever ----------
 // 1.12: every stop in every song, new ones first: a month without a repeat, and the Garage's own lines come late
-const DAY0 = new Date(2026, 10, 29), DAILY_POOL = ["h11", "l7", "h14", "l4", "h13", "l11", "h10", "q1", "l9", "h1", "l12", "h16", "l5", "h12", "l10", "h6", "l8", "h15", "l2", "h9", "l6", "h3", "l3", "h2", "l1", "h5", "h8", "h7", "h4"];
+const DAY0 = new Date(2026, 10, 29), DAILY_POOL = ["h11", "h15", "h14", "l4", "h13", "l11", "h10", "q1", "l9", "h1", "l12", "h16", "l5", "h12", "l10", "h6", "l8", "l7", "l2", "h9", "l6", "h3", "l3", "h2", "l1", "h5", "h8", "h7", "h4"];
 function dailyAt(n) { const L = DAILY_POOL.length; return DAILY_POOL[((n - 1) % L + L) % L]; }
 function dayNo() { const n = new Date(); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - DAY0) / 864e5) + 1; }
 function dailyId() { return dailyAt(dayNo()); }
