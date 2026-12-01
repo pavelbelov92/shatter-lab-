@@ -1,9 +1,9 @@
 /* One layout for handling posters. All venue artwork lives on the print itself. */
-#wall { display:block; margin:clamp(10px,2.4vh,24px) 0 0; }
+#wall { display:block; margin:auto 0; padding-block:clamp(10px,2.4vh,24px); } /* the poster sits in the middle of home */
 #home.has-posters .fansn { font-size:clamp(34px,10vw,50px); }
 #home.has-posters .fsub { display:none; }
 #posterLatest { width:100%; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:18px; padding:0; color:inherit; text-align:left; }
-#posterHomeArt { display:block; width:auto; height:clamp(112px,22vh,190px); aspect-ratio:9/16; }
+#posterHomeArt { display:block; width:auto; height:clamp(150px,34vh,300px); aspect-ratio:9/16; box-shadow:0 14px 30px rgba(0,0,0,.28); transform:rotate(-2deg); } /* your latest poster is the hero of home */
 .poster-info { display:flex; flex-direction:column; gap:8px; align-items:flex-start; min-width:0; }
 .poster-info b { font-family:var(--display); font-size:clamp(20px,7vw,34px); line-height:.97; text-transform:uppercase; overflow-wrap:anywhere; }
 .poster-info small, #posterCaption { font:12px/1.35 var(--mono); }
@@ -38,7 +38,7 @@
 .rare .rcard { order:-1; width:auto; height:min(42vh,330px); aspect-ratio:9/16; padding:0; margin:0 0 14px; box-shadow:none; transform:none; background:none; }
 .rare .rcard canvas { display:block; width:100%; height:100%; }
 .rare.on .rt,.rare.on .rcard { animation:none; }
-@media (max-height:680px) { #posterHomeArt { height:104px; } #s-sum.has-reward .sum-result { padding-block:8px; } #earnedArt { width:92px; } }
+@media (max-height:680px) { #posterHomeArt { height:150px; } #s-sum.has-reward .sum-result { padding-block:8px; } #earnedArt { width:92px; } }
 @media (prefers-reduced-motion:reduce) {
   #phone .play.turn .status,#phone .vdeco .laser,#phone .vdeco .ph { animation:none!important; }
   .play .lyr .box { --tilt:0deg!important; --lift:0px!important; --mt:0deg!important; }
