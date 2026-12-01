@@ -87,14 +87,14 @@ const DropEngine = (() => {
     return out;
   }
   function spread(a) { const st = a.slice().sort((x, y) => x - y); return st.length >= 4 ? st[Math.floor(st.length * 0.85)] - st[Math.floor(st.length * 0.15)] : 999; }
-  function judge(sung, target, tol) {
+  function judge(sung, target, tol, gt) {
     const n = target.length; if (sung.length < n) sung = splitTo(sung, n);
     if (sung.length < n) return { ok: false, reason: "short", got: sung.length };
     const s = sung.slice(-n); // the player's real attempt is the last n notes (earlier bits are scoops, breaths, false starts)
     let shift;
     if (n === 1) shift = Math.round((s[0].cents - target[0]) / 1200) * 1200;
     else { const diffs = s.map((x, i) => x.cents - target[i]); shift = Math.round(median(diffs) / 1200) * 1200; }
-    const goldTol = Math.min(50, tol);
+    const goldTol = Math.min(gt || 50, tol);
     const per = s.map((x, i) => {
       const off = x.cents - shift - target[i], early = x.early - shift - target[i];
       return { off, early, ok: Math.abs(off) <= tol && x.stable,

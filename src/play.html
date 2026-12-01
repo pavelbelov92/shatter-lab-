@@ -580,6 +580,15 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 .cover .pill{background:#3dff8b!important;color:#111!important}
 .cover .link{color:#f7f7f5}
 .daily .tmrw{margin-top:16px}
+.wgoal{margin-top:16px;padding:12px 14px;border:2px solid currentColor;border-radius:10px;display:flex;flex-direction:column;gap:8px}
+.wgoal .wtop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wgoal p{margin:0;font-size:14px;font-weight:600;line-height:1.35}
+.wdots{display:flex;gap:6px}.wdots i{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;opacity:.45}.wdots i.on{background:currentColor;opacity:1}
+.wgoal .pill{margin:2px 0 0}
+#s-land #btnCheck{display:block;margin:0 auto}
+.cbars{display:flex;flex-direction:column;gap:12px;margin-top:22px}
+.crow{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:12px;font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--on)}
+.crow i{display:block;height:22px;width:var(--w);border-radius:4px;background:var(--on);opacity:.45}.crow.now i{opacity:1}
 .play.miss #vlyr .box.fill,.play.close #vlyr .box.fill{--tilt:var(--mt,0deg)}
 /*POSTER_WALL_CSS*/
 
@@ -698,6 +707,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
       </div>
       <div class="fansn" id="homeFans">0</div>
       <div class="fsub" id="homeSub"></div>
+      <div class="wgoal" id="wGoal" hidden><div class="wtop"><span class="label">This week</span><span class="wdots" id="wDots" aria-hidden="true"></span></div><p id="wTxt"></p><button class="pill line" id="btnMic" hidden>Play the Open Mic</button></div>
       <div id="wall" hidden>
         <button id="posterLatest" type="button"><canvas id="posterHomeArt" width="216" height="384" aria-hidden="true"></canvas>
           <span class="poster-info"><span class="label">Latest poster</span><b id="latestTitle"></b><small id="latestVenue"></small></span></button>
@@ -709,6 +719,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="daily-actions">
       <button class="pill line" id="btnDaily">Today's Drop</button>
       <button class="link" id="btnPractice" hidden>Retry yesterday's line</button>
+      <button class="link" id="btnCheck" hidden>Ear check · 3 songs you've never sung</button>
     </div>
     <p class="earhome" id="earHome" hidden></p>
     <p class="fine">Sound on. Sing or hum. The mic is on during play and warm-ups. Short clips of your first takes are saved on this device for comparison.</p>
@@ -785,6 +796,7 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
     <div class="stack">
       <button class="pill" id="btnFinale" hidden>Sing the finale: a whole chorus</button>
       <button class="pill" id="btnMore">One more set</button>
+      <button class="pill line" id="btnDuel" hidden>Challenge a friend</button>
       <div class="linkrow"><button class="link" id="btnHearSum" hidden>▶ Hear it</button><button class="link" id="btnShareMore" aria-expanded="false">Share…</button><span id="sumShare" hidden><button class="link" id="btnPoster">Save poster</button><button class="link" id="btnClip" hidden>Make clip</button><button class="link" id="btnShare">Challenge</button></span></div>
       <button class="link" id="lnkReplay" hidden>Play the Garage again</button>
       <a class="link" href="#" id="lnkDone" hidden>Done for tonight</a>
@@ -852,6 +864,19 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
       <button class="pill" id="btnDShare">Share today's card</button>
       <button class="pill ink" id="btnDTour">Play the tour</button>
       <p class="fine">A new line every day at midnight.</p>
+    </div>
+  </section>
+
+  <!-- EAR CHECK: three songs you have never sung, once a week -->
+  <section class="scr daily" id="s-check" hidden>
+    <div class="top"><a class="x" href="#" id="lnkCBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></a><span class="label" id="cLbl">Ear check</span><span style="width:32px"></span></div>
+    <h2 class="disp d1" id="cH">Your starting point.</h2>
+    <div class="cbars" id="cBars"></div>
+    <p class="lead" id="cP"></p>
+    <div class="grow" style="min-height:24px"></div>
+    <div class="stack">
+      <button class="pill" id="btnCheckAgain" hidden>Try the check again</button>
+      <button class="pill ink" id="btnCHome">Back home</button>
     </div>
   </section>
 
