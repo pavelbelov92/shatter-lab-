@@ -687,6 +687,19 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #s-sum.has-reward #earnedArt{width:96px;height:auto}
 #s-sum .d1#sumH{font-size:22px;letter-spacing:0;margin-top:6px}
 @media (prefers-reduced-motion:reduce){#s-sum .rb{clip-path:none}#s-sum.printed .rb,#s-sum.printed .rb.g svg,#s-sum.printed .sumbig b,#s-sum.printed::after{animation:none}}
+/* the drop moment explains itself (1.12): while the singer sings, your word is a blinking gap at the end of the line.
+   At the cut the gap opens into your word, huge and outlined, under YOUR TURN; your voice pours into it from the bottom. Letters and color only. */
+.lyr .slot{display:none}
+#lyric.pre .slot{display:inline-block;width:2.1em;height:.11em;min-height:4px;margin-left:.14em;vertical-align:baseline;background:currentColor;animation:slotblink 1s steps(2,jump-none) infinite}
+#lyric.pre .box,#lyric.pre .yours{visibility:hidden}
+@keyframes slotblink{0%{opacity:1}100%{opacity:.12}}
+.play.turn #lyric.open .box{position:relative;-webkit-text-fill-color:transparent;-webkit-text-stroke:max(2px,.012em) currentColor;font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144!important;animation:openW .32s cubic-bezier(.2,1.5,.4,1)}
+.play.turn #lyric.open .box::before{content:attr(data-t);position:absolute;left:0;top:0;right:0;bottom:0;white-space:inherit;-webkit-text-fill-color:currentColor;-webkit-text-stroke:0;clip-path:inset(calc(100% - var(--fill,0) * 100%) 0 0 0);transition:clip-path .07s linear}
+@keyframes openW{0%{opacity:0;transform:translateY(var(--lift,0px)) scale(.55,.2)}100%{opacity:1}}
+.play.turn #lyric .sing-now{font-size:clamp(22px,6.4vw,28px);padding:6px 12px 5px;letter-spacing:.04em;margin:14px 0 4px}
+#phone[data-v="garage"] .play.turn{background:#fbfaf6!important}
+#phone[data-v="garage"] .play.turn .vdeco::after{opacity:.1}
+@media (prefers-reduced-motion:reduce){#lyric.pre .slot,.play.turn #lyric.open .box{animation:none}.play.turn #lyric.open .box::before{transition:none}}
 </style>
 </head>
 <body>

@@ -740,6 +740,19 @@ body{font-variation-settings:"wght" 420,"wdth" 100,"opsz" 14}
 #s-sum.has-reward #earnedArt{width:96px;height:auto}
 #s-sum .d1#sumH{font-size:22px;letter-spacing:0;margin-top:6px}
 @media (prefers-reduced-motion:reduce){#s-sum .rb{clip-path:none}#s-sum.printed .rb,#s-sum.printed .rb.g svg,#s-sum.printed .sumbig b,#s-sum.printed::after{animation:none}}
+/* the drop moment explains itself (1.12): while the singer sings, your word is a blinking gap at the end of the line.
+   At the cut the gap opens into your word, huge and outlined, under YOUR TURN; your voice pours into it from the bottom. Letters and color only. */
+.lyr .slot{display:none}
+#lyric.pre .slot{display:inline-block;width:2.1em;height:.11em;min-height:4px;margin-left:.14em;vertical-align:baseline;background:currentColor;animation:slotblink 1s steps(2,jump-none) infinite}
+#lyric.pre .box,#lyric.pre .yours{visibility:hidden}
+@keyframes slotblink{0%{opacity:1}100%{opacity:.12}}
+.play.turn #lyric.open .box{position:relative;-webkit-text-fill-color:transparent;-webkit-text-stroke:max(2px,.012em) currentColor;font-variation-settings:"wght" 1000,"wdth" 151,"opsz" 144!important;animation:openW .32s cubic-bezier(.2,1.5,.4,1)}
+.play.turn #lyric.open .box::before{content:attr(data-t);position:absolute;left:0;top:0;right:0;bottom:0;white-space:inherit;-webkit-text-fill-color:currentColor;-webkit-text-stroke:0;clip-path:inset(calc(100% - var(--fill,0) * 100%) 0 0 0);transition:clip-path .07s linear}
+@keyframes openW{0%{opacity:0;transform:translateY(var(--lift,0px)) scale(.55,.2)}100%{opacity:1}}
+.play.turn #lyric .sing-now{font-size:clamp(22px,6.4vw,28px);padding:6px 12px 5px;letter-spacing:.04em;margin:14px 0 4px}
+#phone[data-v="garage"] .play.turn{background:#fbfaf6!important}
+#phone[data-v="garage"] .play.turn .vdeco::after{opacity:.1}
+@media (prefers-reduced-motion:reduce){#lyric.pre .slot,.play.turn #lyric.open .box{animation:none}.play.turn #lyric.open .box::before{transition:none}}
 </style>
 </head>
 <body>
@@ -2576,12 +2589,15 @@ function fitWords(root) { requestAnimationFrame(() => {
   const k = Math.max(1, Math.min(STRETCH, room() / Math.max(1, boxH())));
   data.forEach(d => { const h = d.b.offsetHeight; d.b.style.setProperty("--sy", k.toFixed(3)); d.b.style.marginBottom = ((k - 1) * h).toFixed(1) + "px"; });
   root.classList.add("notrans"); root.classList.remove("fitmax"); void root.offsetWidth; root.classList.remove("notrans");
+  boxes.forEach(b => { b.dataset.t = b.textContent; }); // the fill layer of the open word copies the laid-out text
 }); }
 function renderLyric() {
-  const L = $("lyric"); L.textContent = ""; const ns = phrase.notes, nPre = ns.length - phrase.user; $("cue").classList.toggle("first", firstEver && mode === "tour");
-  if (!phrase.w) { const b = document.createElement("span"); b.className = "box"; b.dataset.w = "home"; b.textContent = "home"; L.appendChild(b); fitWords(L); return; }
+  const L = $("lyric"); L.textContent = ""; L.classList.add("pre"); L.classList.remove("open"); L.style.setProperty("--fill", 0); const ns = phrase.notes, nPre = ns.length - phrase.user; $("cue").classList.toggle("first", firstEver && mode === "tour");
+  const slot = () => { const g = document.createElement("span"); g.className = "slot"; g.setAttribute("aria-label", "your word goes here"); return g; }; // while the singer sings, your word is a blinking gap at the end of the line
+  if (!phrase.w) { const b = document.createElement("span"); b.className = "box"; b.dataset.w = "home"; b.textContent = "home"; L.appendChild(slot()); L.appendChild(b); fitWords(L); return; }
   phrase.w.forEach((w, i) => { const s = document.createElement("span");
     if (i === nPre && firstEver && mode === "tour") { const y = document.createElement("span"); y.className = "yours"; y.textContent = "Your word"; L.appendChild(y); } // until the first line ever lands, the word you sing is named
+    if (i === nPre) L.appendChild(slot());
     if (i >= nPre) { s.className = "box"; s.dataset.w = w; s.textContent = w; /* the word is shown: we test the note, not memory of the lyric */ } else { s.className = "w"; s.textContent = w; }
     const next = phrase.w[i + 1]; L.appendChild(s); if (next !== undefined && !(isPart(w, next))) L.appendChild(document.createTextNode(" ")); });
   fitWords(L);
@@ -2591,7 +2607,7 @@ function isPart(w, next) { return SPLIT[w] === next; } // "pa-per" stays one wor
 function lightWord(i) { [...$("lyric").querySelectorAll(".w")].forEach((el, k) => el.classList.toggle("on", k <= i)); }
 function beatVars() { const st = $("s-play").style, T = phrase && phrase.audio && AUD[phrase.audio.id] ? grooveFor(phrase.audio).T : BEAT; // after a hit the word rocks on the beat, a little harder with every hit in a row
   st.setProperty("--beat", T.toFixed(3) + "s"); st.setProperty("--bk", (1.018 + 0.008 * Math.min(4, streak)).toFixed(3)); }
-function fillBoxes(on) { vType = 0; unlean(); $("s-play").style.setProperty("--lit", on ? 1 : 0.5); if ($("vmeter")) $("vmeter").style.transform = "scaleX(0)"; $("lyric").querySelectorAll(".box").forEach(b => { if (!b.classList.contains("multi")) b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
+function fillBoxes(on) { vType = 0; unlean(); if (on) $("lyric").classList.remove("pre", "open"); $("s-play").style.setProperty("--lit", on ? 1 : 0.5); if ($("vmeter")) $("vmeter").style.transform = "scaleX(0)"; $("lyric").querySelectorAll(".box").forEach(b => { if (!b.classList.contains("multi")) b.textContent = b.dataset.w; b.style.fontVariationSettings = ""; b.classList.toggle("fill", on); }); }
 function slotKind() { if (mode === "daily") return "Daily Drop"; if (mode === "practice") return "Yesterday's line"; if (isHeadliner()) return "Headliner"; const S = spot().S, id = curId(); return id === S.line ? "Line" : "Quick drop"; }
 // ---------- song mastery: every song in three steps. The goal of the game is to sing without a guide, so the guide steps back as you land it ----------
 // stored per song: how many steps you have landed (0..3). Step 0: the singer sings the line, you finish it. 1: the singer fades out halfway. 2: from memory, only the band. 3 = done.
@@ -2693,14 +2709,16 @@ function showSingCue() {
   const lyric = $("lyric"), box = lyric.querySelector(".box");
   const label = lyric.querySelector(".yours") || document.createElement("span");
   label.className = "yours sing-now";
-  label.textContent = "Sing now";
+  label.textContent = "Your turn";
   if (!label.isConnected) lyric.insertBefore(label, box);
   $("pstatus").classList.remove("cdn");
   $("pstatus").textContent = "";
   fitWords(lyric);
 }
+// at the cut the gap opens into your word, outlined and huge; your voice pours into it from the bottom (closer to the note = fuller)
+function openWord() { const L = $("lyric"); L.classList.remove("pre"); L.style.setProperty("--fill", 0); L.querySelectorAll(".box").forEach(b => { b.dataset.t = b.textContent; }); L.classList.add("open"); }
 function cut() {
-  setStage("turn"); cancelAnimationFrame(raf); setPath("gpath", melPath(0, G.dropBeat - (phrase.audio ? 0 : EARLY / BEAT))); lightWord(99);
+  setStage("turn"); cancelAnimationFrame(raf); setPath("gpath", melPath(0, G.dropBeat - (phrase.audio ? 0 : EARLY / BEAT))); lightWord(99); openWord();
   $("tallytxt").textContent = "Your turn · mic on"; $("syll").textContent = "Sing it or hum it."; showSingCue();
   turnFlash(); FX.cut(api());
 }
@@ -2717,6 +2735,7 @@ function voiceType(fr, tgs) {
   vType += (v - vType) * (v > vType ? 0.22 : 0.06);
   const w = Math.round(220 + 780 * vType), wd = Math.round(30 + 121 * vType);
   $("lyric").querySelectorAll(".box").forEach(b => { b.style.fontVariationSettings = '"wght" ' + w + ', "wdth" ' + wd + ', "opsz" 144'; });
+  $("lyric").style.setProperty("--fill", vType.toFixed(3));
   const vm = $("vmeter"); if (vm) vm.style.transform = "scaleX(" + vType.toFixed(3) + ")"; $("s-play").style.setProperty("--lit", vType.toFixed(3));
   if (state === "listen" && vtrace.length < 1200) vtrace.push(vType);
 }
@@ -3251,7 +3270,7 @@ async function decodeChoruses(raw) {
   catch (e) { chReady = false; }
   finaleBtn(); return chReady;
 }
-function chorusLyric(k) { const L = $("lyric"); L.textContent = ""; if (k < 0) return; const [li, dw] = ch.d[k], line = ch.lines[li], cutAt = line.length - dw.length;
+function chorusLyric(k) { const L = $("lyric"); L.textContent = ""; L.classList.remove("pre", "open"); if (k < 0) return; const [li, dw] = ch.d[k], line = ch.lines[li], cutAt = line.length - dw.length;
   line.slice(0, cutAt).trim().split(" ").forEach(w => { const s = document.createElement("span"); s.className = "w on"; s.textContent = w; L.appendChild(s); L.appendChild(document.createTextNode(" ")); });
   const b = document.createElement("span"); b.className = "box"; b.dataset.w = dw; b.textContent = dw; L.appendChild(b); fitWords(L); }
 function chorusLights(k) { $("lights").innerHTML = ch.d.map((_, i) => '<i class="' + (ch.res[i] || (i === k ? "now" : "")) + '"></i>').join(""); $("roundno").textContent = Math.max(1, k + 1) + "/" + ch.d.length; }
