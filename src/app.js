@@ -709,7 +709,7 @@ let roundDropT = 0, closeRetry = false, encoreCount = 0, goldsEver = 0, best = n
 try { encoreCount = +(SIH.ls("sih-encores") || 0); goldsEver = +(SIH.ls("sih-golds") || 0); } catch (e) {}
 function startSet() { mode = "tour"; setNo = Math.min(setNo, FLAT.length - 1); if (!unlocked(spot().vi)) setNo = 0; // a locked venue sends you back to the Garage
   retryHits.clear();
-  setList = pickSet(); setI = 0; res = []; shapes = []; streak = 0; missRow = 0; best = null; chClip = null; loadRoom(); setHall(); glow(false); setVenue(venueOf().id); nightsMark(); tonightFans = 0; rareThisSet = false; wallTok++; SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); { const a = skillAdj(); if (a) SIH.track("diff", a > 0 ? "easier-" + a : "harder"); } if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
+  setList = pickSet(); setI = 0; res = []; shapes = []; pendingRare = null; zalReset(); streak = 0; missRow = 0; best = null; chClip = null; loadRoom(); setHall(); glow(false); setVenue(venueOf().id); nightsMark(); tonightFans = 0; rareThisSet = false; wallTok++; SIH.track("set", "start-" + venueOf().id + "-" + (spot().si + 1)); { const a = skillAdj(); if (a) SIH.track("diff", a > 0 ? "easier-" + a : "harder"); } if (setNo === 0) SIH.track("funnel", "start"); show("s-play"); replayed = false;
   if (setNo === 0) return startRound(false);
   const p = spot(), V = venueOf(); setG(P[setList[0]] ? P[setList[0]].g : "pop", P[setList[0]] ? P[setList[0]].t : null); setStage(""); $("cue").hidden = true; $("verdict").hidden = true; $("pafter").hidden = true; $("pnow").hidden = true; lights(false);
   $("band").hidden = true; $("ptitle").textContent = P[setList[0]] ? P[setList[0]].t : ""; $("psub").textContent = V.n; // the first song's name, not a leftover
@@ -1008,7 +1008,7 @@ function finishRound(j, cand) {
     const encore = isHeadliner() && (j.gold || perfectSet());
     const info = { gold: j.gold, streak, level: bandLevel(), phrase, judge: j, t: tHit, encore, onBeat: !!phrase.audio, sungMidi: target[target.length - 1] / 100 + j.shift / 100 };
     FX.hit(api(), info);
-    const fg = mode === "practice" ? 0 : addFans(fansFor(j.gold, streak, isHeadliner())), rr = rollRare(info), rareMs = rr ? showRare(rr, tHit) : 0, mastUp0 = mastUp(), mastMsg = j.gold && mgMark() ? "Gold by heart: no singer, right on the note." : mastUp0;
+    const fg = mode === "practice" ? 0 : addFans(fansFor(j.gold, streak, isHeadliner())), rr = rollRare(info), rareMs = 0, mastUp0 = mastUp(), mastMsg = j.gold && mgMark() ? "Gold by heart: no singer, right on the note." : mode === "tour" ? "" : mastUp0; // in the tour the next line says it itself; the hit screen stays word, verdict, room
     const score = (j.gold ? 3 : 2) + streak + (isHeadliner() ? 2 : 0);
     if (!best || score >= best.score) best = { score, id: curId(), voice: lastVoice, gold: j.gold, level: bandLevel(), streak, per: j.per.map(p => p.off), shift: j.shift };
     atAudio(tHit, () => {
@@ -1020,15 +1020,15 @@ function finishRound(j, cand) {
       $("vt").textContent = wasRetry ? "Comeback" : j.gold ? "Gold" : "Landed";
       $("vp").textContent = mode === "practice" ? "You got yesterday's line." : wasRetry ? "Streak saved." : mastMsg || "";
       const joined = bandLevel() - 1;
-      if (streak <= 4 && !isHeadliner() && !phrase.audio) { $("vstreak").hidden = false; $("vstreak").textContent = (streak >= 2 ? streak + " in a row · " : "") + LAYERS[joined] + " joined the band"; }
-      else if (streak >= 2) { $("vstreak").hidden = false; $("vstreak").textContent = streak + " in a row"; }
+      if (rr) { rareThisSet = true; pendingRare = { rr, id: curId(), g: phrase.g }; } // a rare moment waits for the set result, so it never covers the room at its loudest
+      if (streak >= 2) { $("vstreak").hidden = false; $("vstreak").textContent = streak + " in a row"; }
       showBand(joined);
       $("btnHear").textContent = "Hear my take"; $("pafter").hidden = false;
       if (j.gold && mode === "tour" && !VS && !hasTourGold) {
         hasTourGold = true;
         SIH.ls("sih-tour-gold-pause", "1");
       } else if (mode !== "daily" && $("vs").hidden) { const h = phrase.audio, tail = h ? (h.dur - h.tg[0][2]) * 1000 : 2600; autoNext((encore ? 5600 : Math.min(4800, Math.max(2600, tail + 400))) + rareMs); }
-      crowdRise(mode === "tour" ? streak : 0); wordEcho();
+      crowdRise(1);
       requestAnimationFrame(() => requestAnimationFrame(() => shatter([...$("vlyr").querySelectorAll(".box")].pop()))); later(() => fanPop(fg), 420);
     });
     if (encore) { encoreCount++; SIH.ls("sih-encores", encoreCount); SIH.track("encore", "shown"); atAudio(tHit + 2.6, () => { $("stamp").className = "stamp on"; $("vp").textContent = j.gold ? "Gold on the headliner. The room wants more." : "Five for five. One more, just for you."; }); }
@@ -1068,7 +1068,7 @@ function finishRound(j, cand) {
   const dir = off > 0 ? "high" : "low", amt = a < 150 ? "a bit " : a < 350 ? "" : "way ";
   let txt = target.length > 1 ? ["The first", "The second", "The third"][w.i] + " note was " + amt + dir + ". " + fix : (amt ? amt[0].toUpperCase() + amt.slice(1) + dir : dir[0].toUpperCase() + dir.slice(1)) + ". " + fix;
   if (target.length > 1 && w.i > 0) { const need = target[w.i] - target[w.i - 1], got = notes[w.i].cents - notes[w.i - 1].cents; if (Math.sign(need) !== Math.sign(got) && Math.abs(got) > 50) txt = "That step goes " + (need > 0 ? "up" : "down") + ", you went " + (got > 0 ? "up" : "down") + "."; }
-  $("vt").textContent = "Not quite"; $("vp").textContent = txt;
+  $("vt").textContent = "Not quite"; $("vp").textContent = target.length > 1 ? txt : ""; // one note: the big arrow already says it, no second sentence
   $("vlyr").style.setProperty("--mt", ((off > 0 ? -1 : 1) * Math.min(10, 3 + a / 60)).toFixed(1) + "deg"); // the word shows where you were: tipped up when high, sagging when low
   $("vt").textContent = (off > 0 ? "↓ " : "↑ ") + (target.length > 1 ? "Not quite" : (a < 150 ? "A bit " : a < 350 ? "" : "Way ") + (a >= 150 && a < 350 ? (off > 0 ? "Lower" : "Higher") : (off > 0 ? "lower" : "higher")));
   $("btnNext").textContent = "Try again"; $("btnNext").dataset.mode = "again"; $("btnAgain").hidden = true; $("btnMoveOn").hidden = false; // the retry comes first, no shame
@@ -1250,7 +1250,8 @@ function summary() {
   setG(best ? P[best.id].g : "pop", best ? P[best.id].t : null);
   $("sumP").hidden = !(mode === "tour" && setNo === 0); // one warm sentence after the very first set; later the words say it
   if ($("sumP").hidden) earBlock(); else { const d = earToday(); if ((d.ready && d.pct >= 8 || mastNews.length) && earBlock()) $("sumP").hidden = true; else $("ear").hidden = true; } // the first set too, when tonight already shows you getting closer
-  show("s-sum"); PosterWall.reward(setPoster); $("btnPoster").hidden = !setPoster; finaleBtn(); $("btnClip").hidden = !(chClip || chRec || (best && P[best.id].audio && clipSupported())); $("btnClip").textContent = chClip || chRec ? "Chorus video" : "Make clip"; // a set with a chorus hands you the whole chorus as a video
+  show("s-sum"); PosterWall.reward(setPoster);
+  if (pendingRare) { const pr = pendingRare; pendingRare = null; $("s-sum").appendChild($("rare")); setTimeout(() => { if (!$("s-sum").hidden && ctx) showRare(pr.rr, ctx.currentTime - 0.9, pr.id, pr.g); }, 1600); } $("btnPoster").hidden = !setPoster; finaleBtn(); $("btnClip").hidden = !(chClip || chRec || (best && P[best.id].audio && clipSupported())); $("btnClip").textContent = chClip || chRec ? "Chorus video" : "Make clip"; // a set with a chorus hands you the whole chorus as a video
   if (best && !replayed) { setBestMode(true); later(() => playBest(true), 600); }
   // what's next: the next set, the next venue, or (after the Garage) the tour pass
   const more = $("btnMore"), locked = venueDone && nextV && !unlocked(p.vi + 1);
@@ -1829,7 +1830,8 @@ function fansAll() { return +(SIH.ls("sih-fans") || 0) || 0; }
 function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
 function addFans(n) { n = Math.max(0, Math.round(n)); SIH.ls("sih-fans", fansAll() + n); tonightFans += n; return n; }
 function fansFor(gold, st, head) { const vi = mode === "tour" ? spot().vi : 0, K = [1, 2, 4, 7, 12][vi] || 1; return (gold ? 32 : 20) * K * (1 + 0.25 * Math.min(6, Math.max(0, st - 1))) * (head ? 2 : 1) * (mode === "daily" ? 3 : 1); }
-function fanPop(n, extra) { const el = $("fanpop"); if (!el || !n) return; el.innerHTML = "+" + fmt(n) + " fans<small>" + (extra || fmt(fansAll()) + " total") + "</small>"; el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); }
+// just the new fans; the total lives on home and in the result
+function fanPop(n, extra) { const el = $("fanpop"); if (!el || !n) return; el.innerHTML = "+" + fmt(n) + " fans" + (extra ? "<small>" + extra + "</small>" : ""); el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); }
 
 // ---------- rare surprises: now and then a hit turns into a moment you didn't see coming ----------
 const RARE = [
@@ -1837,14 +1839,14 @@ const RARE = [
   { k: "mic", t: "Golden mic", s: "The sound guy kept this take. It's yours." },
   { k: "lighters", t: "Lighters up", s: "The whole room held a light up for that one." },
   { k: "name", t: "They know your name", s: "The front row is shouting it." }];
-let rareThisSet = false;
+let rareThisSet = false, pendingRare = null;
 function rollRare(info) { if (mode !== "tour" || rareThisSet) return null;
   const ever = +(SIH.ls("sih-rares") || 0), p = spot(); if (p.vi === 0 && p.si === 0 && setI < 3) return null; // never in the first minutes: the first set teaches the game
   const force = !ever && setNo >= 1 && isHeadliner(); if (!force && Math.random() > 1 / 11) return null;
   const pool = RARE.filter(r => r.k !== "name" || bandName()); return pool[Math.floor(Math.random() * pool.length)]; }
-function showRare(rr, t) { rareThisSet = true; SIH.ls("sih-rares", (+(SIH.ls("sih-rares") || 0) || 0) + 1); SIH.track("rare", rr.k);
-  const bonus = addFans(fansFor(true, 3, true) * 2), title = P[curId()] ? P[curId()].t : "Tonight";
-  const poster = wallAdd({ t: rr.t, w: posterWord(P[curId()]), v: venueOf().n, c: colOf(phrase.g, title).c, r: 1 });
+function showRare(rr, t, id, g) { rareThisSet = true; id = id || curId(); SIH.ls("sih-rares", (+(SIH.ls("sih-rares") || 0) || 0) + 1); SIH.track("rare", rr.k);
+  const bonus = addFans(fansFor(true, 3, true) * 2), title = P[id] ? P[id].t : "Tonight";
+  const poster = wallAdd({ t: rr.t, w: posterWord(P[id]), v: venueOf().n, c: colOf(g || phrase.g, title).c, r: 1 });
   atAudio(t + 0.9, () => { const R = $("rare"); $("rareT").textContent = rr.t; $("rareS").textContent = rr.k === "name" ? "The front row is shouting “" + bandName() + "”." : rr.s;
     $("rareL").textContent = "Rare poster · " + poster.v + " · +" + fmt(bonus) + " fans";
     R.classList.add("on");
@@ -1918,7 +1920,8 @@ function tmrwCard(el) { const h = AH.find(x => x.id === tomorrowId()); if (!el |
   el.querySelector("button").onclick = () => teaser(el); el.querySelector(".rem").onclick = remindMe; }
 
 // ---------- home: for anyone who has played, the landing shows their fans and their wall ----------
-function homeView() { const L = wall(), f = fansAll(), played = L.length || f || SIH.ls("sih-landed"); $("home").hidden = !played; document.querySelector("#s-land .hero").hidden = !!played; $("btnDaily").classList.toggle("quiet", !played); // the very first visit: one clear way in (Play); the Drop is a small second choice
+// home: the mic note is for the first visit only; after that your latest poster is the hero
+function homeView() { const L = wall(), f = fansAll(), played = L.length || f || SIH.ls("sih-landed"); $("home").hidden = !played; document.querySelector("#s-land .fine").hidden = !!played; document.querySelector("#s-land .hero").hidden = !!played; $("btnDaily").classList.toggle("quiet", !played); // the very first visit: one clear way in (Play); the Drop is a small second choice
   const homeActions = !VS && !SONGQ && !TQ.has("daily");
   const practice = homeActions && yesterdayLine();
   $("btnPractice").hidden = !practice;
@@ -1948,24 +1951,64 @@ function venueHit() { const S = $("s-play"), v = $("phone").dataset.v || ""; let
   fx.className = "vhit"; fx.textContent = ""; if (!v || REDUCED()) return;
   fx.innerHTML = { garage: '<i class="scan"></i>', theater: '<i class="cur l"></i><i class="cur r"></i>', arena: '<i class="ring"></i><i class="ring r2"></i>', bar: "<i></i>", club: "<i></i>" }[v] || "";
   void fx.offsetWidth; fx.classList.add("on", "v-" + v); setTimeout(() => { if (fx.classList.contains("v-" + v)) { fx.className = "vhit"; fx.textContent = ""; } }, 1300); }
-// the crowd stands in the free space under your word: two in a row they show up, three the lights go up, four the hands go up
-function person(x, h, arms, k) { const hw = h * 0.15, sh = h * 0.6, top = h - sh, hy = top - hw * 1.25, w = h * 0.4;
-  let d = "M" + (x - w / 2).toFixed(1) + "," + h + " L" + (x - w / 2).toFixed(1) + "," + (top + w * 0.35).toFixed(1) + " Q" + (x - w / 2).toFixed(1) + "," + top.toFixed(1) + " " + x.toFixed(1) + "," + top.toFixed(1) + " Q" + (x + w / 2).toFixed(1) + "," + top.toFixed(1) + " " + (x + w / 2).toFixed(1) + "," + (top + w * 0.35).toFixed(1) + " L" + (x + w / 2).toFixed(1) + "," + h + " Z";
-  let s = '<path d="' + d + '"/><circle cx="' + x.toFixed(1) + '" cy="' + hy.toFixed(1) + '" r="' + hw.toFixed(1) + '"/>';
-  if (arms) { const side = k % 3 === 0 ? [-1, 1] : [k % 2 ? 1 : -1]; side.forEach(sd => { const sx = x + sd * w * 0.38, sy = top + w * 0.18, ex = sx + sd * w * 0.32, ey = top - h * 0.5; // from the shoulder, up and out, never through the head
-      s += '<g class="arm" style="transform-origin:' + sx.toFixed(1) + 'px ' + sy.toFixed(1) + 'px;--sd:' + sd + ';--ad:' + (-(k % 5) * 0.11).toFixed(2) + 's"><path d="M' + sx.toFixed(1) + ',' + sy.toFixed(1) + ' L' + ex.toFixed(1) + ',' + ey.toFixed(1) + '" stroke-width="' + (w * 0.2).toFixed(1) + '"/><circle cx="' + ex.toFixed(1) + '" cy="' + ey.toFixed(1) + '" r="' + (w * 0.13).toFixed(1) + '"/></g>'; }); }
-  return s; }
-function crowdRise(n) { const S = $("s-play"); let host = $("vcrowd");
-  if (!host) { host = document.createElement("div"); host.id = "vcrowd"; host.className = "vcrowd"; host.setAttribute("aria-hidden", "true"); S.appendChild(host); }
-  crowdH = 0; host.className = "vcrowd"; host.innerHTML = ""; if (n < 2 || mode === "daily") return;
-  const sr = S.getBoundingClientRect(), v = $("verdict").getBoundingClientRect(), kids = [...$("pafter").children].filter(x => x.offsetHeight), fp = $("fanpop").getBoundingClientRect();
-  let a = kids.length ? Math.min(...kids.map(x => x.getBoundingClientRect().top)) : sr.bottom; if (fp.height) a = Math.min(a, fp.top);
-  const room = a - (v.bottom + 14) - 12, H = Math.round(Math.min(110, room * 0.5)); if (H < 44) return;
-  crowdH = H + 8; const W = sr.width, step = H * 0.52, cnt = Math.max(1, Math.floor((W - 12) / step)), x0 = (W - (cnt - 1) * step) / 2, arms = n >= 4; let svg = "";
-  for (let i = 0; i < cnt; i++) { const hh = H * (0.7 + 0.22 * ((i * 37) % 7) / 6) * (arms ? 0.78 : 1); svg += '<g transform="translate(0,' + (H - hh).toFixed(1) + ')">' + person(x0 + i * step, hh, arms, i) + "</g>"; }
-  host.style.top = (a - sr.top + S.scrollTop - H - 10) + "px"; host.style.height = H + "px";
-  host.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" overflow="visible">' + svg + "</svg>";
-  void host.offsetWidth; host.classList.add("on"); if (n >= 3) host.classList.add("lit"); if (arms) host.classList.add("hands"); }
+// the room: a front row at the bottom edge, as if you stood on the stage. It stays for the whole set and grows with every line you land.
+// Heads bob on the beat, some hands go up at two in a row, lights at three, every hand at four, a full set jumps. Each venue has its own crowd.
+let zal = null;
+function zalInit() { if (zal) return zal; const S = $("s-play"), c = document.createElement("canvas"); c.id = "vzal"; c.className = "vzal"; c.setAttribute("aria-hidden", "true"); S.insertBefore(c, $("fanpop"));
+  const ppl = []; for (let i = 0; i < 7; i++) ppl.push({ fx: (i + 0.5) / 7 + (((i * 29) % 7) - 3) / 300, row: 0, s: 1, ph: i * 0.7 }); for (let i = 0; i < 8; i++) ppl.push({ fx: (i + 0.05) / 7.4 + (((i * 17) % 9) - 4) / 300, row: 1, s: 0.75, ph: i * 1.3 + 0.4 });
+  ppl.forEach(p => { p.d = Math.abs(p.fx - 0.5) + (p.row ? 0.07 : 0); p.vis = 0; p.up = 0; p.one = Math.round(p.fx * 100) % 3 === 0; });
+  [3, 0, 6, 1, 5, 2, 4].forEach((i, k) => ppl[i].order = k * 2); [3, 0, 7, 4, 1, 6, 2, 5].forEach((i, k) => ppl[7 + i].order = k * 2 + 1); // people fill the row from the middle and both edges at once, never one clump
+  zal = { c, x: c.getContext("2d"), ppl, n: 0, stand: false, raf: 0, flash: 0, lastB: -1, W: 0, H: 0, sh: 0, u: 1, on: false }; return zal; }
+const ZAL_NEED = [0, 4, 7, 10, 13, 15];
+function zalReset() { const z = zalInit(); z.n = 0; z.stand = false; z.ppl.forEach(p => { p.vis = 0; p.up = 0; }); zalLayout(); }
+// where the row stands: on a hit the heads stand just above the button and the hands reach into the free space under your word;
+// while you listen only the tops of the heads show under the last line of text, or nothing when there is no room
+function zalLayout() { const z = zalInit(), S = $("s-play"), c = z.c; if (S.hidden || mode !== "tour" || !z.n) { c.classList.remove("on"); return; }
+  const sr = S.getBoundingClientRect(), W = sr.width; let top, sh, u, mask;
+  if (z.stand) { // the room starts under the last words on screen and never goes behind them
+    const pb = [...$("pafter").querySelectorAll(".pill")].find(x => x.offsetHeight), pill = pb ? pb.getBoundingClientRect() : null;
+    if (!pill || $("verdict").hidden) { c.classList.remove("on"); return; }
+    top = Math.max(...[$("verdict"), $("thennow"), $("vs")].filter(e => e && e.offsetHeight).map(e => e.getBoundingClientRect().bottom)) + 6; sh = pill.top + pill.height * 0.3 - top; u = Math.min(W / 300, Math.max(0, (sh - 20) / 88)); if (u < 0.55) { c.classList.remove("on"); return; }
+    mask = "linear-gradient(#000 " + Math.round(sh + 10) + "px, transparent " + Math.round(pill.bottom - top) + "px)";
+  } else { let low = sr.top + sr.height * 0.55; S.querySelectorAll(".stagearea *, #pafter *, .syll, a, button").forEach(e => { if (!e.offsetHeight || !e.textContent.trim()) return; const b = e.getBoundingClientRect(); if (b.bottom > low && b.bottom <= sr.bottom) low = b.bottom; });
+    const room = sr.bottom - low - 4; if (room < 22) { c.classList.remove("on"); return; }
+    u = Math.min(W / 300, 0.95); top = sr.bottom - Math.min(room, 44 * u); sh = 28 * u + 10; mask = "none"; }
+  const H = sr.bottom - top, dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  c.style.top = (top - sr.top + S.scrollTop) + "px"; c.style.height = H + "px"; c.style.webkitMaskImage = c.style.maskImage = mask;
+  Object.assign(z, { W, H, sh, u, dpr }); c.classList.toggle("sit", !z.stand); c.classList.add("on"); if (!z.raf) z.raf = requestAnimationFrame(zalFrame); }
+function zalBody(x, sy, s, cx, H) { const bw = 64 * s, r = bw * 0.42, hr = 21 * s; cx.beginPath(); cx.moveTo(x - bw / 2, H + 40); cx.lineTo(x - bw / 2, sy + r); cx.quadraticCurveTo(x - bw / 2, sy, x - bw / 2 + r, sy); cx.lineTo(x + bw / 2 - r, sy); cx.quadraticCurveTo(x + bw / 2, sy, x + bw / 2, sy + r); cx.lineTo(x + bw / 2, H + 40); cx.closePath(); cx.moveTo(x + hr, sy - hr * 1.2); cx.arc(x, sy - hr * 1.2, hr, 0, Math.PI * 2); }
+function zalFrame(ts) { const z = zal, S = $("s-play"); if (!z || S.hidden || !z.c.classList.contains("on")) { if (z) z.raf = 0; return; }
+  z.raf = requestAnimationFrame(zalFrame);
+  const cx = z.x, W = z.W, H = z.H, u = z.u, t = ts / 1000, RM = REDUCED(), beat = parseFloat(S.style.getPropertyValue("--beat")) || 0.5, bp = (t % beat) / beat, bn = Math.floor(t / beat);
+  const full = z.stand && isHeadliner() && res.length && res.every(landed), st = z.stand ? streak : 0, v = mode === "tour" ? venueOf().id : "garage";
+  if (bn !== z.lastB) { z.lastB = bn; if (v === "club" && st >= 3) z.flash = t; }
+  cx.setTransform(z.dpr, 0, 0, z.dpr, 0, 0); cx.clearRect(0, 0, W, H);
+  if (z.stand && st >= 3) { const sw = Math.sin(t * 1.3) * 30 * u; cx.save(); cx.globalCompositeOperation = "lighter"; [[-10, 1], [W + 10, -1]].forEach(([bx, d]) => { const g = cx.createLinearGradient(bx, 0, bx + d * 90, H); g.addColorStop(0, "rgba(255,255,255,.3)"); g.addColorStop(1, "rgba(255,255,255,0)"); cx.fillStyle = g; cx.beginPath(); cx.moveTo(bx, 0); cx.lineTo(bx + d * (60 * u + sw), H); cx.lineTo(bx + d * (150 * u + sw), H); cx.closePath(); cx.fill(); }); cx.restore(); }
+  const strobe = v === "club" && t - z.flash < 0.07 && !RM, base = { garage: "#111", bar: "#14060a", club: "#05060c", theater: "#1a0508", arena: "#0b0618" }[v] || "#111";
+  const rim = getComputedStyle(document.documentElement).getPropertyValue("--g").trim() || "#ff4fd8", amp = RM ? 0 : [0, 1.5, 2.5, 3.5, 5, 7][Math.min(st, 5)] * (full ? 2 : 1), need = ZAL_NEED[Math.min(z.n, 5)];
+  [1, 0].forEach(row => { const rs = row ? 0.75 : 1, ry = z.stand ? z.sh - (row ? 30 * u : 0) : z.sh - (row ? 8 * u : 0);
+    z.ppl.filter(p => p.row === row).forEach(p => {
+      p.vis += ((p.order < need ? 1 : 0) - p.vis) * 0.12; if (p.vis < 0.01) return;
+      const want = z.stand ? (st >= 4 || full ? 1 : st >= 2 && p.one ? 0.8 : 0) : 0; p.up += (want - p.up) * 0.08;
+      const s = rs * u * (z.stand ? 1 : 0.8), bob = -Math.abs(Math.sin(Math.PI * bp + p.ph * 0.2)) * amp * s, sy = ry + (1 - p.vis) * 90 * u + bob, x = p.fx * W;
+      cx.globalAlpha = row ? 0.5 : 1; cx.fillStyle = strobe ? "#fff" : base; cx.strokeStyle = cx.fillStyle; // the back row is the same people, further away
+      if (v === "bar") { cx.save(); cx.shadowColor = rim; cx.shadowBlur = 10; cx.strokeStyle = rim; cx.lineWidth = 2; zalBody(x, sy, s, cx, H); cx.stroke(); cx.restore(); cx.fillStyle = base; cx.strokeStyle = base; }
+      zalBody(x, sy, s, cx, H); cx.fill();
+      if (p.up > 0.03) { const bw = 64 * s, sides = p.one && st < 4 && !full ? [1] : [-1, 1], sw = Math.sin(t * 2 + p.ph);
+        sides.forEach(d => { const sx = x + d * bw * 0.36, y0 = sy + 10 * s, hx = sx + d * (10 + sw * 5) * s, hy = y0 - Math.min(84 * s, y0 - 8 * s) * p.up; // hands never leave the room's own space
+          cx.beginPath(); cx.moveTo(sx, y0); cx.quadraticCurveTo(sx + d * 17 * s, y0 - 40 * s * p.up, hx, hy); cx.lineWidth = 12.5 * s; cx.lineCap = "round"; cx.stroke(); cx.beginPath(); cx.arc(hx, hy, 7.5 * s, 0, 7); cx.fill();
+          if ((v === "arena" || full) && st >= 3) { cx.save(); cx.shadowColor = "#fff"; cx.shadowBlur = 12; cx.fillStyle = "#fff"; cx.fillRect(hx - 4 * s, hy - 17 * s, 8 * s, 12 * s); cx.restore(); } }); }
+    });
+    cx.globalAlpha = 1;
+    if (v === "theater") { const y = ry + 26 * u * rs; cx.fillStyle = row ? "#4d0a14" : "#6b0f1a"; const step = (row ? 40 : 46) * u; for (let x = -10 + (row ? 14 * u : 0); x < W + 30; x += step) { cx.beginPath(); if (cx.roundRect) cx.roundRect(x, y, step - 6 * u, 80 * u, [12 * u, 12 * u, 2, 2]); else cx.rect(x, y, step - 6 * u, 80 * u); cx.fill(); } }
+  });
+  if (z.stand && (v === "arena" || full) && st >= 3 && !RM) { cx.fillStyle = "#fff"; for (let i = 0; i < 26; i++) { const x = (i * 53) % W, y = H * 0.2 + ((i * 37) % Math.max(20, H * 0.4)) + Math.sin(t * 2 + i) * 4; cx.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(t * 3 + i)); cx.beginPath(); cx.arc(x, y, 1.6, 0, 7); cx.fill(); } cx.globalAlpha = 1; }
+}
+// called after every result and on every stage change: stand on a hit, sit while you listen
+function crowdRise(n) { const z = zalInit(); if (mode !== "tour") { z.c.classList.remove("on"); return; }
+  if (n) { z.n = Math.max(z.n, res.filter(landed).length); z.stand = true; } else z.stand = false;
+  requestAnimationFrame(zalLayout); }
 // set results: the venue, big, and one ribbon per line in the song's color. The ribbon is the shape of your own voice in that take.
 function ribbonPath(sh, gold) { const N = sh.length, pts = sh.map((v, i) => [i / (N - 1) * 100, Math.max(0.1, Math.min(1, v * (gold ? 1.08 : 1)))]);
   const sm = pts.map((p, i) => [p[0], (pts[Math.max(0, i - 1)][1] + 2 * p[1] + pts[Math.min(N - 1, i + 1)][1]) / 4]);
@@ -1974,9 +2017,10 @@ function sumRibbons() { const box = $("sumRibbons"), big = $("sumBig"); if (!box
   big.innerHTML = '<span class="la">' + (mode === "tour" ? "Live at the" : "Live") + '</span><b>' + (mode === "tour" ? venueOf().n : "Tonight") + "</b>";
   box.innerHTML = res.map((r, k) => { const ph = P[curSet()[k]], t = ph ? ph.t : "Finale", c = gc(k), gold = r === "g";
     const label = (t + ": " + ({ g: "gold", s: "home", m: "missed", x: "skipped" }[r] || "missed"));
-    if (r !== "g" && r !== "s") return '<div class="rb ' + (r || "m") + '" style="--c:' + c + ';--i:' + k + '" role="listitem" aria-label="' + label + '"><svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="M0,10 L100,10"/></svg></div>';
+    const tag = '<small>' + ((ph && posterWord(ph)) || (ph ? ph.t : "Finale")).split(" ").pop() + '</small>'; // the word you sang on that line, so every ribbon has a name
+    if (r !== "g" && r !== "s") return '<div class="rb ' + (r || "m") + '" style="--c:' + c + ';--i:' + k + '" role="listitem" aria-label="' + label + '">' + tag + '<svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="M0,10 L100,10"/></svg></div>';
     const sh = shapes[k] || Array.from({ length: 32 }, (_, i) => 0.55 + 0.25 * Math.sin(i * 0.7 + k));
-    return '<div class="rb ' + r + '" style="--c:' + c + ';--i:' + k + '" role="listitem" aria-label="' + label + '"><svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="' + ribbonPath(sh, gold) + '"' + (gold ? ' fill="url(#rbGold)"' : "") + "/></svg></div>"; }).join("") +
+    return '<div class="rb ' + r + '" style="--c:' + c + ';--i:' + k + '" role="listitem" aria-label="' + label + '">' + tag + '<svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="' + ribbonPath(sh, gold) + '"/></svg></div>'; }).join("") +
     '<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rbGold" x1="0" x2="1"><stop offset="0" stop-color="#c89a00"/><stop offset=".5" stop-color="#fff3a0"/><stop offset="1" stop-color="#ffd60a"/></linearGradient></defs></svg>';
   const S = $("s-sum"), bi = res.findIndex(r => r === "g") >= 0 ? res.findIndex(r => r === "g") : Math.max(0, res.findIndex(r => r === "s"));
   S.style.setProperty("--sc", gc(bi)); S.classList.remove("printed"); void S.offsetWidth; S.classList.add("printed"); requestAnimationFrame(fitBig); }
@@ -1987,5 +2031,5 @@ PosterWall.onOpen = () => { runId++; stopMic(); clearTimeout(payTimer); };
 landing();
 
 // test hook
-window.__sih = { crowd: n => crowdRise(n), tg: () => { const q = P[curId()]; return q && q.tg ? q.tg.map(x => x[0]) : null; }, mast: () => ({ step: roundStep, f: mastF, all: mastLoad() }), ear: { trend: earTrend, tip: earTip, today: earToday, day: dayNo, landing, warm: () => warm && warm.step, sum: () => { clearTimers(); res = ["s", "m", "g", "s", "s"]; best = null; setNo = Math.max(setNo, 1); summary(); } }, hearArena, openEnd, venue: setVenue, home: homeView, wallAdd, rare: rr => { const r = RARE.find(x => x.k === rr) || RARE[0]; $("rareT").textContent = r.t; $("rareS").textContent = r.s; $("rareL").textContent = "Rare poster · " + venueOf().n; $("rare").classList.add("on"); revealRarePoster({t:r.t, v:venueOf().n, w:posterWord(P[curId()]), d:posterDate(), r:1}); }, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
+window.__sih = { crowd: n => crowdRise(n), rareNext: k => { pendingRare = { rr: RARE.find(x => x.k === k) || RARE[0], id: curId(), g: phrase ? phrase.g : "pop" }; }, tg: () => { const q = P[curId()]; return q && q.tg ? q.tg.map(x => x[0]) : null; }, mast: () => ({ step: roundStep, f: mastF, all: mastLoad() }), ear: { trend: earTrend, tip: earTip, today: earToday, day: dayNo, landing, warm: () => warm && warm.step, sum: () => { clearTimers(); res = ["s", "m", "g", "s", "s"]; best = null; setNo = Math.max(setNo, 1); summary(); } }, hearArena, openEnd, venue: setVenue, home: homeView, wallAdd, rare: rr => { const r = RARE.find(x => x.k === rr) || RARE[0]; $("rareT").textContent = r.t; $("rareS").textContent = r.s; $("rareL").textContent = "Rare poster · " + venueOf().n; $("rare").classList.add("on"); revealRarePoster({t:r.t, v:venueOf().n, w:posterWord(P[curId()]), d:posterDate(), r:1}); }, claps: () => clapLog, room: () => ({ log: roomLog.slice(), hit: hitLog, miss: missLog, row: missRow, loaded: Object.keys(roomBuf), entry: entryLog, band: inLog, echo: $("wecho") ? $("wecho").children.length : 0, glow: $("glow") && $("glow").classList.contains("on") ? $("glow").children.length : 0 }), poster: makePoster, run: dailyRun, go: i => { clearTimers(); setI = i; startRound(false); }, mode: () => mode, setNo: () => setNo, set: () => curSet().slice(), openPay, daily: dailyState, state: () => state, res: () => res.slice(), log: () => logRows.slice(), tonic: () => tonic, sum: () => { res = ["g", "s", "m", "g", "g"]; summary(); } };
 })();
