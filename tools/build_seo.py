@@ -55,20 +55,20 @@ MEANING = [
 
 PAGES = [
     dict(
-        slug="pitch-test",
-        title="Pitch Test: Can You Sing in Tune? Free 1-Minute Test",
-        desc="Free singing pitch test in your browser. A short song line plays, you sing the last word, and you see how close you landed in cents. Any octave counts.",
-        crumb="Pitch test",
-        kick="Free singing test · 1 minute · in your browser",
-        h1="Pitch test: <b>can you sing in tune?</b>",
+        slug="can-you-sing-in-tune",
+        title="Can You Sing in Tune? Free 1-Minute Singing Test",
+        desc="Can you sing in tune? Take a free 1-minute singing test in your browser: a song line plays, you sing the last word and see how close you landed. Any octave.",
+        crumb="Can you sing in tune?",
+        kick="Singing pitch test · 1 minute · free, in your browser",
+        h1="Can you <b>sing in tune?</b>",
         answer="Probably better than you think. In lab studies only <strong>10 to 15% of adults</strong> sing a half step or more off the note, yet most people say they can't sing. This test plays three short song lines. You sing the last word of each, in any octave, and see how far you landed from the note.",
-        app=("Sing It Home pitch test", "MultimediaApplication"),
+        app=("Sing It Home singing test", "MultimediaApplication"),
         steps=[line("neon"), line("birthday"), line("night")],
         result=dict(bands=BANDS),
-        share="Can you sing in tune? I took this 1-minute pitch test.",
+        share="Can you sing in tune? I took this 1-minute singing test.",
         sections=[
             ("What your score means", "table"),
-            ("How the pitch test works", [
+            ("How the singing test works", [
                 "<ol class=\"steps\"><li>Tap <strong>Play the line</strong> and allow the mic. The page asks once and the sound never leaves your device.</li>"
                 "<li>The singer stops right before the last word. The band stops too, so speakers are fine.</li>"
                 "<li>Sing the word. The page reads your pitch many times a second, keeps the steady middle of your note and compares it with the note the singer was about to sing.</li>"
@@ -83,7 +83,8 @@ PAGES = [
             ]),
         ],
         faq=[
-            ("Is this pitch test free?", "Yes. No account, no download, no trial. It runs in your browser."),
+            ("Is this singing test free?", "Yes. No account, no download, no trial. It runs in your browser."),
+            ("Is this a perfect pitch test?", "No. A perfect pitch test asks you to name a note with no reference, which very few people can do. This test checks something most people care about more: whether your voice lands on the note the song needs."),
             ("Do you record my voice?", "No. The page works out the pitch on your device and keeps nothing. Your voice is played back to you once inside the track and then thrown away."),
             ("What is a cent?", "A hundredth of a half step. Two neighbouring piano keys are 100 cents apart. Under about 25 cents most people hear a note as in tune."),
             ("I'm a man and the singer is a woman. Does that matter?", "No. Any octave counts. If you sing the same note lower or higher, it is a match."),
@@ -136,13 +137,16 @@ PAGES = [
             ("What does tone deaf mean?", "Strictly, it means congenital amusia: a lifelong trouble telling musical pitches apart. In everyday talk people use it for singing off key, which is a different and much more common thing."),
             ("How many people are tone deaf?", "About 1.5%, according to a 2017 study of 20,000 people by Isabelle Peretz and Dominique Vuvan. The older 4% figure came from a single 1980 test."),
             ("Can a tone deaf person learn to sing?", "Most people who call themselves tone deaf hear pitch fine and can learn to sing in tune with practice and feedback. True amusia does not improve much with training, according to the same 2017 study."),
+            ("Am I tone deaf or just bad at singing?", "If you can tell which of two notes is higher, you are not tone deaf. Singing off key with a working ear is common and trainable: in one study, poor-pitch singers heard pitch as well as good singers."),
+            ("What does being tone deaf feel like?", "People with amusia often cannot tell when a familiar tune is sung wrong, and notes a half step apart sound the same to them. Many also find music less enjoyable. Missing notes when you sing is not the same thing."),
+            ("Is there a longer free tone deaf test?", "Yes. The Music Lab at Harvard (themusiclab.org) and the NIDCD at the US National Institutes of Health both run free online listening tests. They check hearing only; this page also checks your voice."),
             ("Do I need headphones?", "Not for the singing part. For the listening part, headphones in a quiet room give the fairest result."),
             ("Is my voice recorded?", "No. Pitch is worked out on your device and nothing is uploaded."),
         ],
     ),
     dict(
         slug="how-to-sing-in-tune",
-        title="How to Sing in Tune: 5 Steps and a Live Practice Line",
+        title="How to Sing in Tune When You Think You Can't",
         desc="How to sing in tune when you think you can't: hear the note, hum it, slide in, sing the word. Practise on a live song line and watch each try get closer.",
         crumb="How to sing in tune",
         kick="Guide + practice line · 5 minutes a day",
@@ -176,6 +180,8 @@ PAGES = [
         faq=[
             ("Why do I sing off key?", "Usually not your ears. Most poor-pitch singers hear pitch differences normally. The voice has not learned to land where the ear points, often because nobody gave quick feedback."),
             ("Can anyone learn to sing in tune?", "Almost everyone. True tone deafness (amusia) affects about 1.5% of people. For the rest, singing in tune is a skill."),
+            ("Can a bad singer become good?", "At hitting the note, yes, for almost everyone. Pitch accuracy improves with short practice and quick feedback. Tone and range take longer and are a separate question."),
+            ("How do I learn to sing on pitch without singing along?", "Sing after the music stops, not over it. Hear the line, let it end, then sing the next word on your own. That is how every line on this page works."),
             ("Should I learn to read music first?", "No. You learn pitch by ear, the way you learned to speak. There are no notes on screen here."),
             ("How often should I practise?", "A few minutes a day. Short, frequent practice with feedback works better than long sessions."),
             ("What does \"cents\" mean in my result?", "A cent is a hundredth of a half step. Under 25 cents sounds in tune to most listeners; over 100 cents is a half step or more."),
@@ -183,7 +189,7 @@ PAGES = [
     ),
     dict(
         slug="ear-training-for-singers",
-        title="Ear Training for Singers: Free Online, No Notes Needed",
+        title="Free Ear Training for Singers: No Notes or Theory",
         desc="Ear training for singers without music theory: hear a tone or a song line, then sing it back in any octave. Five rounds, two minutes, free in your browser.",
         crumb="Ear training for singers",
         kick="Ear training · 5 rounds · no theory",
@@ -211,16 +217,17 @@ PAGES = [
             ("What is ear training?", "Practice at hearing pitch: whether a note is higher or lower, and how far. For singers it also means singing that pitch back."),
             ("Do singers need ear training?", "Yes. A singer has to hear the next note before making it. Ear training makes that faster and more exact."),
             ("Do I need to know music theory?", "No. Nothing here uses note names or notation."),
+            ("Can you do ear training on your own?", "Yes, as long as something tells you how close you were. Singing into the air without feedback trains little. A drill that measures each try works on your own."),
             ("Does it work for low voices?", "Yes. Any octave counts. Sing the note wherever it is comfortable."),
             ("Is it free?", "Yes. This drill, the Daily Drop and the whole Garage in the game are free."),
         ],
     ),
     dict(
         slug="singing-game",
-        title="Singing Game: Finish the Line, Free in Your Browser",
-        desc="A singing game for people who think they can't sing: the singer stops before the last word and you sing it. Only the note counts, any octave. Play free.",
+        title="Singing Game for Adults: Finish the Line, Free Online",
+        desc="A singing game for adults who think they can't sing. Play with your microphone: the singer stops before the last word and you sing it. Any octave. Free online.",
         crumb="Singing game",
-        kick="Singing game · play two lines here · free",
+        kick="Singing game for adults · with your mic · free online",
         h1="The singing game where <b>you finish the line.</b>",
         answer="Sing It Home is a singing game: a short song plays, <strong>the singer stops before the last word, and you sing it.</strong> Only the note is checked, in any octave, never the timing. Land it and the band comes back with your voice inside the track. Play two lines here, then the whole Garage in your browser, free.",
         app=("Sing It Home", "GameApplication"),
@@ -376,6 +383,7 @@ def page(p, others):
   <p class="kick mono">{esc(p["kick"])}</p>
   <h1>{p["h1"]}</h1>
   <p class="answer">{p["answer"]}</p>
+  <p class="updated mono">Updated 1 Dec 2026 · Sing It Home</p>
  </div>
  {tool_html(p)}
  <div class="wrap content">
@@ -426,7 +434,7 @@ def main():
     with open(os.path.join(ROOT, "robots.txt"), "w") as f:
         f.write("# Works once the site is on its own domain (GitHub only reads robots.txt at the host root).\n"
                 "User-agent: *\nAllow: /\nDisallow: /stats/\nDisallow: /glass/\nDisallow: /drop/\n\n"
-                "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\n"
+                "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: ChatGPT-User\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: Claude-User\nAllow: /\n\n"
                 f"Sitemap: {SITE}sitemap.xml\n")
     with open(os.path.join(ROOT, "llms.txt"), "w") as f:
         f.write("# Sing It Home\n\n> A singing game for people who think they can't sing. A short song line plays, the singer stops before the last word, "

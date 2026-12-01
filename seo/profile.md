@@ -13,12 +13,21 @@
 
 ### Pile A: Product = Answer (90% of SEO effort)
 Each page: honest text answer up top, a live in-browser "finish the line" test right under it, result, then the waitlist email.
-- `/pitch-test/`: "pitch test", "singing test", "can I sing in tune", "do I sing in tune"
+- `/can-you-sing-in-tune/`: "can I sing in tune", "singing test", "do I sing in tune", "singing pitch test". (Not "pitch test": that SERP is perfect-pitch tests, see the Apify export.)
 - `/tone-deaf-test/`: "tone deaf test", "am I tone deaf", "am I tone deaf quiz"
 - `/how-to-sing-in-tune/`: "how to sing in tune", "how to sing on pitch", "pitch matching exercise"
 - `/ear-training-for-singers/`: "ear training for singers", "ear training online", "pitch matching practice"
-- `/singing-game/`: "singing game", "singing game online", "free singing game"
+- `/singing-game/`: "singing game online for adults", "singing game with microphone", "free singing game". (Plain "singing game" = kids/classroom SERP, wrong intent.)
 - `/`: home (the "Record" page, built in the site thread)
+
+### Next Pile A candidates (from the 01.12 SERP)
+- "app to learn to sing in tune", "sing in tune app free": no AI Overview, results = app store pages + reddit + listicles. Build a waitlist page for the app once there is an App Store page.
+- "sine ear training app" / Sine alternatives: competitor alternative page (Sine is our main competitor).
+
+## SERP notes 2026-12-01 (Apify, US desktop, `seo/exports/apify-serp-2026-12-01-summary.md`)
+- No ads on any of 16 queries. AI Overview on 13 of 16 (not on "can i sing in tune", "singing game", "app to learn to sing in tune").
+- Organic is short (6-9 results); youtube.com (20) and reddit.com (16) dominate. Presence on YouTube and Reddit matters for these queries.
+- Tone deaf SERP: themusiclab.org (Harvard), tonedeaftest.com, NIDCD lead.
 
 ### Pile B: Informational / Glossary (defer until Pile A converts)
 - none. No blog, no glossary before the first waitlist signups and App Store launch.
@@ -27,7 +36,7 @@ Each page: honest text answer up top, a live in-browser "finish the line" test r
 Need indexed pages with impressions first. Pick after 4 weeks of GSC data. Candidates: `/play/`, `/stats/` (noindex, so not usable), `/`.
 
 ## Section Rules (for `traffic_drop.py`)
-- `tools`: `/pitch-test/`, `/tone-deaf-test/`, `/ear-training-for-singers/`, `/singing-game/`
+- `tools`: `/can-you-sing-in-tune/`, `/tone-deaf-test/`, `/ear-training-for-singers/`, `/singing-game/`
 - `guides`: `/how-to-sing-in-tune/`
 - `game`: `/play/`, `/`
 

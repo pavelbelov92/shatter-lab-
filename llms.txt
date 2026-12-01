@@ -4,11 +4,11 @@
 
 ## Free tools
 
-- [Pitch test](https://pavelbelov92.github.io/shatter-lab-/pitch-test/): Free singing pitch test in your browser. A short song line plays, you sing the last word, and you see how close you landed in cents. Any octave counts.
+- [Can you sing in tune?](https://pavelbelov92.github.io/shatter-lab-/can-you-sing-in-tune/): Can you sing in tune? Take a free 1-minute singing test in your browser: a song line plays, you sing the last word and see how close you landed. Any octave.
 - [Tone deaf test](https://pavelbelov92.github.io/shatter-lab-/tone-deaf-test/): Free tone deaf test: first pick the higher of two notes, no mic needed, then sing one word of Happy Birthday. Find out if it's your ear or just practice.
 - [How to sing in tune](https://pavelbelov92.github.io/shatter-lab-/how-to-sing-in-tune/): How to sing in tune when you think you can't: hear the note, hum it, slide in, sing the word. Practise on a live song line and watch each try get closer.
 - [Ear training for singers](https://pavelbelov92.github.io/shatter-lab-/ear-training-for-singers/): Ear training for singers without music theory: hear a tone or a song line, then sing it back in any octave. Five rounds, two minutes, free in your browser.
-- [Singing game](https://pavelbelov92.github.io/shatter-lab-/singing-game/): A singing game for people who think they can't sing: the singer stops before the last word and you sing it. Only the note counts, any octave. Play free.
+- [Singing game](https://pavelbelov92.github.io/shatter-lab-/singing-game/): A singing game for adults who think they can't sing. Play with your microphone: the singer stops before the last word and you sing it. Any octave. Free online.
 
 ## Play
 

@@ -143,3 +143,5 @@ footer{padding:28px 0 40px;color:var(--sub);font-size:15px;border-top:1px solid 
   .line{min-height:0}
   .line{font-size:clamp(56px,7.6vw,120px)}
 }
+.updated{margin:14px 0 0;color:var(--mute)}
+@media (min-width:900px){.updated{grid-column:2}}
